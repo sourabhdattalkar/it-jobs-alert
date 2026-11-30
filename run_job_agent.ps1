@@ -4,7 +4,7 @@
 # ============================================================
 
 # --- CONFIG: Edit these values ---
-$AGY_PROMPT   = "Search IT fresher and internship jobs in Ahmedabad today. For each job found: verify the apply link on LinkedIn or the company website. Only include jobs posted in the last 7 days. Format each job alert using the standard template with emoji (company, location, type, duration, open positions, benefits, apply link). Save the output as a markdown file named jobs_$(Get-Date -Format 'yyyy-MM-dd').md in 'd:\ai test jg new local\auto task jobs req\daily_jobs\'. Publish 3 to 7 verified alerts only."
+$AGY_PROMPT   = "Search IT fresher, trainee, and internship jobs in Ahmedabad today. For each selected company: first find its exact active careers/current-openings/opportunities page (check sitemap.xml or sitemap_index.xml if needed) and verify HTTP 200. Only include roles explicitly marked Trainee, Intern, Fresher, or with experience starting from 0 (e.g. 0, 0-6 Months, 0-1, 0-2 Years) that actually appear on that live page. Format each job alert using the standard template with emoji (company, location, type, duration, open positions, benefits, apply link). Save the output as a markdown file named jobs_$(Get-Date -Format 'yyyy-MM-dd').md in 'd:\ai test jg new local\auto task jobs req\daily_jobs\'. Publish 3 to 7 verified alerts only."
 $OUTPUT_DIR   = "d:\ai test jg new local\auto task jobs req\daily_jobs"
 $LOG_FILE     = "d:\ai test jg new local\auto task jobs req\logs\run_log_$(Get-Date -Format 'yyyy-MM-dd').txt"
 # ---------------------------------

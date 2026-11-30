@@ -63,7 +63,11 @@ Format EACH verified job EXACTLY like this (keep all emojis, no extra text betwe
 
 ---
 
-RULES: Only real companies, only verified working links, only Ahmedabad/Gujarat, only last 7 days.
+RULES:
+- First check the company's actual career/current-openings/opportunities page (or sitemap.xml / sitemap_index.xml) to get the real, live URL.
+- Only include roles explicitly marked Trainee, Intern, Fresher, or where required experience starts from 0 (e.g., 0 Years, 0-6 Months, 0-1, 0-2 Years). Exclude roles requiring 1+ or 2+ years minimum.
+- Only use REAL company names and verified HTTP-200 apply links directly to the openings/apply page.
+- Only Ahmedabad/Gujarat (or Remote) and posted/active in the last 7 days.
 
 After all alerts, add a markdown table: | # | Company | Role | Type | Apply Link |
 

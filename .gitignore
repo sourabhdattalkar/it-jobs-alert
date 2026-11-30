@@ -3,5 +3,10 @@ __pycache__/
 *.pyc
 *.pyo
 .env
+*.env
+telegram_config.json
 *.log
 logs/
+feedback/
+daily_jobs/whatsapp_*.txt
+feedback/

@@ -1,0 +1,7 @@
+{
+  "bot_token": "YOUR_TELEGRAM_BOT_TOKEN",
+  "chat_ids": [
+    "YOUR_CHAT_ID_OR_CHANNEL_USERNAME"
+  ],
+  "disable_web_page_preview": true
+}
