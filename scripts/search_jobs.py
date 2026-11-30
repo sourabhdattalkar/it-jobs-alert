@@ -1,67 +1,55 @@
 """
 IT Jobs Ahmedabad – Daily Job Alert Script
 ==========================================
-Uses Gemini API with Google Search grounding to:
-1. Search IT fresher / intern jobs in Ahmedabad
-2. Verify each job on company website / LinkedIn
-3. Format messages in the standard template
-4. Save daily output as markdown
+Uses Gemini API (gemini-1.5-flash – generous free tier) with Google Search
+grounding to find, verify and format IT fresher job alerts for Ahmedabad.
 
-Run via GitHub Actions daily OR manually:
-  python scripts/search_jobs.py
+Free tier limits for gemini-1.5-flash:
+  - 15 requests per minute
+  - 1,500 requests per day
+  - 1 million tokens per minute
+  → More than enough for 1 daily run.
 """
 
 import os
-import json
-import re
+import time
+import random
 from datetime import datetime, timezone, timedelta
 
 import google.generativeai as genai
+from google.api_core.exceptions import ResourceExhausted, ServiceUnavailable
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
-IST = timezone(timedelta(hours=5, minutes=30))
-TODAY = datetime.now(IST).strftime("%Y-%m-%d")
-TODAY_DISPLAY = datetime.now(IST).strftime("%d %B %Y")
-OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "daily_jobs")
-OUTPUT_FILE = os.path.join(OUTPUT_DIR, f"jobs_{TODAY}.md")
+IST            = timezone(timedelta(hours=5, minutes=30))
+TODAY          = datetime.now(IST).strftime("%Y-%m-%d")
+TODAY_DISPLAY  = datetime.now(IST).strftime("%d %B %Y")
+OUTPUT_DIR     = os.path.join(os.path.dirname(__file__), "..", "daily_jobs")
+OUTPUT_FILE    = os.path.join(OUTPUT_DIR, f"jobs_{TODAY}.md")
+MAX_RETRIES    = 4          # retry up to 4 times on quota / server errors
 # ─────────────────────────────────────────────────────────────────────────────
 
-SEARCH_PROMPT = f"""
-You are an IT job alert agent for Ahmedabad, India.
+PROMPT = f"""Today is {TODAY_DISPLAY}. You are an IT job alert agent for Ahmedabad, India.
 
-Today is {TODAY_DISPLAY}.
+Search for 4-5 REAL, ACTIVE IT fresher / internship job openings in Ahmedabad posted in the last 7 days.
+Verify each job on the company's official website or LinkedIn before including it.
 
-Your task:
-1. Search for REAL, ACTIVE IT fresher and internship job openings in Ahmedabad posted in the last 7 days.
-   Search across: LinkedIn, Naukri, Internshala, Indeed India, company career pages.
+Target roles: Software Developer, Web Developer (PHP/Python/React/Node), Mobile Dev (Android/iOS/Flutter), QA Intern, UI/UX Intern.
 
-2. For each job found, verify it exists on the official company website or LinkedIn Jobs page.
-   Only include jobs where you can confirm the apply link is real and working.
-
-3. Find between 4 to 6 verified job alerts. Focus on:
-   - Software Developer / Web Developer (PHP, Python, React, Angular, Node.js)
-   - Mobile App Developer (Android, iOS, Flutter)
-   - QA / Testing Intern
-   - UI/UX Design Intern
-   - Data Analyst / ML Intern
-   - Any other IT roles for 0-1 year experience
-
-4. Format EACH job EXACTLY like this template (keep all emojis):
+Format EACH verified job EXACTLY like this (keep all emojis, no extra text between jobs):
 
 ### 🚨 IT JOBS AHMEDABAD | INTERNSHIP OPPORTUNITIES
 
-🔥 [Company Name] Is Hiring [Role Type] – Apply Now!
+🔥 [Company] Is Hiring [Role Type] – Apply Now!
 
-🏢 Company: [Company Name] ([Notable info e.g. CMMI Level, MNC, Startup])
-📍 Location: [City, e.g. Ahmedabad / Gujarat / Remote]
-💼 Type: [Internship / Trainee / Full-Time Fresher]
-⏳ Duration: [e.g. 6 Months / Permanent]
+🏢 Company: [Company] ([e.g. Startup / MNC / CMMI Level])
+📍 Location: [City]
+💼 Type: [Internship / Trainee / Fresher]
+⏳ Duration: [Duration or Permanent]
 
 🔹 Open Positions:
 
-* [Role 1] – [No. of Positions if known]
-* [Role 2] – [No. of Positions if known]
+* [Role] – [Positions if known]
 
 🌟 Opportunity to:
 
@@ -71,61 +59,78 @@ Your task:
 
 ⚡ Apply Now – Limited Positions Available!
 
-📩 Apply Here: [VERIFIED direct URL to company careers page or LinkedIn job post]
+📩 Apply Here: [VERIFIED direct URL]
 
 ---
 
-RULES:
-- Only use REAL company names and REAL apply links you can verify
-- Apply link must go directly to the careers/job page (not a redirect or aggregator)
-- Do NOT include any job older than 7 days
-- Do NOT include jobs outside Ahmedabad/Gujarat unless remote
-- Do NOT make up positions or company details
-- After all job alerts, add a markdown summary table with columns: #, Company, Role, Type, Apply Link
-- End with a line: "Generated on {TODAY_DISPLAY} | Verified Links Only"
-"""
+RULES: Only real companies, only verified working links, only Ahmedabad/Gujarat, only last 7 days.
+
+After all alerts, add a markdown table: | # | Company | Role | Type | Apply Link |
+
+End with: *Generated on {TODAY_DISPLAY} | Verified Links Only*"""
+
+
+def call_gemini_with_retry(model, prompt: str) -> str:
+    """Call Gemini with exponential backoff on quota / server errors."""
+    for attempt in range(1, MAX_RETRIES + 1):
+        try:
+            print(f"[Attempt {attempt}/{MAX_RETRIES}] Calling Gemini API...")
+            response = model.generate_content(prompt)
+            print(f"✅ Got response ({len(response.text)} chars)")
+            return response.text
+
+        except ResourceExhausted as e:
+            wait = (2 ** attempt) + random.uniform(1, 3)   # 3s, 5s, 9s, 17s
+            print(f"⚠️  Quota/Rate limit hit (attempt {attempt}): {e}")
+            if attempt == MAX_RETRIES:
+                raise
+            print(f"   Waiting {wait:.1f}s before retry...")
+            time.sleep(wait)
+
+        except ServiceUnavailable as e:
+            wait = (2 ** attempt) + random.uniform(1, 3)
+            print(f"⚠️  Service unavailable (attempt {attempt}): {e}")
+            if attempt == MAX_RETRIES:
+                raise
+            print(f"   Waiting {wait:.1f}s before retry...")
+            time.sleep(wait)
 
 
 def run():
     if not GEMINI_API_KEY:
-        raise ValueError(
-            "GEMINI_API_KEY not set. Add it as a GitHub Secret or environment variable."
-        )
+        raise ValueError("GEMINI_API_KEY not set. Add it as a GitHub Secret.")
 
-    print(f"[{TODAY_DISPLAY}] Starting IT Jobs Ahmedabad search...")
+    print(f"\n{'='*50}")
+    print(f"  IT Jobs Ahmedabad Agent – {TODAY_DISPLAY}")
+    print(f"{'='*50}\n")
 
     genai.configure(api_key=GEMINI_API_KEY)
 
+    # gemini-1.5-flash: best free-tier limits (1500 req/day, 15 RPM)
     model = genai.GenerativeModel(
-        model_name="gemini-3.8-flash",
+        model_name="gemini-1.5-flash",
         tools="google_search_retrieval",
     )
 
-    print("Searching for jobs with Gemini + Google Search grounding...")
-    response = model.generate_content(SEARCH_PROMPT)
-
-    job_content = response.text
-    print(f"Search complete. Found content ({len(job_content)} chars).")
+    job_content = call_gemini_with_retry(model, PROMPT)
 
     # Build the full daily file
-    header = f"""# 🚨 IT JOBS AHMEDABAD – Daily Alert | {TODAY_DISPLAY}
-> 🤖 Auto-generated by IT Jobs Ahmedabad GitHub Actions Agent
-> 🔍 Powered by Gemini AI + Google Search | ✅ Verified Links Only
-
----
-
-"""
+    header = (
+        f"# 🚨 IT JOBS AHMEDABAD – Daily Alert | {TODAY_DISPLAY}\n"
+        f"> 🤖 Auto-generated by IT Jobs Ahmedabad GitHub Actions Agent  \n"
+        f"> 🔍 Powered by Gemini 1.5 Flash + Google Search | ✅ Verified Links Only\n\n"
+        f"---\n\n"
+    )
     full_content = header + job_content
 
-    # Save output
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         f.write(full_content)
 
-    print(f"✅ Saved: {OUTPUT_FILE}")
-    print("--- PREVIEW (first 1500 chars) ---")
-    print(full_content[:1500])
-    print("---")
+    print(f"\n✅ Saved → {OUTPUT_FILE}")
+    print("\n--- PREVIEW ---")
+    print(full_content[:1200])
+    print("---\n")
 
 
 if __name__ == "__main__":
