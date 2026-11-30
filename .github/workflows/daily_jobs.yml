@@ -1,0 +1,75 @@
+name: 🚨 Daily IT Jobs Ahmedabad Alert
+
+on:
+  # ── Runs every day at 9:00 AM IST (3:30 AM UTC) ──
+  schedule:
+    - cron: "30 3 * * *"
+
+  # ── Also allows manual trigger from GitHub UI ──
+  workflow_dispatch:
+    inputs:
+      run_reason:
+        description: "Why are you running manually?"
+        required: false
+        default: "Manual test run"
+
+permissions:
+  contents: write   # needed to commit the jobs file back to the repo
+
+jobs:
+  search-and-post-jobs:
+    name: Search & Format IT Jobs Ahmedabad
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      # 1. Checkout repo (using PAT so the bot can push commits back)
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      # 2. Set up Python
+      - name: 🐍 Set Up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      # 3. Install dependencies
+      - name: 📦 Install Dependencies
+        run: pip install -r requirements.txt
+
+      # 4. Run the job search agent
+      - name: 🔍 Run IT Jobs Search Agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/search_jobs.py
+
+      # 5. Commit the new daily jobs file back to the repo
+      - name: 💾 Commit Daily Jobs File
+        run: |
+          git config user.name  "IT Jobs Bot"
+          git config user.email "jobs-bot@github-actions"
+          git add daily_jobs/
+          # Only commit if there are actual changes
+          if git diff --staged --quiet; then
+            echo "No new jobs file to commit."
+          else
+            DATE=$(date +'%d %b %Y')
+            git commit -m "🚨 Daily IT Jobs Ahmedabad – $DATE"
+            git push
+            echo "✅ Committed and pushed daily jobs file."
+          fi
+
+      # 6. Show a summary in the Actions run page
+      - name: 📋 Show Job Alert Summary
+        run: |
+          echo "## 🚨 Today's IT Jobs Ahmedabad Alert" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          DATE=$(date +'%Y-%m-%d')
+          if [ -f "daily_jobs/jobs_${DATE}.md" ]; then
+            cat "daily_jobs/jobs_${DATE}.md" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ No jobs file found for today." >> $GITHUB_STEP_SUMMARY
+          fi

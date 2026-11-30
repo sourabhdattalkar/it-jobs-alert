@@ -1,0 +1,7 @@
+# .gitignore for IT Jobs Ahmedabad Agent
+__pycache__/
+*.pyc
+*.pyo
+.env
+*.log
+logs/
