@@ -538,47 +538,72 @@ async function handleCallback(token, env, cb) {
   }
 }
 
+async function verifyToken(provided, expected) {
+  if (!provided || !expected) return false;
+  const encoder = new TextEncoder();
+  const [providedHash, expectedHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(String(provided))),
+    crypto.subtle.digest("SHA-256", encoder.encode(String(expected))),
+  ]);
+  return crypto.subtle.timingSafeEqual(providedHash, expectedHash);
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
+    try {
+      const url = new URL(request.url);
 
-    if (request.method === "GET" && url.pathname === "/health") {
-      return Response.json({ ok: true, mode: "cloudflare-worker", kv: Boolean(env.BOT_KV) });
-    }
-
-    // Laptop-only admin stats endpoint (hidden from Telegram bot)
-    if (request.method === "GET" && url.pathname === "/admin/stats") {
-      const auth = request.headers.get("Authorization")?.replace("Bearer ", "") || url.searchParams.get("key");
-      if (!env.ADMIN_KEY || auth !== env.ADMIN_KEY) {
-        return Response.json({ error: "Unauthorized" }, { status: 401 });
+      if (request.method === "GET" && url.pathname === "/health") {
+        return Response.json({ ok: true, mode: "cloudflare-worker", kv: Boolean(env.BOT_KV) });
       }
-      if (!env.BOT_KV) {
-        return Response.json({ error: "BOT_KV binding not configured" }, { status: 500 });
-      }
-      const stats = (await env.BOT_KV.get("stats:summary", "json")) || { total_interactions: 0, users: {}, daily: {} };
-      const feedback = (await env.BOT_KV.get("feedback:list", "json")) || [];
-      return Response.json({ stats, feedback });
-    }
 
-    if (request.method === "POST" && (url.pathname === "/webhook" || url.pathname === "/")) {
-      if (env.WEBHOOK_SECRET) {
-        const hdr = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
-        if (hdr !== env.WEBHOOK_SECRET) {
-          return new Response("Forbidden", { status: 403 });
+      // Laptop-only admin stats endpoint (hidden from Telegram bot)
+      if (request.method === "GET" && url.pathname === "/admin/stats") {
+        const auth = request.headers.get("Authorization")?.replace("Bearer ", "") || url.searchParams.get("key");
+        if (!(await verifyToken(auth, env.ADMIN_KEY))) {
+          return Response.json({ error: "Unauthorized" }, { status: 401 });
         }
+        if (!env.BOT_KV) {
+          return Response.json({ error: "BOT_KV binding not configured" }, { status: 500 });
+        }
+        const stats = (await env.BOT_KV.get("stats:summary", "json")) || { total_interactions: 0, users: {}, daily: {} };
+        const feedback = (await env.BOT_KV.get("feedback:list", "json")) || [];
+        return Response.json({ stats, feedback });
       }
-      const update = await request.json();
-      const token = env.BOT_TOKEN;
-      if (!token) return new Response("BOT_TOKEN missing", { status: 500 });
 
-      const work = async () => {
-        if (update.message) await handleMessage(token, env, update.message);
-        else if (update.callback_query) await handleCallback(token, env, update.callback_query);
-      };
-      ctx.waitUntil(work());
-      return new Response("OK");
+      if (request.method === "POST" && (url.pathname === "/webhook" || url.pathname === "/")) {
+        if (env.WEBHOOK_SECRET) {
+          const hdr = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
+          if (!(await verifyToken(hdr, env.WEBHOOK_SECRET))) {
+            return new Response("Forbidden", { status: 403 });
+          }
+        }
+        const update = await request.json();
+        const token = env.BOT_TOKEN;
+        if (!token) return new Response("BOT_TOKEN missing", { status: 500 });
+
+        const work = async () => {
+          try {
+            if (update.message) await handleMessage(token, env, update.message);
+            else if (update.callback_query) await handleCallback(token, env, update.callback_query);
+          } catch (err) {
+            console.error(JSON.stringify({
+              message: "webhook update failed",
+              error: err instanceof Error ? err.message : String(err),
+            }));
+          }
+        };
+        ctx.waitUntil(work());
+        return new Response("OK");
+      }
+
+      return new Response("IT Jobs Gujarat Bot Worker is running.", { status: 200 });
+    } catch (err) {
+      console.error(JSON.stringify({
+        message: "unhandled worker error",
+        error: err instanceof Error ? err.message : String(err),
+      }));
+      return Response.json({ error: "Internal server error" }, { status: 500 });
     }
-
-    return new Response("IT Jobs Gujarat Bot Worker is running.", { status: 200 });
   },
 };

@@ -35,7 +35,13 @@ def load_cloud_config() -> tuple[str, str]:
 
 
 def fetch_cloud_data(url: str, key: str) -> tuple[dict, list[dict]]:
-    req = urllib.request.Request(url, headers={"Authorization": f"Bearer {key}"})
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "User-Agent": "ITJobsBot-Admin/1.0",
+        },
+    )
     with urllib.request.urlopen(req, timeout=15) as r:
         data = json.loads(r.read().decode("utf-8"))
     return data.get("stats", {}), data.get("feedback", [])
