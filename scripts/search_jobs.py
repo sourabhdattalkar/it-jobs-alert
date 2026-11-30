@@ -97,7 +97,7 @@ def run():
     genai.configure(api_key=GEMINI_API_KEY)
 
     model = genai.GenerativeModel(
-        model_name="gemini-2.0-flash",
+        model_name="gemini-3.8-flash",
         tools="google_search_retrieval",
     )
 
