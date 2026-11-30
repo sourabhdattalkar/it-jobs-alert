@@ -9,4 +9,6 @@ telegram_config.json
 logs/
 feedback/
 daily_jobs/whatsapp_*.txt
+.wrangler/
+node_modules/
 feedback/
