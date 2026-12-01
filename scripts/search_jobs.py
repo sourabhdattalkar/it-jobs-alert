@@ -1,14 +1,23 @@
 """
-IT Jobs Ahmedabad & Gujarat – Daily Job Alert Script (Free-Tier + Strict)
-==========================================================================
-1. Fetches LIVE career / current-openings pages directly from verified
-   Ahmedabad & Gujarat IT companies (HTTP 200 checked).
-2. Strips <header>, <nav>, <footer>, <script> so ONLY real job listings remain.
-3. Processes companies in small chunks (5 at a time) on Gemini Free Tier
-   with a strict NO-GUESSING rule: a company is included ONLY if an explicit
-   Trainee / Intern / Fresher / 0-2 Years role is present in its live page.
+IT Jobs India – Optimized Multi-Source Daily Job Alert Agent
+============================================================
+Sources (all public, non-blocked, live HTTP-200 verified):
+  1. Official Company Career Pages + Sitemap/Sub-link discovery
+  2. LinkedIn Public Jobs (Internship + Entry Level `f_E=1,2`, Past 7 Days `f_TPR=r604800`)
+     including full Job Description verification (`jobPosting/<id>`)
+  3. Unstop Public API (Fresher / Internships with min_experience <= 0)
+
+Uses Gemini Free Tier in small chunks with STRICT NO-GUESSING rules:
+only roles explicitly marked Trainee / Intern / Fresher / 0-2 Years
+in the fetched text are included.
+
+Local usage:
+  python scripts/search_jobs.py --dry-scrape --scope ahm,pune
+  python scripts/search_jobs.py --scope ahm
+  python scripts/search_jobs.py
 """
 
+import argparse
 import json
 import os
 import random
@@ -17,29 +26,33 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from html import unescape
-from urllib.parse import urljoin
+from urllib.parse import quote_plus, urljoin
 
 import requests
 from google import genai
+from google.genai import types
 
 # ── CONFIG ────────────────────────────────────────────────────────────────────
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 MODEL_CANDIDATES = [
-    os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+    os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
     "gemini-3.5-flash",
-    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
 ]
 IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = datetime.now(IST).strftime("%Y-%m-%d")
 TODAY_DISPLAY = datetime.now(IST).strftime("%d %B %Y")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "daily_jobs")
-MAX_RETRIES = 3
-CHUNK_SIZE = 5
+MAX_RETRIES = 2
+CHUNK_SIZE = 6
+MAX_ITEMS_PER_SCOPE = 12  # max 2 Gemini calls per city -> fast & free-tier safe
+MAX_JOBS_PER_CITY = 7
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
-    )
+    ),
+    "Accept-Language": "en-US,en;q=0.9",
 }
 
 AHMEDABAD_COMPANIES = [
@@ -50,14 +63,21 @@ AHMEDABAD_COMPANIES = [
     ("XcelTec", "Ahmedabad", "https://www.xceltec.com/career/"),
     ("Radixweb", "Ahmedabad", "https://radixweb.com/current-openings"),
     ("TatvaSoft", "Ahmedabad", "https://www.tatvasoft.com/career"),
-    ("Bacancy Technology", "Ahmedabad", "https://www.bacancytechnology.com/career"),
     ("Simform", "Ahmedabad", "https://www.simform.com/careers/"),
     ("Agile Infoways", "Ahmedabad", "https://www.agileinfoways.com/careers/"),
     ("CMARIX", "Ahmedabad", "https://www.cmarix.com/career.html"),
     ("OpenXcell", "Ahmedabad", "https://www.openxcell.com/careers/"),
-    ("Shaligram Infotech", "Ahmedabad", "https://www.shaligraminfotech.com/careers"),
     ("Brainvire", "Ahmedabad", "https://www.brainvire.com/careers/"),
     ("Rapidops", "Ahmedabad", "https://www.rapidops.com/careers/"),
+]
+
+GANDHINAGAR_COMPANIES = [
+    ("Cygnet.One", "Gandhinagar / GIFT City", "https://www.cygnet.one/careers/"),
+    ("Mastek", "Gandhinagar / GIFT City", "https://www.mastek.com/careers/"),
+    ("Neno Tech", "Gandhinagar (GIFT City)", "https://nenotech.in/careers/"),
+    ("Inexture Solutions", "Gandhinagar / Ahmedabad", "https://www.inexture.com/career/"),
+    ("TatvaSoft", "Gandhinagar / Ahmedabad", "https://www.tatvasoft.com/career"),
+    ("Simform", "Gandhinagar / Ahmedabad", "https://www.simform.com/careers/"),
 ]
 
 GUJARAT_COMPANIES = [
@@ -71,8 +91,6 @@ GUJARAT_COMPANIES = [
     ("Hidden Brains", "Ahmedabad / Gujarat", "https://www.hiddenbrains.com/career.html"),
     ("Verve Systems", "Ahmedabad / Gujarat", "https://www.vervesys.com/company/current-openings/technology/"),
     ("Radixweb", "Ahmedabad / Gujarat", "https://radixweb.com/current-openings"),
-    ("TatvaSoft", "Ahmedabad / Gandhinagar", "https://www.tatvasoft.com/career"),
-    ("Bytes Technolab", "Ahmedabad / Gujarat", "https://www.bytestechnolab.com/opportunities/"),
 ]
 
 PUNE_COMPANIES = [
@@ -107,20 +125,13 @@ MUMBAI_COMPANIES = [
     ("Kiya.ai", "Mumbai", "https://www.kiya.ai/careers/"),
 ]
 
-GANDHINAGAR_COMPANIES = [
-    ("Cygnet.One", "Gandhinagar / GIFT City", "https://www.cygnet.one/careers/"),
-    ("Mastek", "Gandhinagar / GIFT City", "https://www.mastek.com/careers/"),
-    ("Neno Tech", "Gandhinagar (GIFT City)", "https://nenotech.in/careers/"),
-    ("Inexture Solutions", "Gandhinagar / Ahmedabad", "https://www.inexture.com/career/"),
-    ("TatvaSoft", "Gandhinagar / Ahmedabad", "https://www.tatvasoft.com/career"),
-    ("Simform", "Gandhinagar / Ahmedabad", "https://www.simform.com/careers/"),
-]
-
 SCOPES = [
     {
         "key": "ahm",
         "title": "IT JOBS AHMEDABAD",
         "region": "Ahmedabad, Gujarat",
+        "linkedin_loc": "Ahmedabad, Gujarat, India",
+        "city_match": ["ahmedabad", "gujarat"],
         "companies": AHMEDABAD_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"jobs_{TODAY}.md"),
     },
@@ -128,6 +139,8 @@ SCOPES = [
         "key": "gnr",
         "title": "IT JOBS GANDHINAGAR",
         "region": "Gandhinagar (GIFT City & Infocity), Gujarat",
+        "linkedin_loc": "Gandhinagar, Gujarat, India",
+        "city_match": ["gandhinagar", "gift city", "infocity"],
         "companies": GANDHINAGAR_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"gandhinagar_jobs_{TODAY}.md"),
     },
@@ -135,6 +148,8 @@ SCOPES = [
         "key": "guj",
         "title": "IT JOBS GUJARAT",
         "region": "All Gujarat (Surat, Vadodara, Rajkot, Gandhinagar, Ahmedabad)",
+        "linkedin_loc": "Gujarat, India",
+        "city_match": ["surat", "vadodara", "rajkot", "gandhinagar", "ahmedabad", "gujarat"],
         "companies": GUJARAT_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"gujarat_jobs_{TODAY}.md"),
     },
@@ -142,6 +157,8 @@ SCOPES = [
         "key": "pune",
         "title": "IT JOBS PUNE",
         "region": "Pune, Maharashtra",
+        "linkedin_loc": "Pune, Maharashtra, India",
+        "city_match": ["pune"],
         "companies": PUNE_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"pune_jobs_{TODAY}.md"),
     },
@@ -149,6 +166,8 @@ SCOPES = [
         "key": "blr",
         "title": "IT JOBS BANGALORE",
         "region": "Bangalore (Bengaluru), Karnataka",
+        "linkedin_loc": "Bengaluru, Karnataka, India",
+        "city_match": ["bengaluru", "bangalore"],
         "companies": BANGALORE_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"bangalore_jobs_{TODAY}.md"),
     },
@@ -156,6 +175,8 @@ SCOPES = [
         "key": "hyd",
         "title": "IT JOBS HYDERABAD",
         "region": "Hyderabad, Telangana",
+        "linkedin_loc": "Hyderabad, Telangana, India",
+        "city_match": ["hyderabad"],
         "companies": HYDERABAD_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"hyderabad_jobs_{TODAY}.md"),
     },
@@ -163,108 +184,318 @@ SCOPES = [
         "key": "mum",
         "title": "IT JOBS MUMBAI",
         "region": "Mumbai / Navi Mumbai, Maharashtra",
+        "linkedin_loc": "Mumbai, Maharashtra, India",
+        "city_match": ["mumbai", "navi mumbai", "thane"],
         "companies": MUMBAI_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"mumbai_jobs_{TODAY}.md"),
     },
 ]
 # ─────────────────────────────────────────────────────────────────────────────
 
+FRESHER_LINK_KEYWORDS = (
+    "trainee", "intern", "fresher", "0-", "junior", "associate",
+    "developer", "ai-ml", "python", "react", "php", "qa", "flutter", "opening", "opportunit"
+)
 
-def html_to_summary(html: str, base_url: str, max_chars: int = 8000) -> str:
-    """Strip nav/header/footer/scripts and extract real job content + job links."""
-    links = []
+
+def strip_html_chrome(html: str) -> str:
+    cleaned = re.sub(
+        r"<(script|style|noscript|svg|header|nav|footer)[^>]*>.*?</\1>",
+        " ",
+        html,
+        flags=re.I | re.S,
+    )
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    return re.sub(r"\s+", " ", unescape(cleaned)).strip()
+
+
+def extract_fresher_sublinks(html: str, base_url: str) -> list[tuple[str, str]]:
+    found = []
+    seen = set()
     for href, label in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', html, re.I | re.S):
-        clean_lbl = re.sub(r"<[^>]+>", " ", label)
-        clean_lbl = re.sub(r"\s+", " ", unescape(clean_lbl)).strip()
+        clean_lbl = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", label))).strip()
         if not clean_lbl or len(clean_lbl) > 90:
             continue
-        if any(k in (href + " " + clean_lbl).lower() for k in (
-            "trainee", "intern", "fresher", "0-", "junior", "developer",
-            "opening", "opportunit", "apply", "ai", "python", "react", "php", "qa", "flutter"
-        )):
+        combo = (href + " " + clean_lbl).lower()
+        if any(k in combo for k in FRESHER_LINK_KEYWORDS):
             full_url = urljoin(base_url, href)
-            if full_url.startswith("http") and not full_url.endswith((".jpg", ".png", ".svg", ".pdf")):
-                links.append(f"{clean_lbl} -> {full_url}")
-
-    # Remove non-content chrome before extracting text
-    cleaned = re.sub(r"<(script|style|noscript|svg|header|nav|footer)[^>]*>.*?</\1>", " ", html, flags=re.I | re.S)
-    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
-    cleaned = re.sub(r"\s+", " ", unescape(cleaned)).strip()
-
-    emails = sorted(set(re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", cleaned)))
-    emails = [e for e in emails if not e.endswith((".png", ".jpg", ".svg"))]
-
-    parts = [cleaned[:max_chars]]
-    if links:
-        parts.append("RELEVANT LINKS ON PAGE:\n" + "\n".join(dict.fromkeys(links[:15])))
-    if emails:
-        parts.append("EMAILS ON PAGE: " + ", ".join(emails[:3]))
-    return "\n".join(parts)
+            if (
+                full_url.startswith("http")
+                and full_url not in seen
+                and not full_url.endswith((".jpg", ".png", ".svg", ".pdf", ".webp"))
+            ):
+                seen.add(full_url)
+                found.append((clean_lbl, full_url))
+    return found
 
 
 def fetch_company_page(entry: tuple) -> dict | None:
     name, city, url = entry
     try:
-        r = requests.get(url, headers=HEADERS, timeout=12, allow_redirects=True)
+        r = requests.get(url, headers=HEADERS, timeout=10, allow_redirects=True)
         if r.status_code != 200 or len(r.text) < 300:
-            print(f"   ⚠️  {r.status_code} skip → {name} ({url})")
+            print(f"   ⚠️  {r.status_code} skip → {name}")
             return None
-        print(f"   ✅ 200 OK → {name} ({r.url})")
+
+        links = extract_fresher_sublinks(r.text, r.url)
+        text = strip_html_chrome(r.text)
+
+        # Follow up to 2 high-signal trainee/intern/fresher sub-links on same domain
+        extra_sections = []
+        base_host = re.sub(r"^www\.", "", r.url.split("/")[2].lower())
+        strong_links = [
+            (lbl, u) for lbl, u in links
+            if base_host in u.lower()
+            and any(k in (lbl + " " + u).lower() for k in ("trainee", "intern", "fresher", "0-", "junior"))
+            and u != r.url
+        ][:2]
+        for lbl, sub_url in strong_links:
+            try:
+                sr = requests.get(sub_url, headers=HEADERS, timeout=8, allow_redirects=True)
+                if sr.status_code == 200 and len(sr.text) > 300:
+                    extra_sections.append(f"[SUBPAGE {lbl} ({sr.url})]: {strip_html_chrome(sr.text)[:2500]}")
+            except Exception:
+                pass
+
+        emails = sorted(set(re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text)))
+        emails = [e for e in emails if not e.endswith((".png", ".jpg", ".svg"))]
+
+        parts = [text[:6500]]
+        if extra_sections:
+            parts.extend(extra_sections)
+        if links:
+            parts.append("RELEVANT LINKS ON PAGE:\n" + "\n".join(f"{l} -> {u}" for l, u in links[:12]))
+        if emails:
+            parts.append("EMAILS ON PAGE: " + ", ".join(emails[:3]))
+
+        print(f"   ✅ Company 200 → {name} ({r.url})")
         return {
+            "source": "Company Career Page",
             "name": name,
             "city": city,
             "url": r.url,
-            "content": html_to_summary(r.text, r.url),
+            "content": "\n".join(parts),
         }
     except Exception as e:
-        print(f"   ⚠️  Error skip → {name}: {e}")
+        print(f"   ⚠️  Company err → {name}: {str(e)[:60]}")
         return None
 
 
-def gather_live_pages(companies: list[tuple]) -> list[dict]:
-    results = []
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        futures = [pool.submit(fetch_company_page, c) for c in companies]
-        for fut in as_completed(futures):
-            res = fut.result()
+def fetch_linkedin_jobs(scope: dict, max_details: int = 8) -> list[dict]:
+    """Fetch recent Entry-Level + Internship IT jobs from LinkedIn public guest endpoint."""
+    queries = [
+        "software developer trainee fresher",
+        "python ai intern junior developer",
+    ]
+    raw_cards = []
+    seen_ids = set()
+
+    for qi, kw in enumerate(queries):
+        if qi > 0:
+            time.sleep(2.0)
+        search_url = (
+            "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
+            f"?keywords={quote_plus(kw)}"
+            f"&location={quote_plus(scope['linkedin_loc'])}"
+            "&f_E=1%2C2&f_TPR=r604800"
+        )
+        try:
+            r = requests.get(search_url, headers=HEADERS, timeout=10)
+            if r.status_code == 429:
+                time.sleep(4.0)
+                r = requests.get(search_url, headers=HEADERS, timeout=10)
+            if r.status_code != 200:
+                print(f"   ⚠️  LinkedIn search HTTP {r.status_code} ({scope['key']})")
+                continue
+            cards = re.findall(r"<li>([\s\S]*?)</li>", r.text)
+            for card in cards:
+                id_m = re.search(r"urn:li:jobPosting:(\d+)", card)
+                title_m = re.search(r"base-search-card__title[^>]*>([\s\S]*?)</h3>", card)
+                comp_m = re.search(r"base-search-card__subtitle[^>]*>([\s\S]*?)</h4>", card)
+                loc_m = re.search(r"job-search-card__location[^>]*>([\s\S]*?)</span>", card)
+                link_m = re.search(r'href="(https://[a-z]+\.linkedin\.com/jobs/view/[^"?]+)', card)
+                if not (id_m and title_m and comp_m and link_m):
+                    continue
+                jid = id_m.group(1)
+                if jid in seen_ids:
+                    continue
+                seen_ids.add(jid)
+                title = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", title_m.group(1)))).strip()
+                company = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", comp_m.group(1)))).strip()
+                loc = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", loc_m.group(1)))).strip() if loc_m else scope["region"]
+                # Skip obvious senior titles right away
+                if re.search(r"\b(senior|sr\.?|lead|principal|staff|architect|manager|head|vp|director)\b", title, re.I):
+                    continue
+                raw_cards.append({"id": jid, "title": title, "company": company, "loc": loc, "url": link_m.group(1)})
+        except Exception as e:
+            print(f"   ⚠️  LinkedIn search err: {str(e)[:60]}")
+
+    def fetch_detail(c: dict) -> dict | None:
+        try:
+            dr = requests.get(f"https://www.linkedin.com/jobs-guest/jobs/api/jobPosting/{c['id']}", headers=HEADERS, timeout=8)
+            if dr.status_code != 200:
+                return None
+            # Extract job description section cleanly
+            desc_m = re.search(r"show-more-less-html__markup[^>]*>([\s\S]*?)</div>", dr.text)
+            desc_text = strip_html_chrome(desc_m.group(1)) if desc_m else strip_html_chrome(dr.text)
+            # Extract criteria (Seniority level, Employment type)
+            crit_items = re.findall(r"description__job-criteria-text[^>]*>([\s\S]*?)</span>", dr.text)
+            crit = ", ".join(re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", x))).strip() for x in crit_items[:4])
+            return {
+                "source": "LinkedIn Jobs (Verified Live Posting)",
+                "name": c["company"],
+                "city": c["loc"],
+                "url": c["url"],
+                "content": (
+                    f"JOB TITLE: {c['title']}\n"
+                    f"COMPANY: {c['company']}\n"
+                    f"LOCATION: {c['loc']}\n"
+                    f"CRITERIA: {crit}\n"
+                    f"VERIFIED LIVE URL: {c['url']}\n"
+                    f"JOB DESCRIPTION:\n{desc_text[:4500]}"
+                ),
+            }
+        except Exception:
+            return None
+
+    detailed = []
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        for res in pool.map(fetch_detail, raw_cards[:max_details]):
             if res:
-                results.append(res)
-    return results
+                detailed.append(res)
+    print(f"   ✅ LinkedIn 200 → {len(detailed)} verified job descriptions fetched ({scope['key']})")
+    return detailed
 
 
-def build_chunk_prompt(scope: dict, pages: list[dict]) -> str:
+def fetch_unstop_jobs(scope: dict) -> list[dict]:
+    """Fetch fresher/internship IT roles from Unstop public API."""
+    items_out = []
+    for opp_type in ("jobs", "internships"):
+        url = (
+            f"https://unstop.com/api/public/opportunity/search-result"
+            f"?opportunity={opp_type}&searchTerm={quote_plus('software developer ' + scope['city_match'][0])}&per_page=10"
+        )
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=10)
+            if r.status_code != 200:
+                continue
+            rows = r.json().get("data", {}).get("data", [])
+            for it in rows:
+                jd = it.get("jobDetail") or {}
+                min_exp = jd.get("min_experience")
+                if isinstance(min_exp, (int, float)) and min_exp > 0:
+                    continue
+                filters = [f.get("name", "").lower() for f in (it.get("filters") or [])]
+                if "experienced professionals" in filters and not any(x in filters for x in ("fresher", "college students", "graduates")):
+                    continue
+                title = (it.get("title") or "").strip()
+                if re.search(r"\b(senior|lead|manager|sales|hr|marketing|bde)\b", title, re.I):
+                    continue
+                locs = [str(x).lower() for x in (jd.get("locations") or [])]
+                loc_str = ", ".join(str(x) for x in (jd.get("locations") or [])) or str(it.get("region") or scope["region"])
+                if locs and not any(m in " ".join(locs) for m in scope["city_match"]):
+                    continue
+                org = ((it.get("organisation") or {}).get("name") or "").strip()
+                pub_url = "https://unstop.com/" + str(it.get("public_url") or "").lstrip("/")
+                if not (title and org):
+                    continue
+                items_out.append({
+                    "source": f"Unstop ({opp_type})",
+                    "name": org,
+                    "city": loc_str,
+                    "url": pub_url,
+                    "content": (
+                        f"JOB TITLE: {title}\n"
+                        f"COMPANY: {org}\n"
+                        f"LOCATION: {loc_str}\n"
+                        f"TYPE: {opp_type} ({jd.get('type', '')} / {jd.get('timing', '')})\n"
+                        f"MIN_EXP: {min_exp}\n"
+                        f"ELIGIBILITY: {', '.join(filters)}\n"
+                        f"VERIFIED LIVE URL: {pub_url}"
+                    ),
+                })
+        except Exception as e:
+            print(f"   ⚠️  Unstop err: {str(e)[:60]}")
+    print(f"   ✅ Unstop API → {len(items_out)} matching fresher/intern items ({scope['key']})")
+    return items_out
+
+
+def fresher_relevance_score(item: dict) -> int:
+    """Score how strongly an item's text signals fresher/trainee/0-2 yrs IT hiring."""
+    text = (item.get("content") or "").lower()
+    score = 0
+    if "linkedin" in item.get("source", "").lower():
+        score += 4  # already pre-filtered with f_E=1,2 (Intern / Entry Level)
+    elif "company career" in item.get("source", "").lower():
+        score += 3
+    for kw in ("trainee", "fresher", "internship", "intern ", "0-1 year", "0 - 1", "0-2 year", "0 - 2", "0 to 6 month", "0-6 month", "entry level"):
+        if kw in text:
+            score += 3
+    if item.get("city", "").lower() == "online":
+        score -= 2  # prefer city-specific roles over generic WFH
+    return score
+
+
+def gather_all_sources(scope: dict) -> list[dict]:
+    records = []
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        futs = [pool.submit(fetch_company_page, c) for c in scope["companies"]]
+        for f in as_completed(futs):
+            res = f.result()
+            if res:
+                records.append(res)
+
+    records.extend(fetch_linkedin_jobs(scope, max_details=10))
+    unstop_items = fetch_unstop_jobs(scope)
+    # Keep city-matched Unstop items + at most 2 generic online/remote items per city
+    local_unstop = [u for u in unstop_items if u.get("city", "").lower() != "online"]
+    online_unstop = [u for u in unstop_items if u.get("city", "").lower() == "online"]
+    records.extend(local_unstop)
+    records.extend(online_unstop[:2])
+
+    # Keep only items with explicit fresher/entry-level signals, ranked highest first
+    scored = [(fresher_relevance_score(r), r) for r in records]
+    scored = [pair for pair in scored if pair[0] >= 3]
+    # Add light daily tie-breaker shuffle among equal scores
+    rng = random.Random(f"{TODAY}-{scope['key']}")
+    scored.sort(key=lambda x: (x[0], rng.random()), reverse=True)
+    return [r for _, r in scored[:MAX_ITEMS_PER_SCOPE]]
+
+
+def build_chunk_prompt(scope: dict, items: list[dict]) -> str:
     context_blocks = []
-    for i, p in enumerate(pages, 1):
+    for i, p in enumerate(items, 1):
         context_blocks.append(
-            f"=== COMPANY {i}: {p['name']} ({p['city']}) ===\n"
+            f"=== ITEM {i} | SOURCE: {p['source']} | {p['name']} ({p['city']}) ===\n"
             f"VERIFIED LIVE URL: {p['url']}\n"
             f"{p['content']}\n"
         )
     live_context = "\n".join(context_blocks)
 
     return f"""You are a STRICT IT fresher job extractor for {scope['region']}, India.
-Below is live career-page text from {len(pages)} companies.
+Below are {len(items)} live records fetched today from Official Company Career Pages, LinkedIn Jobs, and Unstop.
 
 STRICT RULES (DO NOT VIOLATE):
-1. Include a company ONLY if its fetched text EXPLICITLY lists at least one active IT/Software/AI/Web/Mobile/QA/UI-UX opening that is clearly marked:
-   Trainee, Intern, Internship, Fresher, Junior (0-1 / 0-2 Years), or Experience starting from 0 (e.g. "0-6 Months", "0-1 Year", "0-2 Years", "0+ Years").
-2. NEVER guess, assume, or invent a job title from the company's general description!
-   If a company page only has senior (1+ / 2+ / 3+ yrs) roles OR does not show specific fresher/trainee openings in the text below, OMIT that company completely.
-3. Use ONLY URLs that appear in "VERIFIED LIVE URL" or "RELEVANT LINKS ON PAGE".
-4. Return ONLY a valid JSON array (no markdown fences, no extra prose). If none match, return [].
+1. Include a job ONLY if its fetched text EXPLICITLY confirms an active IT / Software / AI / Data / Web / Mobile / QA / UI-UX role that accepts:
+   Trainee, Intern, Internship, Fresher, Junior, Entry level, OR experience starting from 0 (e.g. "0-6 Months", "0-1 Year", "0-2 Years", "0+ Years", "Fresher").
+2. EXCLUDE any job whose description asks for 1+ years, 2+ years, 3+ years minimum experience, OR non-IT roles (sales/telecalling/HR/business development).
+3. NEVER guess or invent a job title from a company's general About text! If a company career page doesn't list an explicit fresher/trainee opening in its text, SKIP it.
+4. Use ONLY exact URLs from "VERIFIED LIVE URL" or "RELEVANT LINKS ON PAGE".
+5. Return ONLY a valid JSON array (no markdown fences, no extra prose). If none qualify, return [].
 
-Each item in the JSON array must have these exact keys:
+Each JSON item must have these exact keys:
 {{
   "company": "Company Name",
+  "source": "Official Career Page / LinkedIn / Unstop",
   "tagline": "Short type | City",
-  "location": "City, Gujarat",
-  "type": "Trainee / Internship / Fresher",
+  "location": "City, State",
+  "type": "Trainee / Internship / Fresher / Entry Level",
   "duration": "Full Time / 6 Months / Permanent",
-  "headline": "Short catchy headline using the REAL role title found on page",
-  "positions": ["Exact Role Title (Exact Exp from page)"],
+  "headline": "Short catchy headline using the REAL role title found in text",
+  "positions": ["Exact Role Title (Exact Exp shown, e.g. 0-2 Years / Fresher)"],
   "benefits": ["Benefit 1", "Benefit 2", "Benefit 3"],
-  "apply_url": "EXACT URL from RELEVANT LINKS ON PAGE or VERIFIED LIVE URL",
-  "email": "Email from EMAILS ON PAGE or empty string"
+  "apply_url": "EXACT URL from data",
+  "email": "Email from data if present else empty string"
 }}
 
 LIVE DATA:
@@ -272,7 +503,6 @@ LIVE DATA:
 
 
 def call_gemini_free_tier(client: genai.Client, prompt: str) -> list[dict]:
-    """Call Gemini Free Tier with model fallback and parse JSON list."""
     last_err = None
     for model_name in dict.fromkeys(MODEL_CANDIDATES):
         for attempt in range(1, MAX_RETRIES + 1):
@@ -293,7 +523,7 @@ def call_gemini_free_tier(client: genai.Client, prompt: str) -> list[dict]:
                 last_err = e
                 msg = str(e)
                 print(f"⚠️  {model_name} attempt {attempt} failed: {msg[:200]}")
-                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "404" in msg or "NOT_FOUND" in msg:
+                if any(code in msg for code in ("429", "RESOURCE_EXHAUSTED", "404", "NOT_FOUND", "503", "504", "DEADLINE_EXCEEDED")):
                     break
                 time.sleep((2 ** attempt) + random.uniform(0.5, 1.5))
     raise RuntimeError(f"All Gemini models failed: {last_err}")
@@ -310,12 +540,13 @@ def format_jobs_markdown(scope: dict, jobs: list[dict]) -> str:
             "Build a strong career foundation",
         ])[:3])
         email_line = f"\n📧 Direct Email: {j['email']}" if j.get("email") else ""
+        src_badge = f" [{j['source']}]" if j.get("source") else ""
         block = (
-            f"### 🚨 {scope['title']} | INTERNSHIP & FRESHER OPPORTUNITIES\n\n"
+            f"### 🚨 {scope['title']} | FRESHER & TRAINEE OPPORTUNITIES\n\n"
             f"🔥 {j.get('headline', j['company'] + ' Is Hiring Freshers – Apply Now!')}\n\n"
             f"🏢 Company: {j['company']} ({j.get('tagline', scope['region'])})\n"
             f"📍 Location: {j.get('location', scope['region'])}\n"
-            f"💼 Type: {j.get('type', 'Trainee / Fresher')}\n"
+            f"💼 Type: {j.get('type', 'Trainee / Fresher')}{src_badge}\n"
             f"⏳ Duration: {j.get('duration', 'Full Time')}\n\n"
             f"🔹 Open Positions:\n\n"
             f"{positions_md}\n\n"
@@ -330,8 +561,8 @@ def format_jobs_markdown(scope: dict, jobs: list[dict]) -> str:
 
     header = (
         f"# 🚨 {scope['title']} – Daily Alert | {TODAY_DISPLAY}\n"
-        f"> 🤖 Auto-generated by IT Jobs Gujarat GitHub Actions Agent  \n"
-        f"> 🌐 Live Career Pages Verified (HTTP 200) | ✅ Strict Fresher & 0–2 Yrs Only\n\n"
+        f"> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop)  \n"
+        f"> 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only\n\n"
         f"---\n\n"
     )
     table = (
@@ -344,50 +575,65 @@ def format_jobs_markdown(scope: dict, jobs: list[dict]) -> str:
     return header + "\n\n---\n\n".join(blocks) + "\n\n---\n\n" + table
 
 
-def run():
-    if not GEMINI_API_KEY:
-        raise ValueError("GEMINI_API_KEY not set. Add it as a GitHub Secret.")
+def run(selected_scopes: list[str] | None = None, dry_scrape: bool = False):
+    if not dry_scrape and not GEMINI_API_KEY:
+        raise ValueError("GEMINI_API_KEY not set. Set env var or run with --dry-scrape to test live sources.")
 
-    print(f"\n{'='*55}")
-    print(f"  IT Jobs Ahmedabad & Gujarat Agent – {TODAY_DISPLAY}")
-    print(f"{'='*55}\n")
+    print(f"\n{'='*60}")
+    print(f"  IT Jobs India Multi-Source Agent – {TODAY_DISPLAY}")
+    print(f"{'='*60}\n")
 
-    client = genai.Client(api_key=GEMINI_API_KEY)
+    client = None if dry_scrape else genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=30000),
+    )
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
-    for scope in SCOPES:
-        print(f"\n📍 Fetching live career pages for {scope['title']}...")
-        pages = gather_live_pages(scope["companies"])
-        if not pages:
-            raise RuntimeError(f"Could not fetch any career pages for {scope['title']}")
+    active_scopes = [s for s in SCOPES if not selected_scopes or s["key"] in selected_scopes]
+    for scope in active_scopes:
+        print(f"\n📍 Gathering live sources for {scope['title']}...")
+        items = gather_all_sources(scope)
+        print(f"   📦 Total live records gathered: {len(items)}")
 
-        random.Random(f"{TODAY}-{scope['key']}").shuffle(pages)
+        if dry_scrape:
+            for idx, it in enumerate(items[:10], 1):
+                print(f"   [{idx}] {it['source']} | {it['name']} ({it['city']}) → {it['url']}")
+            continue
+
+        if not items:
+            print(f"⚠️  No live items fetched for {scope['title']}; skipping.")
+            continue
 
         verified_jobs = []
         seen_companies = set()
-        for i in range(0, len(pages), CHUNK_SIZE):
-            chunk = pages[i : i + CHUNK_SIZE]
-            print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} companies)...")
+        for i in range(0, len(items), CHUNK_SIZE):
+            chunk = items[i : i + CHUNK_SIZE]
+            print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} items)...")
             chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
             for job in chunk_jobs:
-                comp_key = (job.get("company") or "").strip().lower()
+                comp_key = re.sub(r"[^a-z0-9]", "", (job.get("company") or "").lower())
                 if comp_key and comp_key not in seen_companies and job.get("apply_url"):
                     seen_companies.add(comp_key)
                     verified_jobs.append(job)
-            if len(verified_jobs) >= 6:
+            if len(verified_jobs) >= MAX_JOBS_PER_CITY:
                 break
-            if i + CHUNK_SIZE < len(pages):
+            if i + CHUNK_SIZE < len(items):
                 time.sleep(5)
 
         if not verified_jobs:
-            print(f"⚠️  No explicit fresher jobs extracted for {scope['title']} today; skipping file overwrite.")
+            print(f"⚠️  No explicit fresher jobs extracted for {scope['title']} today; skipping.")
             continue
 
-        full_content = format_jobs_markdown(scope, verified_jobs[:6])
+        full_content = format_jobs_markdown(scope, verified_jobs[:MAX_JOBS_PER_CITY])
         with open(scope["output_file"], "w", encoding="utf-8") as f:
             f.write(full_content)
-        print(f"✅ Saved {len(verified_jobs[:6])} verified jobs → {scope['output_file']}")
+        print(f"✅ Saved {len(verified_jobs[:MAX_JOBS_PER_CITY])} verified jobs → {scope['output_file']}")
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description="Multi-source IT fresher job search agent")
+    parser.add_argument("--scope", help="Comma-separated scopes (e.g. ahm,pune,blr)", default="")
+    parser.add_argument("--dry-scrape", action="store_true", help="Only test live scraping without calling Gemini")
+    args = parser.parse_args()
+    sel = [x.strip().lower() for x in args.scope.split(",") if x.strip()] if args.scope else None
+    run(selected_scopes=sel, dry_scrape=args.dry_scrape)
