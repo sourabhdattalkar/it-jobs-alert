@@ -17,8 +17,12 @@
 const FOOTER = "\n\n━━━━━━━━━━━━━━━━━━━━\n👨‍💻 Developed by Sourabh Dattalkar\n🎓 AI/ML Trainer | Python Developer";
 
 const SCOPES = {
-  ahm: { prefix: "jobs_", label: "Ahmedabad", switchCmd: "guj" },
-  guj: { prefix: "gujarat_jobs_", label: "All Gujarat", switchCmd: "ahm" },
+  ahm: { prefix: "jobs_", label: "Ahmedabad" },
+  guj: { prefix: "gujarat_jobs_", label: "All Gujarat" },
+  pune: { prefix: "pune_jobs_", label: "Pune" },
+  blr: { prefix: "bangalore_jobs_", label: "Bangalore" },
+  hyd: { prefix: "hyderabad_jobs_", label: "Hyderabad" },
+  mum: { prefix: "mumbai_jobs_", label: "Mumbai" },
 };
 
 function getISTDate() {
@@ -130,8 +134,16 @@ function buildMenuKeyboard() {
   return {
     inline_keyboard: [
       [
-        { text: "📍 Ahmedabad Jobs", callback_data: "job:ahm:0" },
-        { text: "🗺️ All Gujarat Jobs", callback_data: "job:guj:0" },
+        { text: "📍 Ahmedabad", callback_data: "job:ahm:0" },
+        { text: "🗺️ All Gujarat", callback_data: "job:guj:0" },
+      ],
+      [
+        { text: "📍 Pune", callback_data: "job:pune:0" },
+        { text: "📍 Bangalore", callback_data: "job:blr:0" },
+      ],
+      [
+        { text: "📍 Hyderabad", callback_data: "job:hyd:0" },
+        { text: "📍 Mumbai", callback_data: "job:mum:0" },
       ],
       [{ text: "📝 Feedback / Issue", callback_data: "feedback" }],
     ],
@@ -149,13 +161,10 @@ function buildJobKeyboard(scope, idx, total, applyUrl) {
   if (idx < total - 1) navRow.push({ text: "Next ➡️", callback_data: `job:${scope}:${idx + 1}` });
   rows.push(navRow);
 
-  const otherScope = SCOPES[scope].switchCmd;
-  const otherLabel = SCOPES[otherScope].label;
   rows.push([
-    { text: `🗺️ ${otherLabel}`, callback_data: `job:${otherScope}:0` },
-    { text: "🏠 Main Menu", callback_data: "menu" },
+    { text: "🏙️ All Cities (Menu)", callback_data: "menu" },
+    { text: "📝 Feedback / Issue", callback_data: "feedback" },
   ]);
-  rows.push([{ text: "📝 Feedback / Issue", callback_data: "feedback" }]);
   return { inline_keyboard: rows };
 }
 
@@ -163,10 +172,14 @@ async function sendMainMenu(token, chatId) {
   await tgApi(token, "sendMessage", {
     chat_id: chatId,
     text:
-      "👋 Welcome to *IT Jobs Gujarat & Ahmedabad Bot*!\n\n" +
-      "Select an option below or send a command:\n" +
-      "• /jobs — Ahmedabad IT fresher jobs (0–2 yrs)\n" +
-      "• /gujobs — All Gujarat IT fresher jobs (Surat, Rajkot, Gandhinagar, Ahmedabad)\n" +
+      "👋 Welcome to *IT Jobs India (Fresher & 0–2 Yrs) Bot*!\n\n" +
+      "Select your city below or send a command:\n" +
+      "• /jobs — Ahmedabad IT fresher jobs\n" +
+      "• /gujobs — All Gujarat (Surat, Rajkot, Gandhinagar)\n" +
+      "• /punejobs — Pune IT fresher jobs\n" +
+      "• /blrjobs — Bangalore IT fresher jobs\n" +
+      "• /hydjobs — Hyderabad IT fresher jobs\n" +
+      "• /mumjobs — Mumbai IT fresher jobs\n" +
       "• /feedback — Share feedback or report an issue" +
       FOOTER,
     parse_mode: "Markdown",
@@ -625,6 +638,14 @@ async function handleMessage(token, env, msg) {
 
   if (text.startsWith("/gujobs") || text === "gujobs" || text === "gujarat") {
     await sendJobCard(token, env, chatId, "guj", 0);
+  } else if (text.startsWith("/punejobs") || text === "pune" || text === "punejobs") {
+    await sendJobCard(token, env, chatId, "pune", 0);
+  } else if (text.startsWith("/blrjobs") || text.startsWith("/bangalore") || text === "bangalore" || text === "blr") {
+    await sendJobCard(token, env, chatId, "blr", 0);
+  } else if (text.startsWith("/hydjobs") || text.startsWith("/hyderabad") || text === "hyderabad" || text === "hyd") {
+    await sendJobCard(token, env, chatId, "hyd", 0);
+  } else if (text.startsWith("/mumjobs") || text.startsWith("/mumbai") || text === "mumbai" || text === "mum") {
+    await sendJobCard(token, env, chatId, "mum", 0);
   } else if (text.startsWith("/jobs") || text === "jobs" || text.startsWith("/today") || text.startsWith("/all")) {
     await sendJobCard(token, env, chatId, "ahm", 0);
   } else {
@@ -743,17 +764,19 @@ async function fetchJobsArchive(env, selectedDate = "all", selectedScope = "all"
   const files = await listRes.json();
   const entriesMeta = [];
   for (const f of files) {
-    const mAhm = f.name.match(/^jobs_(\d{4}-\d{2}-\d{2})\.md$/);
-    if (mAhm) entriesMeta.push({ date: mAhm[1], scope: "ahm", label: "Ahmedabad", name: f.name, url: f.download_url });
-    const mGuj = f.name.match(/^gujarat_jobs_(\d{4}-\d{2}-\d{2})\.md$/);
-    if (mGuj) entriesMeta.push({ date: mGuj[1], scope: "guj", label: "All Gujarat", name: f.name, url: f.download_url });
+    for (const [scopeKey, cfg] of Object.entries(SCOPES)) {
+      const m = f.name.match(new RegExp(`^${cfg.prefix}(\\d{4}-\\d{2}-\\d{2})\\.md$`));
+      if (m) {
+        entriesMeta.push({ date: m[1], scope: scopeKey, label: cfg.label, name: f.name, url: f.download_url });
+      }
+    }
   }
 
   const allDates = [...new Set(entriesMeta.map((e) => e.date))].sort((a, b) => b.localeCompare(a));
   const filteredMeta = entriesMeta
     .filter((e) => (selectedDate === "all" || e.date === selectedDate) && (selectedScope === "all" || e.scope === selectedScope))
     .sort((a, b) => b.date.localeCompare(a.date) || a.scope.localeCompare(b.scope))
-    .slice(0, 20);
+    .slice(0, 30);
 
   const fetched = await Promise.all(
     filteredMeta.map(async (meta) => {
@@ -767,7 +790,7 @@ async function fetchJobsArchive(env, selectedDate = "all", selectedScope = "all"
 
   // Track company names across older dates in chronological order to tag New vs Repeated
   const chronological = [...fetched].sort((a, b) => a.date.localeCompare(b.date));
-  const seenByScope = { ahm: new Set(), guj: new Set() };
+  const seenByScope = Object.fromEntries(Object.keys(SCOPES).map((k) => [k, new Set()]));
   for (const item of chronological) {
     const seen = seenByScope[item.scope];
     for (const job of item.jobs) {
@@ -1018,7 +1041,7 @@ tr:hover td{background:#1e293b55}
 
                 return `
                   <section>
-                    <h2>📅 ${escHtml(entry.date)} — ${entry.scope === "ahm" ? "📍 Ahmedabad" : "🗺️ All Gujarat"} <span style="font-size:13px;color:#94a3b8;font-weight:400">(${entry.jobs.length} companies · ${escHtml(entry.name)})</span></h2>
+                    <h2>📅 ${escHtml(entry.date)} — 📍 ${escHtml(entry.label)} <span style="font-size:13px;color:#94a3b8;font-weight:400">(${entry.jobs.length} companies · ${escHtml(entry.name)})</span></h2>
                     <div class="tbl-wrap"><table>
                       <thead><tr><th>#</th><th>Company & Location</th><th>Open Positions / Role</th><th>Type & Duration</th><th>Status</th><th>Apply Link / Email</th></tr></thead>
                       <tbody>${rows}</tbody>
@@ -1081,9 +1104,8 @@ tr:hover td{background:#1e293b55}
     <label>📅 Date: <select name="date">${dateOptions}</select></label>
     <label>📍 Region:
       <select name="scope">
-        <option value="all"${selectedScope === "all" ? " selected" : ""}>Both (Ahmedabad + Gujarat)</option>
-        <option value="ahm"${selectedScope === "ahm" ? " selected" : ""}>Ahmedabad Only</option>
-        <option value="guj"${selectedScope === "guj" ? " selected" : ""}>All Gujarat Only</option>
+        <option value="all"${selectedScope === "all" ? " selected" : ""}>All Cities</option>
+        ${Object.entries(SCOPES).map(([k, v]) => `<option value="${k}"${selectedScope === k ? " selected" : ""}>${escHtml(v.label)}</option>`).join("")}
       </select>
     </label>
     <button class="go" type="submit">🔍 Filter</button>

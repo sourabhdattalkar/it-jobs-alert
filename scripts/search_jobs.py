@@ -75,6 +75,38 @@ GUJARAT_COMPANIES = [
     ("Bytes Technolab", "Ahmedabad / Gujarat", "https://www.bytestechnolab.com/opportunities/"),
 ]
 
+PUNE_COMPANIES = [
+    ("Cybage", "Pune", "https://www.cybage.com/careers/open-positions"),
+    ("Mindbowser", "Pune", "https://www.mindbowser.com/careers/"),
+    ("Talentica Software", "Pune", "https://www.talentica.com/careers/"),
+    ("Bitwise", "Pune", "https://www.bitwiseglobal.com/company/careers"),
+    ("e-Zest", "Pune", "https://www.e-zest.com/careers"),
+]
+
+BANGALORE_COMPANIES = [
+    ("Tavant", "Bangalore", "https://tavant.com/careers/"),
+    ("Robosoft Technologies", "Bangalore", "https://www.robosoftin.com/careers"),
+    ("HashedIn", "Bangalore", "https://hashedin.com/careers/"),
+    ("QBurst", "Bangalore", "https://www.qburst.com/en-in/company/career/"),
+]
+
+HYDERABAD_COMPANIES = [
+    ("Cyient", "Hyderabad", "https://www.cyient.com/careers"),
+    ("Keka", "Hyderabad", "https://www.keka.com/careers"),
+    ("ValueLabs", "Hyderabad", "https://www.valuelabs.com/careers/"),
+    ("Kellton", "Hyderabad", "https://www.kellton.com/life-at-kellton"),
+    ("SenecaGlobal", "Hyderabad", "https://www.senecaglobal.com/careers/"),
+]
+
+MUMBAI_COMPANIES = [
+    ("NeoSOFT", "Mumbai", "https://www.neosofttech.com/careers/"),
+    ("BrowserStack", "Mumbai", "https://www.browserstack.com/careers"),
+    ("LTIMindtree", "Mumbai", "https://www.ltm.com/careers"),
+    ("Tech Mahindra", "Mumbai", "https://careers.techmahindra.com/"),
+    ("Aress", "Mumbai / Nashik", "https://www.aress.com/careers/"),
+    ("Kiya.ai", "Mumbai", "https://www.kiya.ai/careers/"),
+]
+
 SCOPES = [
     {
         "key": "ahm",
@@ -89,6 +121,34 @@ SCOPES = [
         "region": "All Gujarat (Surat, Vadodara, Rajkot, Gandhinagar, Ahmedabad)",
         "companies": GUJARAT_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"gujarat_jobs_{TODAY}.md"),
+    },
+    {
+        "key": "pune",
+        "title": "IT JOBS PUNE",
+        "region": "Pune, Maharashtra",
+        "companies": PUNE_COMPANIES,
+        "output_file": os.path.join(OUTPUT_DIR, f"pune_jobs_{TODAY}.md"),
+    },
+    {
+        "key": "blr",
+        "title": "IT JOBS BANGALORE",
+        "region": "Bangalore (Bengaluru), Karnataka",
+        "companies": BANGALORE_COMPANIES,
+        "output_file": os.path.join(OUTPUT_DIR, f"bangalore_jobs_{TODAY}.md"),
+    },
+    {
+        "key": "hyd",
+        "title": "IT JOBS HYDERABAD",
+        "region": "Hyderabad, Telangana",
+        "companies": HYDERABAD_COMPANIES,
+        "output_file": os.path.join(OUTPUT_DIR, f"hyderabad_jobs_{TODAY}.md"),
+    },
+    {
+        "key": "mum",
+        "title": "IT JOBS MUMBAI",
+        "region": "Mumbai / Navi Mumbai, Maharashtra",
+        "companies": MUMBAI_COMPANIES,
+        "output_file": os.path.join(OUTPUT_DIR, f"mumbai_jobs_{TODAY}.md"),
     },
 ]
 # ─────────────────────────────────────────────────────────────────────────────
