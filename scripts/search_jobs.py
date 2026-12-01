@@ -1,13 +1,15 @@
 """
-IT Jobs Ahmedabad & Gujarat – Daily Job Alert Script (Free-Tier Safe)
-======================================================================
-1. Fetches LIVE career / current-openings pages & sitemaps directly from
-   verified Ahmedabad & Gujarat IT companies (HTTP 200 checked).
-2. Uses Gemini Free Tier (NO paid Google Search grounding tool needed!)
-   to extract active Trainee / Intern / Fresher (0-2 yrs) roles and
-   format daily_jobs/jobs_YYYY-MM-DD.md & gujarat_jobs_YYYY-MM-DD.md.
+IT Jobs Ahmedabad & Gujarat – Daily Job Alert Script (Free-Tier + Strict)
+==========================================================================
+1. Fetches LIVE career / current-openings pages directly from verified
+   Ahmedabad & Gujarat IT companies (HTTP 200 checked).
+2. Strips <header>, <nav>, <footer>, <script> so ONLY real job listings remain.
+3. Processes companies in small chunks (5 at a time) on Gemini Free Tier
+   with a strict NO-GUESSING rule: a company is included ONLY if an explicit
+   Trainee / Intern / Fresher / 0-2 Years role is present in its live page.
 """
 
+import json
 import os
 import random
 import re
@@ -32,6 +34,7 @@ TODAY = datetime.now(IST).strftime("%Y-%m-%d")
 TODAY_DISPLAY = datetime.now(IST).strftime("%d %B %Y")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "daily_jobs")
 MAX_RETRIES = 3
+CHUNK_SIZE = 5
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -91,20 +94,24 @@ SCOPES = [
 # ─────────────────────────────────────────────────────────────────────────────
 
 
-def html_to_summary(html: str, base_url: str, max_chars: int = 3500) -> str:
-    """Strip scripts/styles and extract readable text + relevant job links."""
+def html_to_summary(html: str, base_url: str, max_chars: int = 8000) -> str:
+    """Strip nav/header/footer/scripts and extract real job content + job links."""
     links = []
     for href, label in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', html, re.I | re.S):
         clean_lbl = re.sub(r"<[^>]+>", " ", label)
         clean_lbl = re.sub(r"\s+", " ", unescape(clean_lbl)).strip()
         if not clean_lbl or len(clean_lbl) > 90:
             continue
-        if any(k in (href + " " + clean_lbl).lower() for k in ("trainee", "intern", "fresher", "0-", "junior", "developer", "career", "opening", "opportunit", "apply", "ai", "python", "react", "php", "qa", "flutter")):
+        if any(k in (href + " " + clean_lbl).lower() for k in (
+            "trainee", "intern", "fresher", "0-", "junior", "developer",
+            "opening", "opportunit", "apply", "ai", "python", "react", "php", "qa", "flutter"
+        )):
             full_url = urljoin(base_url, href)
-            if full_url.startswith("http"):
+            if full_url.startswith("http") and not full_url.endswith((".jpg", ".png", ".svg", ".pdf")):
                 links.append(f"{clean_lbl} -> {full_url}")
 
-    cleaned = re.sub(r"<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", html, flags=re.I | re.S)
+    # Remove non-content chrome before extracting text
+    cleaned = re.sub(r"<(script|style|noscript|svg|header|nav|footer)[^>]*>.*?</\1>", " ", html, flags=re.I | re.S)
     cleaned = re.sub(r"<[^>]+>", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", unescape(cleaned)).strip()
 
@@ -113,7 +120,7 @@ def html_to_summary(html: str, base_url: str, max_chars: int = 3500) -> str:
 
     parts = [cleaned[:max_chars]]
     if links:
-        parts.append("RELEVANT LINKS ON PAGE:\n" + "\n".join(dict.fromkeys(links[:12])))
+        parts.append("RELEVANT LINKS ON PAGE:\n" + "\n".join(dict.fromkeys(links[:15])))
     if emails:
         parts.append("EMAILS ON PAGE: " + ", ".join(emails[:3]))
     return "\n".join(parts)
@@ -149,7 +156,7 @@ def gather_live_pages(companies: list[tuple]) -> list[dict]:
     return results
 
 
-def build_prompt(scope: dict, pages: list[dict]) -> str:
+def build_chunk_prompt(scope: dict, pages: list[dict]) -> str:
     context_blocks = []
     for i, p in enumerate(pages, 1):
         context_blocks.append(
@@ -159,73 +166,106 @@ def build_prompt(scope: dict, pages: list[dict]) -> str:
         )
     live_context = "\n".join(context_blocks)
 
-    return f"""Today is {TODAY_DISPLAY}. You are an IT job alert formatter for {scope['region']}, India.
+    return f"""You are a STRICT IT fresher job extractor for {scope['region']}, India.
+Below is live career-page text from {len(pages)} companies.
 
-Below is LIVE text fetched today from real IT company career pages (all HTTP 200 verified).
-Pick the best 5 companies that have Trainee, Intern, Fresher, or 0-2 Years (starting from 0) IT/Software/AI/Web/Mobile/QA openings shown on their page.
+STRICT RULES (DO NOT VIOLATE):
+1. Include a company ONLY if its fetched text EXPLICITLY lists at least one active IT/Software/AI/Web/Mobile/QA/UI-UX opening that is clearly marked:
+   Trainee, Intern, Internship, Fresher, Junior (0-1 / 0-2 Years), or Experience starting from 0 (e.g. "0-6 Months", "0-1 Year", "0-2 Years", "0+ Years").
+2. NEVER guess, assume, or invent a job title from the company's general description!
+   If a company page only has senior (1+ / 2+ / 3+ yrs) roles OR does not show specific fresher/trainee openings in the text below, OMIT that company completely.
+3. Use ONLY URLs that appear in "VERIFIED LIVE URL" or "RELEVANT LINKS ON PAGE".
+4. Return ONLY a valid JSON array (no markdown fences, no extra prose). If none match, return [].
 
-Format EACH of the 5 jobs EXACTLY like this (keep all emojis, no extra text between jobs):
-
-### 🚨 {scope['title']} | INTERNSHIP & FRESHER OPPORTUNITIES
-
-🔥 [Company] Is Hiring [Role Type] – Apply Now!
-
-🏢 Company: [Company] ([Short Description | City])
-📍 Location: [City, Gujarat]
-💼 Type: [Trainee / Internship / Fresher]
-⏳ Duration: [Full Time / 6 Months / Permanent]
-
-🔹 Open Positions:
-
-* [Role from page] ([Experience shown on page, e.g. 0-6 Months / 0-1 Year / 0-2 Years / Fresher])
-
-🌟 Opportunity to:
-
-* [Benefit 1]
-* [Benefit 2]
-* [Benefit 3]
-
-⚡ Apply Now – Limited Seats!
-
-📩 Apply Here: [EXACT verified URL from RELEVANT LINKS ON PAGE or VERIFIED LIVE URL]
-📧 Direct Email: [Email from EMAILS ON PAGE if present, else omit this line]
-
----
-
-RULES:
-- Use ONLY the companies and URLs provided in the LIVE DATA below. Never invent URLs or companies.
-- Only include roles explicitly marked Trainee, Intern, Fresher, or where experience starts from 0 (0-6 Months, 0-1 Year, 0-2 Years). Exclude roles requiring 1+ or 2+ years minimum.
-- After all 5 alerts, add a markdown table: | # | Company | Role | Type | Apply Link |
-- End with: *Generated on {TODAY_DISPLAY} | Verified Links Only*
+Each item in the JSON array must have these exact keys:
+{{
+  "company": "Company Name",
+  "tagline": "Short type | City",
+  "location": "City, Gujarat",
+  "type": "Trainee / Internship / Fresher",
+  "duration": "Full Time / 6 Months / Permanent",
+  "headline": "Short catchy headline using the REAL role title found on page",
+  "positions": ["Exact Role Title (Exact Exp from page)"],
+  "benefits": ["Benefit 1", "Benefit 2", "Benefit 3"],
+  "apply_url": "EXACT URL from RELEVANT LINKS ON PAGE or VERIFIED LIVE URL",
+  "email": "Email from EMAILS ON PAGE or empty string"
+}}
 
 LIVE DATA:
 {live_context}"""
 
 
-def call_gemini_free_tier(client: genai.Client, prompt: str) -> str:
-    """Call Gemini Free Tier (without paid search grounding tool) with model fallback."""
+def call_gemini_free_tier(client: genai.Client, prompt: str) -> list[dict]:
+    """Call Gemini Free Tier with model fallback and parse JSON list."""
     last_err = None
     for model_name in dict.fromkeys(MODEL_CANDIDATES):
         for attempt in range(1, MAX_RETRIES + 1):
             try:
-                print(f"[Model: {model_name} | Attempt {attempt}/{MAX_RETRIES}] Generating formatted alerts...")
+                print(f"[Model: {model_name} | Attempt {attempt}/{MAX_RETRIES}] Extracting verified fresher jobs...")
                 response = client.models.generate_content(
                     model=model_name,
                     contents=prompt,
                 )
-                text = (response.text or "").strip()
-                if not text:
-                    raise RuntimeError("Empty response from Gemini API")
-                print(f"✅ Got response from {model_name} ({len(text)} chars)")
-                return text
+                raw = (response.text or "").strip()
+                raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw, flags=re.S).strip()
+                parsed = json.loads(raw)
+                if not isinstance(parsed, list):
+                    raise ValueError("Model output was not a JSON list")
+                print(f"✅ {model_name} extracted {len(parsed)} verified jobs")
+                return parsed
             except Exception as e:
                 last_err = e
                 msg = str(e)
-                print(f"⚠️  {model_name} attempt {attempt} failed: {msg[:240]}")
+                print(f"⚠️  {model_name} attempt {attempt} failed: {msg[:200]}")
                 if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "404" in msg or "NOT_FOUND" in msg:
-                    break  # immediately try next model in fallback list
+                    break
                 time.sleep((2 ** attempt) + random.uniform(0.5, 1.5))
     raise RuntimeError(f"All Gemini models failed: {last_err}")
+
+
+def format_jobs_markdown(scope: dict, jobs: list[dict]) -> str:
+    blocks = []
+    table_rows = []
+    for idx, j in enumerate(jobs, 1):
+        positions_md = "\n".join(f"* {p}" for p in (j.get("positions") or ["Fresher / Trainee Role"]))
+        benefits_md = "\n".join(f"* {b}" for b in (j.get("benefits") or [
+            "Work on live industry projects",
+            "Learn from experienced mentors",
+            "Build a strong career foundation",
+        ])[:3])
+        email_line = f"\n📧 Direct Email: {j['email']}" if j.get("email") else ""
+        block = (
+            f"### 🚨 {scope['title']} | INTERNSHIP & FRESHER OPPORTUNITIES\n\n"
+            f"🔥 {j.get('headline', j['company'] + ' Is Hiring Freshers – Apply Now!')}\n\n"
+            f"🏢 Company: {j['company']} ({j.get('tagline', scope['region'])})\n"
+            f"📍 Location: {j.get('location', scope['region'])}\n"
+            f"💼 Type: {j.get('type', 'Trainee / Fresher')}\n"
+            f"⏳ Duration: {j.get('duration', 'Full Time')}\n\n"
+            f"🔹 Open Positions:\n\n"
+            f"{positions_md}\n\n"
+            f"🌟 Opportunity to:\n\n"
+            f"{benefits_md}\n\n"
+            f"⚡ Apply Now – Limited Seats!\n\n"
+            f"📩 Apply Here: {j['apply_url']}{email_line}"
+        )
+        blocks.append(block)
+        first_role = (j.get("positions") or ["Fresher"])[0]
+        table_rows.append(f"| {idx} | {j['company']} | {first_role} | {j.get('type', 'Fresher')} | {j['apply_url']} |")
+
+    header = (
+        f"# 🚨 {scope['title']} – Daily Alert | {TODAY_DISPLAY}\n"
+        f"> 🤖 Auto-generated by IT Jobs Gujarat GitHub Actions Agent  \n"
+        f"> 🌐 Live Career Pages Verified (HTTP 200) | ✅ Strict Fresher & 0–2 Yrs Only\n\n"
+        f"---\n\n"
+    )
+    table = (
+        "## 📊 Quick Summary\n\n"
+        "| # | Company | Role | Type | Apply Link |\n"
+        "|---|---|---|---|---|\n"
+        + "\n".join(table_rows)
+        + f"\n\n*Generated on {TODAY_DISPLAY} | Verified Links Only*\n"
+    )
+    return header + "\n\n---\n\n".join(blocks) + "\n\n---\n\n" + table
 
 
 def run():
@@ -245,20 +285,32 @@ def run():
         if not pages:
             raise RuntimeError(f"Could not fetch any career pages for {scope['title']}")
 
-        # Rotate order slightly each day for variety
         random.Random(f"{TODAY}-{scope['key']}").shuffle(pages)
-        job_content = call_gemini_free_tier(client, build_prompt(scope, pages[:10]))
 
-        header = (
-            f"# 🚨 {scope['title']} – Daily Alert | {TODAY_DISPLAY}\n"
-            f"> 🤖 Auto-generated by IT Jobs Gujarat GitHub Actions Agent  \n"
-            f"> 🌐 Live Career Pages Verified (HTTP 200) | ✅ Fresher & 0–2 Yrs Only\n\n"
-            f"---\n\n"
-        )
-        full_content = header + job_content + "\n"
+        verified_jobs = []
+        seen_companies = set()
+        for i in range(0, len(pages), CHUNK_SIZE):
+            chunk = pages[i : i + CHUNK_SIZE]
+            print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} companies)...")
+            chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
+            for job in chunk_jobs:
+                comp_key = (job.get("company") or "").strip().lower()
+                if comp_key and comp_key not in seen_companies and job.get("apply_url"):
+                    seen_companies.add(comp_key)
+                    verified_jobs.append(job)
+            if len(verified_jobs) >= 6:
+                break
+            if i + CHUNK_SIZE < len(pages):
+                time.sleep(5)
+
+        if not verified_jobs:
+            print(f"⚠️  No explicit fresher jobs extracted for {scope['title']} today; skipping file overwrite.")
+            continue
+
+        full_content = format_jobs_markdown(scope, verified_jobs[:6])
         with open(scope["output_file"], "w", encoding="utf-8") as f:
             f.write(full_content)
-        print(f"✅ Saved → {scope['output_file']}")
+        print(f"✅ Saved {len(verified_jobs[:6])} verified jobs → {scope['output_file']}")
 
 
 if __name__ == "__main__":
