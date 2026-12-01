@@ -107,6 +107,15 @@ MUMBAI_COMPANIES = [
     ("Kiya.ai", "Mumbai", "https://www.kiya.ai/careers/"),
 ]
 
+GANDHINAGAR_COMPANIES = [
+    ("Cygnet.One", "Gandhinagar / GIFT City", "https://www.cygnet.one/careers/"),
+    ("Mastek", "Gandhinagar / GIFT City", "https://www.mastek.com/careers/"),
+    ("Neno Tech", "Gandhinagar (GIFT City)", "https://nenotech.in/careers/"),
+    ("Inexture Solutions", "Gandhinagar / Ahmedabad", "https://www.inexture.com/career/"),
+    ("TatvaSoft", "Gandhinagar / Ahmedabad", "https://www.tatvasoft.com/career"),
+    ("Simform", "Gandhinagar / Ahmedabad", "https://www.simform.com/careers/"),
+]
+
 SCOPES = [
     {
         "key": "ahm",
@@ -114,6 +123,13 @@ SCOPES = [
         "region": "Ahmedabad, Gujarat",
         "companies": AHMEDABAD_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"jobs_{TODAY}.md"),
+    },
+    {
+        "key": "gnr",
+        "title": "IT JOBS GANDHINAGAR",
+        "region": "Gandhinagar (GIFT City & Infocity), Gujarat",
+        "companies": GANDHINAGAR_COMPANIES,
+        "output_file": os.path.join(OUTPUT_DIR, f"gandhinagar_jobs_{TODAY}.md"),
     },
     {
         "key": "guj",

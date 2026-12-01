@@ -18,6 +18,7 @@ const FOOTER = "\n\n━━━━━━━━━━━━━━━━━━━━
 
 const SCOPES = {
   ahm: { prefix: "jobs_", label: "Ahmedabad" },
+  gnr: { prefix: "gandhinagar_jobs_", label: "Gandhinagar" },
   guj: { prefix: "gujarat_jobs_", label: "All Gujarat" },
   pune: { prefix: "pune_jobs_", label: "Pune" },
   blr: { prefix: "bangalore_jobs_", label: "Bangalore" },
@@ -135,17 +136,20 @@ function buildMenuKeyboard() {
     inline_keyboard: [
       [
         { text: "📍 Ahmedabad", callback_data: "job:ahm:0" },
+        { text: "📍 Gandhinagar", callback_data: "job:gnr:0" },
+      ],
+      [
         { text: "🗺️ All Gujarat", callback_data: "job:guj:0" },
-      ],
-      [
         { text: "📍 Pune", callback_data: "job:pune:0" },
-        { text: "📍 Bangalore", callback_data: "job:blr:0" },
       ],
       [
+        { text: "📍 Bangalore", callback_data: "job:blr:0" },
         { text: "📍 Hyderabad", callback_data: "job:hyd:0" },
-        { text: "📍 Mumbai", callback_data: "job:mum:0" },
       ],
-      [{ text: "📝 Feedback / Issue", callback_data: "feedback" }],
+      [
+        { text: "📍 Mumbai", callback_data: "job:mum:0" },
+        { text: "📝 Feedback / Issue", callback_data: "feedback" },
+      ],
     ],
   };
 }
@@ -175,6 +179,7 @@ async function sendMainMenu(token, chatId) {
       "👋 Welcome to *IT Jobs India (Fresher & 0–2 Yrs) Bot*!\n\n" +
       "Select your city below or send a command:\n" +
       "• /jobs — Ahmedabad IT fresher jobs\n" +
+      "• /gnrjobs — Gandhinagar (GIFT City / Infocity) jobs\n" +
       "• /gujobs — All Gujarat (Surat, Rajkot, Gandhinagar)\n" +
       "• /punejobs — Pune IT fresher jobs\n" +
       "• /blrjobs — Bangalore IT fresher jobs\n" +
@@ -638,6 +643,8 @@ async function handleMessage(token, env, msg) {
 
   if (text.startsWith("/gujobs") || text === "gujobs" || text === "gujarat") {
     await sendJobCard(token, env, chatId, "guj", 0);
+  } else if (text.startsWith("/gnrjobs") || text.startsWith("/gandhinagar") || text === "gandhinagar" || text === "gnr") {
+    await sendJobCard(token, env, chatId, "gnr", 0);
   } else if (text.startsWith("/punejobs") || text === "pune" || text === "punejobs") {
     await sendJobCard(token, env, chatId, "pune", 0);
   } else if (text.startsWith("/blrjobs") || text.startsWith("/bangalore") || text === "bangalore" || text === "blr") {
