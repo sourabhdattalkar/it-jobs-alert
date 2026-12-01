@@ -11,4 +11,4 @@ feedback/
 daily_jobs/whatsapp_*.txt
 .wrangler/
 node_modules/
-feedback/
+open_stats.bat

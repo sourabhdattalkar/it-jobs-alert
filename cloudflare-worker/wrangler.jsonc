@@ -26,5 +26,12 @@
       "binding": "BOT_KV",
       "id": "9c8f9fd5315b4eaba5f32a20a712de98"
     }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "it-jobs-bot-db",
+      "database_id": "d004daef-99da-4755-a9b2-e2bc74331113"
+    }
   ]
 }

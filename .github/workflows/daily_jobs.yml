@@ -65,11 +65,15 @@ jobs:
       # 6. Show a summary in the Actions run page
       - name: 📋 Show Job Alert Summary
         run: |
-          echo "## 🚨 Today's IT Jobs Ahmedabad Alert" >> $GITHUB_STEP_SUMMARY
+          echo "## 🚨 Today's IT Jobs Ahmedabad & Gujarat Alert" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          DATE=$(date +'%Y-%m-%d')
+          DATE=$(TZ='Asia/Kolkata' date +'%Y-%m-%d')
           if [ -f "daily_jobs/jobs_${DATE}.md" ]; then
             cat "daily_jobs/jobs_${DATE}.md" >> $GITHUB_STEP_SUMMARY
           else
-            echo "⚠️ No jobs file found for today." >> $GITHUB_STEP_SUMMARY
+            echo "⚠️ No Ahmedabad jobs file found for today." >> $GITHUB_STEP_SUMMARY
+          fi
+          if [ -f "daily_jobs/gujarat_jobs_${DATE}.md" ]; then
+            echo "" >> $GITHUB_STEP_SUMMARY
+            cat "daily_jobs/gujarat_jobs_${DATE}.md" >> $GITHUB_STEP_SUMMARY
           fi

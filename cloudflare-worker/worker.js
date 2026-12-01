@@ -14,6 +14,8 @@
  *   BOT_KV      - Cloudflare KV namespace for 24/7 user stats, feedback & step state
  */
 
+const FOOTER = "\n\n━━━━━━━━━━━━━━━━━━━━\n👨‍💻 Developed by Sourabh Dattalkar\n🎓 AI/ML Trainer | Python Developer";
+
 const SCOPES = {
   ahm: { prefix: "jobs_", label: "Ahmedabad", switchCmd: "guj" },
   guj: { prefix: "gujarat_jobs_", label: "All Gujarat", switchCmd: "ahm" },
@@ -33,13 +35,25 @@ function getISTDate() {
   };
 }
 
-async function tgApi(token, method, payload) {
-  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  return res.json();
+async function tgApi(token, method, payload, retries = 3) {
+  const bodyPayload =
+    method === "sendMessage" && payload && payload.protect_content === undefined
+      ? { ...payload, protect_content: true }
+      : payload;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(bodyPayload),
+    });
+    const data = await res.json();
+    if ((res.status === 429 || data?.error_code === 429) && attempt < retries) {
+      const waitSec = Math.min(Number(data?.parameters?.retry_after) || 1, 10);
+      await new Promise((r) => setTimeout(r, waitSec * 1000));
+      continue;
+    }
+    return data;
+  }
 }
 
 async function fetchLatestJobsFile(scope, env) {
@@ -119,10 +133,6 @@ function buildMenuKeyboard() {
         { text: "📍 Ahmedabad Jobs", callback_data: "job:ahm:0" },
         { text: "🗺️ All Gujarat Jobs", callback_data: "job:guj:0" },
       ],
-      [
-        { text: "📊 Today Summary", callback_data: "today" },
-        { text: "📋 All Ahmedabad Jobs", callback_data: "all:ahm" },
-      ],
       [{ text: "📝 Feedback / Issue", callback_data: "feedback" }],
     ],
   };
@@ -142,13 +152,10 @@ function buildJobKeyboard(scope, idx, total, applyUrl) {
   const otherScope = SCOPES[scope].switchCmd;
   const otherLabel = SCOPES[otherScope].label;
   rows.push([
-    { text: "📋 All Jobs", callback_data: `all:${scope}` },
     { text: `🗺️ ${otherLabel}`, callback_data: `job:${otherScope}:0` },
-  ]);
-  rows.push([
     { text: "🏠 Main Menu", callback_data: "menu" },
-    { text: "📝 Feedback", callback_data: "feedback" },
   ]);
+  rows.push([{ text: "📝 Feedback / Issue", callback_data: "feedback" }]);
   return { inline_keyboard: rows };
 }
 
@@ -160,9 +167,8 @@ async function sendMainMenu(token, chatId) {
       "Select an option below or send a command:\n" +
       "• /jobs — Ahmedabad IT fresher jobs (0–2 yrs)\n" +
       "• /gujobs — All Gujarat IT fresher jobs (Surat, Rajkot, Gandhinagar, Ahmedabad)\n" +
-      "• /today — Quick summary of all companies & links\n" +
-      "• /all — Send all Ahmedabad job messages\n" +
-      "• /feedback — Share feedback or report an issue",
+      "• /feedback — Share feedback or report an issue" +
+      FOOTER,
     parse_mode: "Markdown",
     reply_markup: buildMenuKeyboard(),
   });
@@ -191,7 +197,8 @@ async function sendJobCard(token, env, chatId, scope, idx, editMsgId = null) {
   const raw = jobs[safeIdx];
   const text =
     `📍 ${label}  |  📅 ${fileData.dateLabel}  |  Job ${safeIdx + 1}/${jobs.length}\n\n` +
-    formatForTelegram(raw);
+    formatForTelegram(raw) +
+    FOOTER;
   const keyboard = buildJobKeyboard(scope, safeIdx, jobs.length, extractApplyUrl(raw));
 
   if (editMsgId) {
@@ -226,14 +233,14 @@ async function sendAllJobs(token, env, chatId, scope = "ahm") {
   const jobs = parseJobs(fileData.text);
   await tgApi(token, "sendMessage", {
     chat_id: chatId,
-    text: `🚨 Sending all ${jobs.length} verified ${label} IT jobs (${fileData.dateLabel}):`,
+    text: `🚨 Sending all ${jobs.length} verified ${label} IT jobs (${fileData.dateLabel}):` + FOOTER,
   });
   for (let i = 0; i < jobs.length; i++) {
     const raw = jobs[i];
     const applyUrl = extractApplyUrl(raw);
     const payload = {
       chat_id: chatId,
-      text: `[${i + 1}/${jobs.length}]\n\n` + formatForTelegram(raw),
+      text: `[${i + 1}/${jobs.length}]\n\n` + formatForTelegram(raw) + FOOTER,
       disable_web_page_preview: true,
     };
     if (applyUrl) {
@@ -265,7 +272,8 @@ async function sendSummary(token, env, chatId) {
     chat_id: chatId,
     text:
       sections.join("\n\n") +
-      "\n\nTap /jobs (Ahmedabad) or /gujobs (All Gujarat) to browse with buttons.",
+      "\n\nTap /jobs (Ahmedabad) or /gujobs (All Gujarat) to browse with buttons." +
+      FOOTER,
     disable_web_page_preview: true,
   });
 }
@@ -279,44 +287,162 @@ function normalizeMobile(raw) {
   return null;
 }
 
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 async function recordStats(env, fromUser, chatId, action) {
-  if (!env.BOT_KV) return;
+  if (!env.DB) return;
   try {
     const uid = String(fromUser?.id || chatId);
+    const firstName = fromUser?.first_name || "";
+    const username = fromUser?.username || "";
     const { date, timestamp } = getISTDate();
-    const raw = await env.BOT_KV.get("stats:summary", "json");
-    const stats = raw || { total_interactions: 0, users: {}, daily: {} };
 
-    stats.total_interactions = (stats.total_interactions || 0) + 1;
-    stats.users = stats.users || {};
-    const existing = stats.users[uid] || {
-      first_name: fromUser?.first_name || "",
-      username: fromUser?.username || "",
-      first_seen_ist: timestamp,
-      last_seen_ist: timestamp,
-      interactions: 0,
-    };
-    if (fromUser?.first_name) existing.first_name = fromUser.first_name;
-    if (fromUser?.username) existing.username = fromUser.username;
-    existing.last_seen_ist = timestamp;
-    existing.interactions = (existing.interactions || 0) + 1;
-    stats.users[uid] = existing;
-
-    stats.daily = stats.daily || {};
-    const day = stats.daily[date] || { unique_users: [], interactions: 0, actions: {} };
-    if (!day.unique_users.includes(uid)) day.unique_users.push(uid);
-    day.interactions = (day.interactions || 0) + 1;
-    day.actions[action] = (day.actions[action] || 0) + 1;
-    stats.daily[date] = day;
-
-    await env.BOT_KV.put("stats:summary", JSON.stringify(stats));
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO users (user_id, first_name, username, first_seen_ist, last_seen_ist, interactions)
+         VALUES (?, ?, ?, ?, ?, 1)
+         ON CONFLICT(user_id) DO UPDATE SET
+           first_name = CASE WHEN excluded.first_name != '' THEN excluded.first_name ELSE users.first_name END,
+           username = CASE WHEN excluded.username != '' THEN excluded.username ELSE users.username END,
+           last_seen_ist = excluded.last_seen_ist,
+           interactions = users.interactions + 1`
+      ).bind(uid, firstName, username, timestamp, timestamp),
+      env.DB.prepare(
+        `INSERT INTO daily_stats (date, interactions) VALUES (?, 1)
+         ON CONFLICT(date) DO UPDATE SET interactions = daily_stats.interactions + 1`
+      ).bind(date),
+      env.DB.prepare(
+        `INSERT OR IGNORE INTO daily_users (date, user_id) VALUES (?, ?)`
+      ).bind(date, uid),
+      env.DB.prepare(
+        `INSERT INTO daily_actions (date, action, count) VALUES (?, ?, 1)
+         ON CONFLICT(date, action) DO UPDATE SET count = daily_actions.count + 1`
+      ).bind(date, action),
+    ]);
   } catch (err) {
-    console.error("Stats error:", err);
+    console.error("Stats D1 error:", err);
   }
 }
 
+async function loadStatsAndFeedback(env) {
+  if (!env.DB) {
+    const stats = (await env.BOT_KV?.get("stats:summary", "json")) || { total_interactions: 0, users: {}, daily: {} };
+    const feedback = (await env.BOT_KV?.get("feedback:list", "json")) || [];
+    return { stats, feedback };
+  }
+  const [usersRes, dailyRes, dailyUsersRes, actionsRes, fbRes] = await env.DB.batch([
+    env.DB.prepare("SELECT user_id, first_name, username, first_seen_ist, last_seen_ist, interactions FROM users ORDER BY last_seen_ist DESC"),
+    env.DB.prepare("SELECT date, interactions FROM daily_stats ORDER BY date DESC LIMIT 30"),
+    env.DB.prepare("SELECT date, user_id FROM daily_users"),
+    env.DB.prepare("SELECT date, action, count FROM daily_actions"),
+    env.DB.prepare("SELECT timestamp_ist, chat_id, telegram_username, name, mobile, feedback FROM feedback ORDER BY id DESC LIMIT 100"),
+  ]);
+
+  const users = {};
+  let totalInteractions = 0;
+  for (const row of usersRes.results || []) {
+    users[row.user_id] = {
+      first_name: row.first_name,
+      username: row.username,
+      first_seen_ist: row.first_seen_ist,
+      last_seen_ist: row.last_seen_ist,
+      interactions: row.interactions,
+    };
+    totalInteractions += Number(row.interactions || 0);
+  }
+
+  const daily = {};
+  for (const row of dailyRes.results || []) {
+    daily[row.date] = { unique_users: [], interactions: row.interactions, actions: {} };
+  }
+  for (const row of dailyUsersRes.results || []) {
+    if (daily[row.date]) daily[row.date].unique_users.push(row.user_id);
+  }
+  for (const row of actionsRes.results || []) {
+    if (daily[row.date]) daily[row.date].actions[row.action] = row.count;
+  }
+
+  // Note: feedback returned in chronological order for compatibility with existing callers
+  const feedback = [...(fbRes.results || [])].reverse();
+  return { stats: { total_interactions: totalInteractions, users, daily }, feedback };
+}
+
+async function migrateKvToD1(env) {
+  if (!env.DB || !env.BOT_KV) return { migratedUsers: 0, migratedDays: 0, migratedFeedback: 0 };
+  const stats = await env.BOT_KV.get("stats:summary", "json");
+  const fbList = (await env.BOT_KV.get("feedback:list", "json")) || [];
+  const stmts = [];
+  let migratedUsers = 0;
+  let migratedDays = 0;
+
+  if (stats?.users) {
+    for (const [uid, u] of Object.entries(stats.users)) {
+      stmts.push(
+        env.DB.prepare(
+          `INSERT INTO users (user_id, first_name, username, first_seen_ist, last_seen_ist, interactions)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(user_id) DO UPDATE SET
+             interactions = MAX(users.interactions, excluded.interactions),
+             last_seen_ist = CASE WHEN excluded.last_seen_ist > users.last_seen_ist THEN excluded.last_seen_ist ELSE users.last_seen_ist END`
+        ).bind(uid, u.first_name || "", u.username || "", u.first_seen_ist || "", u.last_seen_ist || "", u.interactions || 0)
+      );
+      migratedUsers++;
+    }
+  }
+  if (stats?.daily) {
+    for (const [date, d] of Object.entries(stats.daily)) {
+      stmts.push(
+        env.DB.prepare(
+          `INSERT INTO daily_stats (date, interactions) VALUES (?, ?)
+           ON CONFLICT(date) DO UPDATE SET interactions = MAX(daily_stats.interactions, excluded.interactions)`
+        ).bind(date, d.interactions || 0)
+      );
+      for (const uid of d.unique_users || []) {
+        stmts.push(env.DB.prepare(`INSERT OR IGNORE INTO daily_users (date, user_id) VALUES (?, ?)`).bind(date, String(uid)));
+      }
+      for (const [act, cnt] of Object.entries(d.actions || {})) {
+        stmts.push(
+          env.DB.prepare(
+            `INSERT INTO daily_actions (date, action, count) VALUES (?, ?, ?)
+             ON CONFLICT(date, action) DO UPDATE SET count = MAX(daily_actions.count, excluded.count)`
+          ).bind(date, act, cnt || 0)
+        );
+      }
+      migratedDays++;
+    }
+  }
+
+  const existingFbCount = (await env.DB.prepare("SELECT COUNT(*) as c FROM feedback").first())?.c || 0;
+  let migratedFeedback = 0;
+  if (existingFbCount === 0 && fbList.length) {
+    for (const fb of fbList) {
+      stmts.push(
+        env.DB.prepare(
+          `INSERT INTO feedback (timestamp_ist, chat_id, telegram_username, name, mobile, feedback) VALUES (?, ?, ?, ?, ?, ?)`
+        ).bind(fb.timestamp_ist || "", String(fb.chat_id || ""), fb.telegram_username || "", fb.name || "", fb.mobile || "", fb.feedback || "")
+      );
+      migratedFeedback++;
+    }
+  }
+
+  if (stmts.length) await env.DB.batch(stmts);
+  return { migratedUsers, migratedDays, migratedFeedback };
+}
+
 async function saveAndNotifyFeedback(token, env, entry) {
-  if (env.BOT_KV) {
+  if (env.DB) {
+    await env.DB.prepare(
+      `INSERT INTO feedback (timestamp_ist, chat_id, telegram_username, name, mobile, feedback) VALUES (?, ?, ?, ?, ?, ?)`
+    )
+      .bind(entry.timestamp_ist, String(entry.chat_id), entry.telegram_username || "", entry.name, entry.mobile, entry.feedback)
+      .run();
+  } else if (env.BOT_KV) {
     const existing = (await env.BOT_KV.get("feedback:list", "json")) || [];
     existing.push(entry);
     await env.BOT_KV.put("feedback:list", JSON.stringify(existing.slice(-200)));
@@ -335,7 +461,7 @@ async function saveAndNotifyFeedback(token, env, entry) {
     `🆔 User: ${uname} (chat_id: ${entry.chat_id})\n` +
     `🕒 Time: ${entry.timestamp_ist}`;
   for (const id of adminIds) {
-    await tgApi(token, "sendMessage", { chat_id: id, text: alert });
+    await tgApi(token, "sendMessage", { chat_id: id, text: alert, protect_content: false });
   }
 }
 
@@ -436,7 +562,8 @@ async function handleFeedbackStep(token, env, chatId, username, rawText) {
         `👤 Name: ${entry.name}\n` +
         `📱 Mobile: ${entry.mobile}\n` +
         `💬 Feedback: ${entry.feedback}\n\n` +
-        "Send /start anytime to view the main menu.",
+        "Send /start anytime to view the main menu." +
+        FOOTER,
     });
     return true;
   }
@@ -498,12 +625,8 @@ async function handleMessage(token, env, msg) {
 
   if (text.startsWith("/gujobs") || text === "gujobs" || text === "gujarat") {
     await sendJobCard(token, env, chatId, "guj", 0);
-  } else if (text.startsWith("/jobs") || text === "jobs") {
+  } else if (text.startsWith("/jobs") || text === "jobs" || text.startsWith("/today") || text.startsWith("/all")) {
     await sendJobCard(token, env, chatId, "ahm", 0);
-  } else if (text.startsWith("/all")) {
-    await sendAllJobs(token, env, chatId, "ahm");
-  } else if (text.startsWith("/today")) {
-    await sendSummary(token, env, chatId);
   } else {
     await sendMainMenu(token, chatId);
   }
@@ -525,16 +648,13 @@ async function handleCallback(token, env, cb) {
 
   if (data === "menu") {
     await sendMainMenu(token, chatId);
-  } else if (data === "today") {
-    await sendSummary(token, env, chatId);
+  } else if (data === "today" || data.startsWith("all:")) {
+    await sendJobCard(token, env, chatId, "ahm", 0, msgId);
   } else if (data === "feedback") {
     await startFeedbackFlow(token, env, chatId);
   } else if (data.startsWith("job:")) {
     const [, scope, idxStr] = data.split(":");
     await sendJobCard(token, env, chatId, scope, Number(idxStr) || 0, msgId);
-  } else if (data.startsWith("all:")) {
-    const [, scope] = data.split(":");
-    await sendAllJobs(token, env, chatId, scope || "ahm");
   }
 }
 
@@ -548,13 +668,128 @@ async function verifyToken(provided, expected) {
   return crypto.subtle.timingSafeEqual(providedHash, expectedHash);
 }
 
+function renderLoginHtml(targetPath) {
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT Jobs Bot – Admin Login</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);font-family:'Segoe UI',sans-serif}
+.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:40px 36px;
+  max-width:380px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+.icon{font-size:48px;margin-bottom:16px}
+h1{color:#f1f5f9;font-size:22px;margin-bottom:8px}
+p{color:#94a3b8;font-size:14px;margin-bottom:24px}
+input{width:100%;padding:12px 16px;border-radius:8px;border:1px solid #475569;
+  background:#0f172a;color:#f1f5f9;font-size:15px;outline:none;margin-bottom:16px}
+input:focus{border-color:#3b82f6}
+button{width:100%;padding:12px;border-radius:8px;border:none;
+  background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:16px;
+  font-weight:600;cursor:pointer;transition:.2s}
+button:hover{opacity:.9}
+</style></head><body>
+<div class="card">
+  <div class="icon">🤖</div>
+  <h1>IT Jobs Bot Admin</h1>
+  <p>Enter your admin key to continue</p>
+  <form id="f">
+    <input type="password" id="k" placeholder="Enter Admin Key" autocomplete="current-password" required>
+    <button type="submit">🔓 Login</button>
+  </form>
+</div>
+<script>
+document.getElementById('f').onsubmit=e=>{
+  e.preventDefault();
+  const k=document.getElementById('k').value.trim();
+  if(!k)return;
+  window.location.href='${targetPath}?key='+encodeURIComponent(k);
+};
+</script>
+</body></html>`;
+}
+
+function parseJobDetails(rawBlock) {
+  const company = (rawBlock.match(/^🏢\s*Company:\s*(.+)$/m) || [])[1]?.trim() || extractCompanyLine(rawBlock);
+  const location = (rawBlock.match(/^📍\s*Location:\s*(.+)$/m) || [])[1]?.trim() || "—";
+  const type = (rawBlock.match(/^💼\s*Type:\s*(.+)$/m) || [])[1]?.trim() || "—";
+  const duration = (rawBlock.match(/^⏳\s*Duration:\s*(.+)$/m) || [])[1]?.trim() || "—";
+  const applyUrl = extractApplyUrl(rawBlock);
+  const email = (rawBlock.match(/^📧\s*Direct Email:\s*(.+)$/m) || [])[1]?.trim() || "";
+
+  const positions = [];
+  const posSection = rawBlock.match(/🔹\s*Open Positions:\s*\r?\n([\s\S]*?)(?:\r?\n\r?\n|\r?\n🌟|\r?\n⚡|\r?\n📩|$)/);
+  if (posSection) {
+    for (const line of posSection[1].split(/\r?\n/)) {
+      const cleaned = line.replace(/^\s*[\*\-•]\s*/, "").trim();
+      if (cleaned) positions.push(cleaned);
+    }
+  }
+  return { company, location, type, duration, positions, applyUrl, email };
+}
+
+async function fetchJobsArchive(env, selectedDate = "all", selectedScope = "all") {
+  const owner = env.GITHUB_OWNER || "sourabhdattalkar";
+  const repo = env.GITHUB_REPO || "it-jobs-alert";
+  const branch = env.GITHUB_BRANCH || "main";
+
+  const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/daily_jobs?ref=${branch}`;
+  const listRes = await fetch(apiUrl, {
+    headers: { "User-Agent": "it-jobs-gujarat-worker" },
+    cf: { cacheTtl: 60 },
+  });
+  if (!listRes.ok) return { dates: [], entries: [], error: `GitHub API returned ${listRes.status}` };
+
+  const files = await listRes.json();
+  const entriesMeta = [];
+  for (const f of files) {
+    const mAhm = f.name.match(/^jobs_(\d{4}-\d{2}-\d{2})\.md$/);
+    if (mAhm) entriesMeta.push({ date: mAhm[1], scope: "ahm", label: "Ahmedabad", name: f.name, url: f.download_url });
+    const mGuj = f.name.match(/^gujarat_jobs_(\d{4}-\d{2}-\d{2})\.md$/);
+    if (mGuj) entriesMeta.push({ date: mGuj[1], scope: "guj", label: "All Gujarat", name: f.name, url: f.download_url });
+  }
+
+  const allDates = [...new Set(entriesMeta.map((e) => e.date))].sort((a, b) => b.localeCompare(a));
+  const filteredMeta = entriesMeta
+    .filter((e) => (selectedDate === "all" || e.date === selectedDate) && (selectedScope === "all" || e.scope === selectedScope))
+    .sort((a, b) => b.date.localeCompare(a.date) || a.scope.localeCompare(b.scope))
+    .slice(0, 20);
+
+  const fetched = await Promise.all(
+    filteredMeta.map(async (meta) => {
+      const res = await fetch(meta.url, { cf: { cacheTtl: 60 } });
+      if (!res.ok) return { ...meta, jobs: [] };
+      const text = await res.text();
+      const blocks = parseJobs(text);
+      return { ...meta, jobs: blocks.map(parseJobDetails) };
+    })
+  );
+
+  // Track company names across older dates in chronological order to tag New vs Repeated
+  const chronological = [...fetched].sort((a, b) => a.date.localeCompare(b.date));
+  const seenByScope = { ahm: new Set(), guj: new Set() };
+  for (const item of chronological) {
+    const seen = seenByScope[item.scope];
+    for (const job of item.jobs) {
+      const norm = job.company.split("(")[0].trim().toLowerCase();
+      job.isRepeat = seen.has(norm);
+    }
+    for (const job of item.jobs) {
+      const norm = job.company.split("(")[0].trim().toLowerCase();
+      seen.add(norm);
+    }
+  }
+
+  return { dates: allDates, entries: fetched, error: null };
+}
+
 export default {
   async fetch(request, env, ctx) {
     try {
       const url = new URL(request.url);
 
       if (request.method === "GET" && url.pathname === "/health") {
-        return Response.json({ ok: true, mode: "cloudflare-worker", kv: Boolean(env.BOT_KV) });
+        return Response.json({ ok: true, mode: "cloudflare-worker", kv: Boolean(env.BOT_KV), d1: Boolean(env.DB) });
       }
 
       // Laptop-only admin stats endpoint (hidden from Telegram bot)
@@ -563,12 +798,21 @@ export default {
         if (!(await verifyToken(auth, env.ADMIN_KEY))) {
           return Response.json({ error: "Unauthorized" }, { status: 401 });
         }
-        if (!env.BOT_KV) {
-          return Response.json({ error: "BOT_KV binding not configured" }, { status: 500 });
+        if (!env.DB && !env.BOT_KV) {
+          return Response.json({ error: "Database binding not configured" }, { status: 500 });
         }
-        const stats = (await env.BOT_KV.get("stats:summary", "json")) || { total_interactions: 0, users: {}, daily: {} };
-        const feedback = (await env.BOT_KV.get("feedback:list", "json")) || [];
+        const { stats, feedback } = await loadStatsAndFeedback(env);
         return Response.json({ stats, feedback });
+      }
+
+      // One-time KV -> D1 migration endpoint (admin-key protected)
+      if (request.method === "POST" && url.pathname === "/admin/migrate-kv") {
+        const auth = request.headers.get("Authorization")?.replace("Bearer ", "") || url.searchParams.get("key");
+        if (!(await verifyToken(auth, env.ADMIN_KEY))) {
+          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        const result = await migrateKvToD1(env);
+        return Response.json({ ok: true, ...result });
       }
 
       if (request.method === "POST" && (url.pathname === "/webhook" || url.pathname === "/")) {
@@ -596,6 +840,262 @@ export default {
         ctx.waitUntil(work());
         return new Response("OK");
       }
+
+      // ── /stats  — password-protected HTML dashboard ─────────────────────────
+      if (request.method === "GET" && url.pathname === "/stats") {
+        const key = url.searchParams.get("key") || "";
+        const validKey = await verifyToken(key, env.ADMIN_KEY);
+
+        // If wrong / missing key → show login page
+        if (!validKey) {
+          return new Response(renderLoginHtml("/stats"), { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+        }
+
+        // ── Authenticated → fetch stats & render dashboard ────────────────────
+        if (!env.DB && !env.BOT_KV) {
+          return new Response("<h2>Database not configured</h2>", { status: 500, headers: { "Content-Type": "text/html" } });
+        }
+        const { stats, feedback: feedbackList } = await loadStatsAndFeedback(env);
+        const { timestamp } = getISTDate();
+        const autoRefresh = url.searchParams.get("auto") === "1";
+
+        // Build user rows
+        const userRows = Object.entries(stats.users || {}).map(([uid, u]) => `
+          <tr>
+            <td>${escHtml(uid)}</td>
+            <td>${escHtml(u.first_name || "—")}</td>
+            <td>${u.username ? "@" + escHtml(u.username) : "—"}</td>
+            <td><span class="badge">${u.interactions || 0}</span></td>
+            <td>${escHtml(u.first_seen_ist || "—")}</td>
+            <td>${escHtml(u.last_seen_ist || "—")}</td>
+          </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:#64748b">No users yet</td></tr>`;
+
+        // Build daily rows
+        const dailyRows = Object.entries(stats.daily || {}).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,10).map(([date,d])=>`
+          <tr>
+            <td>${escHtml(date)}</td>
+            <td><span class="badge">${(d.unique_users||[]).length}</span></td>
+            <td>${d.interactions||0}</td>
+            <td style="font-size:12px;color:#94a3b8">${Object.entries(d.actions||{}).map(([a,c])=>`${escHtml(a)}:${c}`).join(", ")||"—"}</td>
+          </tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:#64748b">No daily data</td></tr>`;
+
+        // Build feedback rows
+        const fbRows = [...feedbackList].reverse().slice(0,20).map(fb=>`
+          <tr>
+            <td>${escHtml(fb.timestamp_ist||"—")}</td>
+            <td>${escHtml(fb.name||"—")}</td>
+            <td>${escHtml(fb.mobile||"—")}</td>
+            <td>${fb.telegram_username ? "@"+escHtml(fb.telegram_username) : "—"}</td>
+            <td style="max-width:260px;word-break:break-word">${escHtml(fb.feedback||"—")}</td>
+          </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b">No feedback yet</td></tr>`;
+
+        const totalUsers = Object.keys(stats.users || {}).length;
+        const totalInteractions = stats.total_interactions || 0;
+        const totalFeedback = feedbackList.length;
+        const todayDate = timestamp.split(" ")[0];
+        const todayData = stats.daily?.[todayDate] || {};
+        const todayUsers = (todayData.unique_users || []).length;
+        const todayInteractions = todayData.interactions || 0;
+
+        const dashHtml = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ''}
+<title>IT Jobs Bot — Admin Stats</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif;padding:0}
+header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:20px 32px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b}
+header h1{font-size:20px;font-weight:700}header span{font-size:13px;color:#94a3b8}
+.container{max-width:1100px;margin:0 auto;padding:28px 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:28px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;text-align:center}
+.card .num{font-size:36px;font-weight:800;color:#38bdf8}
+.card .lbl{font-size:13px;color:#94a3b8;margin-top:6px}
+.card .sub{font-size:11px;color:#475569;margin-top:4px}
+section{margin-bottom:32px}
+h2{font-size:16px;font-weight:600;color:#cbd5e1;margin-bottom:14px;
+  border-left:3px solid #3b82f6;padding-left:10px}
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid #1e293b}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#1e293b;color:#94a3b8;padding:10px 14px;text-align:left;font-weight:600}
+td{padding:10px 14px;border-top:1px solid #1e293b;vertical-align:top}
+tr:hover td{background:#1e293b55}
+.badge{background:#1d4ed8;color:#bfdbfe;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.refresh{float:right;font-size:12px;color:#3b82f6;text-decoration:none;cursor:pointer;margin-left:12px}
+.pill{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:8px;font-size:12px;text-decoration:none;font-weight:600}
+.pill.on{background:#065f46;border-color:#10b981;color:#d1fae5}
+.logout{background:#dc2626;color:#fff;border:none;padding:8px 16px;border-radius:8px;
+  font-size:13px;cursor:pointer;font-weight:600;text-decoration:none}
+.logout:hover{background:#b91c1c}
+</style></head><body>
+<header>
+  <h1>🤖 IT Jobs Gujarat Bot — Admin Dashboard ${env.DB ? '<small style="font-size:12px;color:#34d399">(D1 Live)</small>' : ''}</h1>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span>🕒 ${timestamp}</span>
+    <a href="/jobs-history?key=${encodeURIComponent(key)}" class="pill">📋 Jobs History</a>
+    <a href="?key=${encodeURIComponent(key)}&auto=${autoRefresh ? '0' : '1'}" class="pill ${autoRefresh ? 'on' : ''}">${autoRefresh ? '🟢 Live 10s ON' : '⚪ Auto-Refresh OFF'}</a>
+    <a href="/stats" class="logout" onclick="localStorage.removeItem('bk')">🔓 Logout</a>
+  </div>
+</header>
+<div class="container">
+
+  <div class="cards">
+    <div class="card"><div class="num">${totalUsers}</div><div class="lbl">👥 Total Users</div></div>
+    <div class="card"><div class="num">${totalInteractions}</div><div class="lbl">📊 Total Interactions</div></div>
+    <div class="card"><div class="num">${todayUsers}</div><div class="lbl">📅 Today's Users</div><div class="sub">${todayDate}</div></div>
+    <div class="card"><div class="num">${todayInteractions}</div><div class="lbl">⚡ Today's Actions</div></div>
+    <div class="card"><div class="num">${totalFeedback}</div><div class="lbl">📝 Feedbacks</div></div>
+  </div>
+
+  <section>
+    <h2>👥 All Users <a class="refresh" href="?key=${key}">🔄 Refresh</a></h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Chat ID</th><th>Name</th><th>Username</th><th>Interactions</th><th>First Seen (IST)</th><th>Last Seen (IST)</th></tr></thead>
+      <tbody>${userRows}</tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>📅 Daily Activity (Last 10 Days)</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Date</th><th>Unique Users</th><th>Interactions</th><th>Actions Breakdown</th></tr></thead>
+      <tbody>${dailyRows}</tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>📝 Feedback / Issues (Latest 20)</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Time (IST)</th><th>Name</th><th>Mobile</th><th>Telegram</th><th>Message</th></tr></thead>
+      <tbody>${fbRows}</tbody>
+    </table></div>
+  </section>
+
+</div>
+</body></html>`;
+
+        return new Response(dashHtml, { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+      }
+      // ────────────────────────────────────────────────────────────────────────
+
+      // ── /jobs-history (and /job-history) — password-protected date-wise jobs archive
+      if (request.method === "GET" && (url.pathname === "/jobs-history" || url.pathname === "/job-history")) {
+        const key = url.searchParams.get("key") || "";
+        const validKey = await verifyToken(key, env.ADMIN_KEY);
+        if (!validKey) {
+          return new Response(renderLoginHtml("/jobs-history"), { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+        }
+
+        const selectedDate = url.searchParams.get("date") || "all";
+        const selectedScope = url.searchParams.get("scope") || "all";
+        const { timestamp } = getISTDate();
+        const archive = await fetchJobsArchive(env, selectedDate, selectedScope);
+
+        const totalShown = archive.entries.reduce((acc, e) => acc + e.jobs.length, 0);
+        const ahmCount = archive.entries.filter((e) => e.scope === "ahm").reduce((acc, e) => acc + e.jobs.length, 0);
+        const gujCount = archive.entries.filter((e) => e.scope === "guj").reduce((acc, e) => acc + e.jobs.length, 0);
+
+        const dateOptions = [
+          `<option value="all"${selectedDate === "all" ? " selected" : ""}>All Dates (${archive.dates.length})</option>`,
+          ...archive.dates.map((d) => `<option value="${escHtml(d)}"${selectedDate === d ? " selected" : ""}>${escHtml(d)}</option>`),
+        ].join("");
+
+        const sectionsHtml = archive.error
+          ? `<div class="errbox">⚠️ ${escHtml(archive.error)}</div>`
+          : archive.entries.length === 0
+            ? `<div class="errbox">No jobs files found for this filter.</div>`
+            : archive.entries.map((entry) => {
+                const rows = entry.jobs.map((j, idx) => `
+                  <tr>
+                    <td>${idx + 1}</td>
+                    <td><strong>${escHtml(j.company)}</strong><br><span style="font-size:12px;color:#94a3b8">${escHtml(j.location)}</span></td>
+                    <td>${j.positions.length ? j.positions.map((p) => "• " + escHtml(p)).join("<br>") : "—"}</td>
+                    <td>${escHtml(j.type)}<br><span style="font-size:12px;color:#94a3b8">${escHtml(j.duration)}</span></td>
+                    <td>${j.isRepeat ? '<span class="tag rep">🔁 Repeated</span>' : '<span class="tag new">🆕 New</span>'}</td>
+                    <td>${j.applyUrl ? `<a class="btn-link" href="${escHtml(j.applyUrl)}" target="_blank" rel="noopener">🔗 Open Link</a>` : "—"}${j.email ? `<br><span style="font-size:11.5px;color:#94a3b8">📧 ${escHtml(j.email)}</span>` : ""}</td>
+                  </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:#64748b">No jobs parsed in this file</td></tr>`;
+
+                return `
+                  <section>
+                    <h2>📅 ${escHtml(entry.date)} — ${entry.scope === "ahm" ? "📍 Ahmedabad" : "🗺️ All Gujarat"} <span style="font-size:13px;color:#94a3b8;font-weight:400">(${entry.jobs.length} companies · ${escHtml(entry.name)})</span></h2>
+                    <div class="tbl-wrap"><table>
+                      <thead><tr><th>#</th><th>Company & Location</th><th>Open Positions / Role</th><th>Type & Duration</th><th>Status</th><th>Apply Link / Email</th></tr></thead>
+                      <tbody>${rows}</tbody>
+                    </table></div>
+                  </section>`;
+              }).join("");
+
+        const historyHtml = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IT Jobs Bot — Jobs History</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif}
+header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:20px 32px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b}
+header h1{font-size:20px;font-weight:700}header span{font-size:13px;color:#94a3b8}
+.container{max-width:1180px;margin:0 auto;padding:28px 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:24px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;text-align:center}
+.card .num{font-size:32px;font-weight:800;color:#38bdf8}
+.card .lbl{font-size:13px;color:#94a3b8;margin-top:4px}
+.filters{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px 18px;margin-bottom:24px;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+select,button.go{padding:8px 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;font-size:13.5px}
+button.go{background:#2563eb;border-color:#2563eb;cursor:pointer;font-weight:600}
+section{margin-bottom:30px}
+h2{font-size:16px;font-weight:600;color:#cbd5e1;margin-bottom:12px;border-left:3px solid #3b82f6;padding-left:10px}
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid #1e293b}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#1e293b;color:#94a3b8;padding:10px 14px;text-align:left;font-weight:600}
+td{padding:10px 14px;border-top:1px solid #1e293b;vertical-align:top}
+tr:hover td{background:#1e293b55}
+.pill{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:8px;font-size:12px;text-decoration:none;font-weight:600}
+.logout{background:#dc2626;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none}
+.btn-link{display:inline-block;background:#1d4ed8;color:#fff;padding:4px 10px;border-radius:6px;font-size:12px;text-decoration:none;margin-bottom:4px}
+.btn-link:hover{background:#2563eb}
+.tag{padding:3px 9px;border-radius:16px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.tag.new{background:#065f46;color:#a7f3d0}
+.tag.rep{background:#78350f;color:#fde68a}
+.errbox{background:#1e293b;border:1px solid #475569;border-radius:10px;padding:24px;text-align:center;color:#94a3b8}
+</style></head><body>
+<header>
+  <h1>📋 IT Jobs Gujarat Bot — Date-wise Jobs History</h1>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span>🕒 ${timestamp}</span>
+    <a href="/stats?key=${encodeURIComponent(key)}" class="pill">📊 User Stats</a>
+    <a href="/jobs-history" class="logout">🔓 Logout</a>
+  </div>
+</header>
+<div class="container">
+  <div class="cards">
+    <div class="card"><div class="num">${archive.dates.length}</div><div class="lbl">📅 Saved Dates</div></div>
+    <div class="card"><div class="num">${totalShown}</div><div class="lbl">💼 Jobs Shown</div></div>
+    <div class="card"><div class="num">${ahmCount}</div><div class="lbl">📍 Ahmedabad</div></div>
+    <div class="card"><div class="num">${gujCount}</div><div class="lbl">🗺️ All Gujarat</div></div>
+  </div>
+
+  <form class="filters" method="GET" action="/jobs-history">
+    <input type="hidden" name="key" value="${escHtml(key)}">
+    <label>📅 Date: <select name="date">${dateOptions}</select></label>
+    <label>📍 Region:
+      <select name="scope">
+        <option value="all"${selectedScope === "all" ? " selected" : ""}>Both (Ahmedabad + Gujarat)</option>
+        <option value="ahm"${selectedScope === "ahm" ? " selected" : ""}>Ahmedabad Only</option>
+        <option value="guj"${selectedScope === "guj" ? " selected" : ""}>All Gujarat Only</option>
+      </select>
+    </label>
+    <button class="go" type="submit">🔍 Filter</button>
+  </form>
+
+  ${sectionsHtml}
+</div>
+</body></html>`;
+
+        return new Response(historyHtml, { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+      }
+      // ────────────────────────────────────────────────────────────────────────
 
       return new Response("IT Jobs Gujarat Bot Worker is running.", { status: 200 });
     } catch (err) {
