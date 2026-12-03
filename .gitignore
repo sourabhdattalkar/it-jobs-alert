@@ -12,3 +12,4 @@ daily_jobs/whatsapp_*.txt
 .wrangler/
 node_modules/
 open_stats.bat
+data/companies_raw.csv

@@ -1,0 +1,50 @@
+name: 📦 CSV Directory Batch 3/5 (12:00 PM IST)
+
+on:
+  schedule:
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  csv-batch-3:
+    name: Scan AHM & GNR CSV Batch 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 📥 Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - name: 🐍 Set Up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: 📦 Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: 🔍 Run CSV Batch 3/5 (Ahmedabad & Gandhinagar)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -u scripts/search_jobs.py --csv-batch 3
+
+      - name: 💾 Commit & Push New Verified Jobs
+        run: |
+          git config user.name  "IT Jobs Bot"
+          git config user.email "jobs-bot@github-actions"
+          git add daily_jobs/
+          if git diff --staged --quiet; then
+            echo "No new jobs found in Batch 3."
+          else
+            DATE=$(TZ='Asia/Kolkata' date +'%d %b %Y %H:%M IST')
+            git commit -m "📦 CSV Batch 3/5 Jobs Update – $DATE"
+            git pull --rebase origin main
+            git push
+            echo "✅ Committed and pushed Batch 3 jobs."
+          fi

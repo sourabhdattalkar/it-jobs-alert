@@ -1,0 +1,82 @@
+# 📊 IT Jobs India Bot & Career Prep Platform — Project Status
+
+**Last Updated:** 2026-12-03  
+**Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
+**Active Deployment:** Cloudflare Worker Version `3e20796c-c359-42be-878c-34afd2cc4fbf` | GitHub `main` (`532870e`)  
+**Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
+
+---
+
+## 1. ✅ Completed & Live Features
+
+### A. 24/7 Serverless Telegram Bot (`@TrendingITjobsbot`)
+- [x] Deployed 24/7 on Cloudflare Workers (`it-jobs-gujarat-bot`) — works when laptop is OFF.
+- [x] Telegram Webhook active (`POST /` and `POST /webhook`) with `WEBHOOK_SECRET` verification.
+- [x] **7-Region Coverage** on Main Menu & commands:
+  - `/jobs` (`Ahmedabad`), `/gnrjobs` (`Gandhinagar`), `/gujobs` (`All Gujarat`), `/punejobs` (`Pune`), `/blrjobs` (`Bangalore`), `/hydjobs` (`Hyderabad`), `/mumjobs` (`Mumbai`).
+- [x] Interactive job cards with `Prev` / `Next` pagination and official `Apply Now` links.
+- [x] **Removed** `/all` and `/today` bulk-summary options to keep users engaged inside interactive cards.
+- [x] **Anti-copy / anti-forward protection** (`protect_content: true` on all student-facing messages; `protect_content: false` on admin feedback alerts).
+- [x] `429 Too Many Requests` auto-retry (`retry_after` up to 3 attempts) in `tgApi()`.
+- [x] Signature footer on every bot message (`Developed by Sourabh Dattalkar | AI/ML Trainer | Python Developer`).
+- [x] Multi-step `/feedback` flow (Name → 10-digit Mobile → Message) saved to D1 + instant Telegram alert to admin; `/stats` and WhatsApp export remain hidden from students.
+
+### B. Automated Multi-Source Job Search Pipeline
+- [x] Upgraded [scripts/search_jobs.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/search_jobs.py) to current `google-genai` SDK (`gemini-3.5-flash-lite` primary with `gemini-3.5-flash` & `gemini-3.8-flash` fallback, free-tier compatible).
+- [x] **3 Live HTTP-200 Sources:**
+  1. Curated Official Company Career Pages (+ automatic trainee/intern subpage follow, nav/footer stripped)
+  2. LinkedIn Public Jobs API (`f_E=1,2` Entry Level & Internship, `f_TPR=r604800` Past 7 Days + full Job Description verification + `429` retry delay)
+  3. Unstop Public API (Freshers / Internships with `min_experience <= 0`)
+- [x] Strict NO-GUESSING JSON extraction prompt (excludes 1+/2+ yr roles and generic company descriptions without real fresher openings).
+- [x] Automated daily GitHub Actions run (`cron: "30 3 * * *"` UTC = 9:00 AM IST) generating all 7 regional files (`2026-12-03` files verified live on GitHub).
+
+### C. Database & Web Analytics Portal
+- [x] Migrated stats & feedback from KV (`1k writes/day` limit) to **Cloudflare D1** (`it-jobs-bot-db`, `100k writes/day` & `5M reads/day` free); historical KV stats migrated seamlessly.
+- [x] **Partner & Admin Login Portal** on root `/` (`GET /`, `POST /login`, `GET /logout`):
+  - No public Sign Up (`role`-based cookie session via HMAC-SHA256; PBKDF2-SHA256 passwords in D1 `portal_users`).
+  - Owner endpoint `POST /admin/portal-users` for provisioning separate partner logins.
+  - Brand collaboration partner accounts active: `admin2026`, `disha.2026`.
+- [x] **Optimized `/stats` Dashboard:**
+  - Date filter (`All Dates` or specific date + clickable dates), Search (`name`/`username`), Activity filter (`All`, `2+`, `5+`), Sort (`Recent` / `Most Active`), Pagination (`Top 25`, `50`, `All`), Feature & City Traction chips, and optional 10s Auto-Refresh.
+  - Privacy isolation: `partner` sees masked Chat IDs and no Feedback/Mobile numbers; `owner` sees full details.
+- [x] **Date-wise Jobs History (`/jobs-history` & `/job-history`):**
+  - Filterable by Date & all 7 Regions, showing Company, Location, Roles, Type, Clickable Apply Links, and `🆕 New` vs `🔁 Repeated` company tags.
+- [x] **Fluid Responsive CSS** (`COMMON_DASHBOARD_CSS`) verified across mobile (320px+) and desktop screen sizes.
+
+---
+
+## 2. ⏸️ On Hold / Deferred (Waiting for Owner Confirmation)
+
+- [ ] **Today Jobs vs Yesterday Jobs Toggle (All 7 Cities)**
+  - Planned bot enhancement: add Main Menu switch (`Today's Jobs` / `Yesterday's Jobs`) and 1-tap toggle inside job cards reading the previous date's file from GitHub `daily_jobs/`.
+  - *Status:* Discussed & designed; **held back intentionally** until user tests current system and confirms bot changes.
+
+---
+
+## 3. 📋 Remaining Roadmap (Future Development Phases)
+
+### Phase 1 — Student Portal, Google + Telegram Linking & Role Roadmaps (Free Launch)
+- [ ] Configure Google Cloud Console OAuth (`Client ID` + `Client Secret`) for **Continue with Google (Gmail)** on `/portal` / `/student`.
+- [ ] Build `/portal` flow in Telegram bot so each student gets a magic link that permanently pairs their **Gmail + Telegram Chat ID** in D1 (1 student = 1 verified account; prevents multi-account abuse).
+- [ ] Add `roadmaps` table in D1:
+  - Profile-matched lookup: reuse cached roadmap instantly (`₹0` AI cost) when profile matches; generate once via Gemini from JD & cache in D1 when a new profile appears.
+  - Render as interactive **anti-copy webpage** (`user-select: none`, disabled context menu/shortcuts, student username/email watermark) — **no PDF export for roadmaps**.
+
+### Phase 2 — ATS-Friendly Resume Builder (1/Month Cap)
+- [ ] Track monthly `ats_credits` and cycle reset dates per student in D1.
+- [ ] Allow student to upload existing resume (PDF text extracted in browser / Worker) + select target job JD.
+- [ ] Adapt anti-hallucination JD-to-CV tailoring & `pypdf`/parseability validation ideas from `https://github.com/ai-job-search-dev/ai-job-search` into our Python/Gemini pipeline (`~₹0.38–₹0.65` AI cost per tailored resume on `gemini-3.5-flash-lite`), producing clean ATS-friendly downloadable PDF.
+
+### Phase 3 — MCQ Practice & Mock Exam Portal
+- [ ] Add `mcq_questions` and `mcq_attempts` tables in D1.
+- [ ] Generate/curate role- & topic-wise MCQs once (Python, SQL, AI/ML, React, Java, QA, Aptitude) and cache in D1 (`₹0` recurring AI cost).
+- [ ] Interactive mobile-friendly quiz UI with instant scoring, answer explanations, and weak-topic feedback linked back to Roadmaps.
+
+### Phase 4 — Study Material & Interview Cheat Sheets
+- [ ] Add `study_materials` table in D1 for concise trainer-curated + cached topic notes and top interview Q&A displayed in anti-copy webpage format.
+
+### Phase 5 — Monetization (Basic ₹100/mo & Premium ₹500) + Razorpay
+- [ ] Switch Razorpay from **Test Mode (`rzp_test_...`)** to **Live Mode (`rzp_live_...`)** after KYC approval (supporting `T+2` consolidated bank settlements without personal 20/day UPI limits).
+- [ ] Add automated trial/subscription expiry tracking + Day 28/30 Telegram & Web renewal reminders (`₹100/month Basic Plan`).
+- [ ] Add **Premium Plan (₹500):** Basic + **15–20 min 1-on-1 Industry Expert Call / Mock Interview** with D1 availability schedule & real-time slot locking (preventing double-booking).
+- [ ] Add `🎯 Get Expert Help to Qualify` button below every job card (after owner approval to unfreeze bot edits).

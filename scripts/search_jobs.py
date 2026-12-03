@@ -43,6 +43,7 @@ IST = timezone(timedelta(hours=5, minutes=30))
 TODAY = datetime.now(IST).strftime("%Y-%m-%d")
 TODAY_DISPLAY = datetime.now(IST).strftime("%d %B %Y")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "daily_jobs")
+CSV_MASTER_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "companies_csv_master.json")
 MAX_RETRIES = 2
 CHUNK_SIZE = 6
 MAX_ITEMS_PER_SCOPE = 12  # max 2 Gemini calls per city -> fast & free-tier safe
@@ -75,9 +76,11 @@ GANDHINAGAR_COMPANIES = [
     ("Cygnet.One", "Gandhinagar / GIFT City", "https://www.cygnet.one/careers/"),
     ("Mastek", "Gandhinagar / GIFT City", "https://www.mastek.com/careers/"),
     ("Neno Tech", "Gandhinagar (GIFT City)", "https://nenotech.in/careers/"),
-    ("Inexture Solutions", "Gandhinagar / Ahmedabad", "https://www.inexture.com/career/"),
-    ("TatvaSoft", "Gandhinagar / Ahmedabad", "https://www.tatvasoft.com/career"),
-    ("Simform", "Gandhinagar / Ahmedabad", "https://www.simform.com/careers/"),
+    ("Argusoft", "Gandhinagar (Sector 25)", "https://www.argusoft.com/"),
+    ("DRC Systems", "Gandhinagar (GIFT City)", "https://careers.drcsystems.com"),
+    ("Bosc Tech Labs", "Gandhinagar (Sargasan)", "https://bosctechlabs.com/careers/"),
+    ("Prismetric Technology", "Gandhinagar (Infocity)", "https://www.prismetric.com/job-opportunities/"),
+    ("TechAvidus", "Gandhinagar (Kudasan)", "https://www.techavidus.com/career"),
 ]
 
 GUJARAT_COMPANIES = [
@@ -323,6 +326,12 @@ def fetch_linkedin_jobs(scope: dict, max_details: int = 8) -> list[dict]:
                 title = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", title_m.group(1)))).strip()
                 company = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", comp_m.group(1)))).strip()
                 loc = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", "", loc_m.group(1)))).strip() if loc_m else scope["region"]
+                loc_low = loc.lower()
+                # Strict Gandhinagar vs Ahmedabad separation so jobs do not repeat across twin cities
+                if scope["key"] == "gnr" and "ahmedabad" in loc_low and not any(m in loc_low for m in ("gandhinagar", "gift", "infocity")):
+                    continue
+                if scope["key"] == "ahm" and any(m in loc_low for m in ("gandhinagar", "gift city", "infocity")) and "ahmedabad" not in loc_low:
+                    continue
                 # Skip obvious senior titles right away
                 if re.search(r"\b(senior|sr\.?|lead|principal|staff|architect|manager|head|vp|director)\b", title, re.I):
                     continue
@@ -529,42 +538,120 @@ def call_gemini_free_tier(client: genai.Client, prompt: str) -> list[dict]:
     raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
-def format_jobs_markdown(scope: dict, jobs: list[dict]) -> str:
-    blocks = []
-    table_rows = []
-    for idx, j in enumerate(jobs, 1):
-        positions_md = "\n".join(f"* {p}" for p in (j.get("positions") or ["Fresher / Trainee Role"]))
-        benefits_md = "\n".join(f"* {b}" for b in (j.get("benefits") or [
-            "Work on live industry projects",
-            "Learn from experienced mentors",
-            "Build a strong career foundation",
-        ])[:3])
-        email_line = f"\n📧 Direct Email: {j['email']}" if j.get("email") else ""
-        src_badge = f" [{j['source']}]" if j.get("source") else ""
-        block = (
-            f"### 🚨 {scope['title']} | FRESHER & TRAINEE OPPORTUNITIES\n\n"
-            f"🔥 {j.get('headline', j['company'] + ' Is Hiring Freshers – Apply Now!')}\n\n"
-            f"🏢 Company: {j['company']} ({j.get('tagline', scope['region'])})\n"
-            f"📍 Location: {j.get('location', scope['region'])}\n"
-            f"💼 Type: {j.get('type', 'Trainee / Fresher')}{src_badge}\n"
-            f"⏳ Duration: {j.get('duration', 'Full Time')}\n\n"
-            f"🔹 Open Positions:\n\n"
-            f"{positions_md}\n\n"
-            f"🌟 Opportunity to:\n\n"
-            f"{benefits_md}\n\n"
-            f"⚡ Apply Now – Limited Seats!\n\n"
-            f"📩 Apply Here: {j['apply_url']}{email_line}"
-        )
-        blocks.append(block)
-        first_role = (j.get("positions") or ["Fresher"])[0]
-        table_rows.append(f"| {idx} | {j['company']} | {first_role} | {j.get('type', 'Fresher')} | {j['apply_url']} |")
+def normalize_company_key(name: str) -> str:
+    base = (name or "").split("(")[0].strip().lower()
+    base = re.sub(r"\b(pvt|private|ltd|limited|llp|inc|solutions|technologies|technology|infotech|software|india)\b", "", base)
+    return re.sub(r"[^a-z0-9]", "", base)
+
+
+def parse_existing_job_blocks(filepath: str) -> list[dict]:
+    """Read existing job blocks from today's markdown file so hourly runs merge instead of overwriting."""
+    if not os.path.exists(filepath):
+        return []
+    with open(filepath, "r", encoding="utf-8") as f:
+        text = f.read()
+    parts = re.split(r"(?=^###\s*🚨\s*IT JOBS\b)", text, flags=re.M)
+    existing = []
+    for raw in parts:
+        raw = raw.strip()
+        if not raw.startswith("###"):
+            continue
+        block = re.split(r"\r?\n---\s*(?:\r?\n|$)|\r?\n##\s+📊", raw)[0].strip()
+        comp_m = re.search(r"^🏢\s*Company:\s*(.+)$", block, re.M)
+        role_m = re.search(r"^\*\s*(.+)$", block, re.M)
+        type_m = re.search(r"^💼\s*Type:\s*(.+)$", block, re.M)
+        url_m = re.search(r"Apply Here:\s*(https?://\S+)", block)
+        if not comp_m:
+            continue
+        comp_display = comp_m.group(1).split("(")[0].strip()
+        existing.append({
+            "key": normalize_company_key(comp_display),
+            "url": (url_m.group(1).strip() if url_m else ""),
+            "company": comp_display,
+            "role": (role_m.group(1).strip() if role_m else "Fresher"),
+            "type": (type_m.group(1).strip() if type_m else "Fresher"),
+            "block": block,
+        })
+    return existing
+
+
+def get_sibling_company_keys(scope_key: str) -> set[str]:
+    """Prevent the same company from appearing in both Ahmedabad and Gandhinagar on the same day."""
+    sibling = {"ahm": "gnr", "gnr": "ahm"}.get(scope_key)
+    if not sibling:
+        return set()
+    sib_scope = next((s for s in SCOPES if s["key"] == sibling), None)
+    if not sib_scope:
+        return set()
+    return {e["key"] for e in parse_existing_job_blocks(sib_scope["output_file"]) if e.get("key")}
+
+
+def build_job_block(scope: dict, j: dict) -> dict:
+    positions_md = "\n".join(f"* {p}" for p in (j.get("positions") or ["Fresher / Trainee Role"]))
+    benefits_md = "\n".join(f"* {b}" for b in (j.get("benefits") or [
+        "Work on live industry projects",
+        "Learn from experienced mentors",
+        "Build a strong career foundation",
+    ])[:3])
+    email_line = f"\n📧 Direct Email: {j['email']}" if j.get("email") else ""
+    src_badge = f" [{j['source']}]" if j.get("source") else ""
+    block = (
+        f"### 🚨 {scope['title']} | FRESHER & TRAINEE OPPORTUNITIES\n\n"
+        f"🔥 {j.get('headline', j['company'] + ' Is Hiring Freshers – Apply Now!')}\n\n"
+        f"🏢 Company: {j['company']} ({j.get('tagline', scope['region'])})\n"
+        f"📍 Location: {j.get('location', scope['region'])}\n"
+        f"💼 Type: {j.get('type', 'Trainee / Fresher')}{src_badge}\n"
+        f"⏳ Duration: {j.get('duration', 'Full Time')}\n\n"
+        f"🔹 Open Positions:\n\n"
+        f"{positions_md}\n\n"
+        f"🌟 Opportunity to:\n\n"
+        f"{benefits_md}\n\n"
+        f"⚡ Apply Now – Limited Seats!\n\n"
+        f"📩 Apply Here: {j['apply_url']}{email_line}"
+    )
+    first_role = (j.get("positions") or ["Fresher"])[0]
+    return {
+        "key": normalize_company_key(j.get("company", "")),
+        "url": j["apply_url"],
+        "company": j["company"],
+        "role": first_role,
+        "type": j.get("type", "Fresher"),
+        "block": block,
+    }
+
+
+def merge_and_save_jobs(scope: dict, new_jobs: list[dict], cross_city_keys: set[str]) -> int:
+    filepath = scope["output_file"]
+    existing_entries = parse_existing_job_blocks(filepath)
+    seen_keys = {e["key"] for e in existing_entries if e.get("key")} | cross_city_keys
+    seen_urls = {e["url"] for e in existing_entries if e.get("url")}
+
+    added_entries = []
+    for j in new_jobs:
+        comp_key = normalize_company_key(j.get("company", ""))
+        url = (j.get("apply_url") or "").strip()
+        if not comp_key or not url:
+            continue
+        if comp_key in seen_keys or url in seen_urls:
+            continue
+        seen_keys.add(comp_key)
+        seen_urls.add(url)
+        added_entries.append(build_job_block(scope, j))
+
+    all_entries = existing_entries + added_entries
+    if not all_entries:
+        return 0
 
     header = (
         f"# 🚨 {scope['title']} – Daily Alert | {TODAY_DISPLAY}\n"
-        f"> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop)  \n"
+        f"> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  \n"
         f"> 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only\n\n"
         f"---\n\n"
     )
+    table_rows = [
+        f"| {idx} | {e['company']} | {e['role']} | {e['type']} | {e['url']} |"
+        for idx, e in enumerate(all_entries, 1)
+    ]
     table = (
         "## 📊 Quick Summary\n\n"
         "| # | Company | Role | Type | Apply Link |\n"
@@ -572,12 +659,101 @@ def format_jobs_markdown(scope: dict, jobs: list[dict]) -> str:
         + "\n".join(table_rows)
         + f"\n\n*Generated on {TODAY_DISPLAY} | Verified Links Only*\n"
     )
-    return header + "\n\n---\n\n".join(blocks) + "\n\n---\n\n" + table
+    full_content = header + "\n\n---\n\n".join(e["block"] for e in all_entries) + "\n\n---\n\n" + table
+    with open(filepath, "w", encoding="utf-8") as f:
+        f.write(full_content)
+    print(f"✅ Merged +{len(added_entries)} new (total {len(all_entries)}) verified jobs → {filepath}")
+    return len(added_entries)
 
 
-def run(selected_scopes: list[str] | None = None, dry_scrape: bool = False):
+def extract_jobs_from_items(client: genai.Client, scope: dict, items: list[dict], existing_keys: set[str]) -> list[dict]:
+    verified_jobs = []
+    seen_companies = set(existing_keys)
+    for i in range(0, len(items), CHUNK_SIZE):
+        chunk = items[i : i + CHUNK_SIZE]
+        print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} items)...")
+        chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
+        for job in chunk_jobs:
+            comp_key = normalize_company_key(job.get("company", ""))
+            if comp_key and comp_key not in seen_companies and job.get("apply_url"):
+                seen_companies.add(comp_key)
+                verified_jobs.append(job)
+        if len(verified_jobs) >= MAX_JOBS_PER_CITY:
+            break
+        if i + CHUNK_SIZE < len(items):
+            time.sleep(5)
+    return verified_jobs
+
+
+def run_csv_batch(batch_num: int, dry_scrape: bool = False):
+    if not os.path.exists(CSV_MASTER_PATH):
+        raise FileNotFoundError(f"Master CSV JSON not found: {CSV_MASTER_PATH}")
+    with open(CSV_MASTER_PATH, "r", encoding="utf-8") as f:
+        master = json.load(f)
+
+    batch_entries = [x for x in master if int(x.get("batch", 0)) == batch_num]
+    print(f"\n{'='*60}")
+    print(f"  CSV Batch {batch_num}/5 Scan ({len(batch_entries)} companies) – {TODAY_DISPLAY}")
+    print(f"{'='*60}\n")
+
+    client = None if dry_scrape else genai.Client(
+        api_key=GEMINI_API_KEY,
+        http_options=types.HttpOptions(timeout=30000),
+    )
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+    for scope_key in ("ahm", "gnr"):
+        scope = next(s for s in SCOPES if s["key"] == scope_key)
+        scoped_rows = [x for x in batch_entries if x.get("scope") == scope_key]
+        if not scoped_rows:
+            continue
+
+        # Skip companies already present in today's file or twin-city file
+        existing_keys = {e["key"] for e in parse_existing_job_blocks(scope["output_file"])} | get_sibling_company_keys(scope_key)
+        to_fetch = [
+            (r["company"], r["city"], r["career_url"])
+            for r in scoped_rows
+            if normalize_company_key(r["company"]) not in existing_keys
+        ]
+        if not to_fetch:
+            print(f"📍 {scope['title']}: all batch {batch_num} companies already covered today.")
+            continue
+
+        print(f"\n📍 Fetching {len(to_fetch)} CSV career pages for {scope['title']} (Batch {batch_num})...")
+        fetched = []
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            futs = [pool.submit(fetch_company_page, c) for c in to_fetch]
+            for fut in as_completed(futs):
+                res = fut.result()
+                if res:
+                    fetched.append(res)
+
+        scored = [(fresher_relevance_score(r), r) for r in fetched]
+        hot_items = [r for sc, r in sorted(scored, key=lambda x: x[0], reverse=True) if sc >= 3][:MAX_ITEMS_PER_SCOPE]
+        print(f"   🔥 Hot fresher-keyword pages matching in Batch {batch_num} ({scope_key}): {len(hot_items)} / {len(fetched)}")
+
+        if dry_scrape:
+            for idx, it in enumerate(hot_items, 1):
+                print(f"   [{idx}] {it['name']} ({it['city']}) → {it['url']}")
+            continue
+
+        if not hot_items:
+            continue
+
+        new_jobs = extract_jobs_from_items(client, scope, hot_items, existing_keys)
+        if new_jobs:
+            merge_and_save_jobs(scope, new_jobs, get_sibling_company_keys(scope_key))
+        else:
+            print(f"ℹ️  No explicit 0–2 yr fresher roles confirmed by AI in Batch {batch_num} ({scope_key}).")
+
+
+def run(selected_scopes: list[str] | None = None, dry_scrape: bool = False, csv_batch: int = 0):
     if not dry_scrape and not GEMINI_API_KEY:
         raise ValueError("GEMINI_API_KEY not set. Set env var or run with --dry-scrape to test live sources.")
+
+    if csv_batch:
+        run_csv_batch(csv_batch, dry_scrape=dry_scrape)
+        return
 
     print(f"\n{'='*60}")
     print(f"  IT Jobs India Multi-Source Agent – {TODAY_DISPLAY}")
@@ -604,36 +780,20 @@ def run(selected_scopes: list[str] | None = None, dry_scrape: bool = False):
             print(f"⚠️  No live items fetched for {scope['title']}; skipping.")
             continue
 
-        verified_jobs = []
-        seen_companies = set()
-        for i in range(0, len(items), CHUNK_SIZE):
-            chunk = items[i : i + CHUNK_SIZE]
-            print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} items)...")
-            chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
-            for job in chunk_jobs:
-                comp_key = re.sub(r"[^a-z0-9]", "", (job.get("company") or "").lower())
-                if comp_key and comp_key not in seen_companies and job.get("apply_url"):
-                    seen_companies.add(comp_key)
-                    verified_jobs.append(job)
-            if len(verified_jobs) >= MAX_JOBS_PER_CITY:
-                break
-            if i + CHUNK_SIZE < len(items):
-                time.sleep(5)
-
+        existing_keys = {e["key"] for e in parse_existing_job_blocks(scope["output_file"])} | get_sibling_company_keys(scope["key"])
+        verified_jobs = extract_jobs_from_items(client, scope, items, existing_keys)
         if not verified_jobs:
-            print(f"⚠️  No explicit fresher jobs extracted for {scope['title']} today; skipping.")
+            print(f"⚠️  No new explicit fresher jobs extracted for {scope['title']} today; keeping existing file if any.")
             continue
 
-        full_content = format_jobs_markdown(scope, verified_jobs[:MAX_JOBS_PER_CITY])
-        with open(scope["output_file"], "w", encoding="utf-8") as f:
-            f.write(full_content)
-        print(f"✅ Saved {len(verified_jobs[:MAX_JOBS_PER_CITY])} verified jobs → {scope['output_file']}")
+        merge_and_save_jobs(scope, verified_jobs[:MAX_JOBS_PER_CITY], get_sibling_company_keys(scope["key"]))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Multi-source IT fresher job search agent")
     parser.add_argument("--scope", help="Comma-separated scopes (e.g. ahm,pune,blr)", default="")
+    parser.add_argument("--csv-batch", type=int, default=0, help="Run CSV company directory batch 1..5")
     parser.add_argument("--dry-scrape", action="store_true", help="Only test live scraping without calling Gemini")
     args = parser.parse_args()
     sel = [x.strip().lower() for x in args.scope.split(",") if x.strip()] if args.scope else None
-    run(selected_scopes=sel, dry_scrape=args.dry_scrape)
+    run(selected_scopes=sel, dry_scrape=args.dry_scrape, csv_batch=args.csv_batch)
