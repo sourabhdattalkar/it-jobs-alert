@@ -2,7 +2,7 @@
 
 **Last Updated:** 2026-12-03 (11:52 PM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `d1c20966-4de5-45af-801e-be4b321ecf73` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps + Account Dropdown Menu live)  
+**Active Deployment:** Cloudflare Worker Version `9ac5c114-9745-4595-b3e6-0a5135e4cfe5` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps + Account Dropdown Menu live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -89,7 +89,7 @@
 - [x] **Topbar Account Dropdown Menu & `/account` Hub (`d1c20966`):** Replaced bare `Sign out` pill across `/`, `/roadmaps`, `/roadmaps?role=...`, and `/account` with an accessible Account Dropdown Menu (`👤 My Profile`, `💳 Credits & Usage` with live credit badge & `ats_history` log, `⚙️ Settings & Privacy` with full account erase across `student_accounts` + `ats_history` + `roadmap_progress`, and `🚪 Sign out`).
 
 ### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature — ✅ LIVE)
-- [x] **Live Deployed (`99bab2c8`):** `roadmaps` + `roadmap_progress` tables created & seeded on remote D1 with **14 complete Career Roadmaps** (10 rich profiles parsed from private `data_science_career_roadmap.docx` + 4 IT fresher profiles: *Full Stack React/Node, Flutter Mobile, QA Automation, UI/UX*) — raw `.docx`/`.md` content files gitignored so proprietary IP stays off public GitHub.
+- [x] **Live Deployed (`99bab2c8`):** `roadmaps` + `roadmap_progress` tables created & seeded on remote D1 with **17 complete 2026-updated Career Roadmaps** (SQL added to all backend/data/QA tracks; AI Engineer now covers LangChain, LangGraph, MCP, n8n/Make automation, RAG & PyTorch; new Java Spring Boot, .NET and DevOps tracks) (10 rich profiles parsed from private `data_science_career_roadmap.docx` + 4 IT fresher profiles: *Full Stack React/Node, Flutter Mobile, QA Automation, UI/UX*) — raw `.docx`/`.md` content files gitignored so proprietary IP stays off public GitHub.
 - [x] **Modern Bento-Card Roadmap Hub (`/roadmaps`) & Interactive Reader (`/roadmaps?role=<slug>`):**
   - Category filter pills (`All`, `Beginner`, `Data & AI`, `Web & Mobile`, `Cloud & Data Eng`), custom IT role AI generator with D1 cache-first lookup (`₹0` repeat AI cost), animated `<details>` phase cards, and per-student D1-synced topic checkboxes (`X% Mastered` progress bar).
 - [x] **5-Layer Anti-Copy & Personal Watermark Shield:** CSS `user-select: none`, clipboard/right-click/drag blockers, keyboard shortcut lock (`Ctrl+C/A/S/P/U`, `F12`, `Ctrl+Shift+I/J/C`), `@media print` lock screen, and diagonal repeating SVG watermark (`student Gmail + Telegram ID`).
@@ -107,3 +107,4 @@
 - [ ] Add automated trial/subscription expiry tracking + Day 28/30 Telegram & Web renewal reminders (`₹100/month Basic Plan`).
 - [ ] Add **Premium Plan (₹500):** Basic + **15–20 min 1-on-1 Industry Expert Call / Mock Interview** with D1 availability schedule & real-time slot locking (preventing double-booking).
 - [ ] Add `🎯 Get Expert Help to Qualify` button below every job card (after owner approval to unfreeze bot edits).
+

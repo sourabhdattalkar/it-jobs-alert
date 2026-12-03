@@ -2597,15 +2597,19 @@ async function callGeminiRoadmap(env, roleTitle) {
   const apiKey = env.GEMINI_API_KEY;
   if (!apiKey) throw new Error("GEMINI_API_KEY is not configured yet.");
   const models = [env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash"];
-  const prompt = `Create a structured, practical, industry-ready IT Career Roadmap for Indian freshers (0-2 years) targeting the role: "${roleTitle}".
+  const prompt = `Create a comprehensive, 2026 industry-ready IT Career Roadmap for Indian freshers & junior engineers (0-2 years) targeting the role: "${roleTitle}".
+CRITICAL QUALITY RULES:
+1. Include ALL mandatory real-world interview & production skills for 2026 (e.g., always include SQL & relational DBs for backend/data/QA roles; always include LangChain, LangGraph, AI Agents, MCP, RAG, and workflow automation like n8n/webhooks for AI roles; always include Git, testing, and deployment).
+2. Every phase MUST be self-contained with 4-6 concrete topics (never leave a phase empty or say "see another profile").
+3. Include 5 to 7 progressive phases from Beginner foundations to Advanced production & portfolio capstones.
 Return ONLY valid JSON (no markdown fences) matching this exact schema:
 {
   "icon": "🚀",
   "title": "Clean Role Title",
-  "subtitle": "3-4 word focus summary",
+  "subtitle": "4-6 word core stack summary",
   "level": "Beginner",
   "category": "Web & Backend",
-  "tools": ["Tool1", "Tool2", "Tool3", "Tool4", "Tool5"],
+  "tools": ["Tool1", "Tool2", "Tool3", "Tool4", "Tool5", "Tool6", "Tool7"],
   "goal": "1-2 sentence practical career goal for this roadmap.",
   "phases": [
     {
@@ -2674,7 +2678,7 @@ function renderRoadmapsHubHtml(student, roadmaps, progressMap) {
       <div class="role-mid">
         <h2>${escHtml(r.title)}</h2>
         <p>${escHtml(r.subtitle)}</p>
-        <div>${tools.slice(0, 5).map((t) => `<span class="chip-mini">${escHtml(t)}</span>`).join("")}</div>
+        <div>${tools.slice(0, 8).map((t) => `<span class="chip-mini">${escHtml(t)}</span>`).join("")}</div>
       </div>
       <div class="role-foot">
         <span>${doneCount > 0 ? `✅ ${pct}% Mastered` : `${totalItems} Skill Checkpoints`}</span>
@@ -2734,7 +2738,7 @@ ${renderStudentTopbar(student, { activePage: "roadmaps", brandSub: "Career Roadm
 
 <script>
 (function(){
-  const btns = document.querySelectorAll(".filter-btn");
+  const btns = document.querySelectorAll(".filter-btn[data-filter]");
   const cards = document.querySelectorAll(".role-bento");
   btns.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -3937,7 +3941,7 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
               String(generated.subtitle || "Structured Career Path").slice(0, 90),
               ["Beginner", "Intermediate", "Advanced"].includes(generated.level) ? generated.level : "Beginner",
               String(generated.category || "Web & Backend").slice(0, 40),
-              JSON.stringify(Array.isArray(generated.tools) ? generated.tools.slice(0, 6) : []),
+              JSON.stringify(Array.isArray(generated.tools) ? generated.tools.slice(0, 8) : []),
               JSON.stringify({ goal: generated.goal || "", phases: generated.phases || [] }),
               timestamp
             )
