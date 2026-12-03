@@ -544,7 +544,19 @@ def normalize_company_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", base)
 
 
-def parse_existing_job_blocks(filepath: str) -> list[dict]:
+def is_location_allowed_for_scope(scope_key: str, location_text: str) -> bool:
+    """Reject jobs whose explicit city belongs exclusively to the twin city (Ahmedabad vs Gandhinagar)."""
+    loc = re.sub(r"(?:sarkhej|visat)\s*[-–]\s*gandhinagar", "sg_hwy", (location_text or "").lower())
+    has_gnr = any(k in loc for k in ("gandhinagar", "gift city", "gift-city", "infocity", "kudasan", "sargasan", "raysan", "koba"))
+    has_ahm = "ahmedabad" in loc
+    if scope_key == "gnr" and has_ahm and not has_gnr:
+        return False
+    if scope_key == "ahm" and has_gnr and not has_ahm:
+        return False
+    return True
+
+
+def parse_existing_job_blocks(filepath: str, scope_key: str = "") -> list[dict]:
     """Read existing job blocks from today's markdown file so hourly runs merge instead of overwriting."""
     if not os.path.exists(filepath):
         return []
@@ -558,10 +570,14 @@ def parse_existing_job_blocks(filepath: str) -> list[dict]:
             continue
         block = re.split(r"\r?\n---\s*(?:\r?\n|$)|\r?\n##\s+📊", raw)[0].strip()
         comp_m = re.search(r"^🏢\s*Company:\s*(.+)$", block, re.M)
+        loc_m = re.search(r"^📍\s*Location:\s*(.+)$", block, re.M)
         role_m = re.search(r"^\*\s*(.+)$", block, re.M)
         type_m = re.search(r"^💼\s*Type:\s*(.+)$", block, re.M)
         url_m = re.search(r"Apply Here:\s*(https?://\S+)", block)
         if not comp_m:
+            continue
+        loc_text = loc_m.group(1).strip() if loc_m else ""
+        if scope_key and not is_location_allowed_for_scope(scope_key, f"{loc_text} {comp_m.group(1)}"):
             continue
         comp_display = comp_m.group(1).split("(")[0].strip()
         existing.append({
@@ -583,7 +599,7 @@ def get_sibling_company_keys(scope_key: str) -> set[str]:
     sib_scope = next((s for s in SCOPES if s["key"] == sibling), None)
     if not sib_scope:
         return set()
-    return {e["key"] for e in parse_existing_job_blocks(sib_scope["output_file"]) if e.get("key")}
+    return {e["key"] for e in parse_existing_job_blocks(sib_scope["output_file"], sib_scope["key"]) if e.get("key")}
 
 
 def build_job_block(scope: dict, j: dict) -> dict:
@@ -622,7 +638,7 @@ def build_job_block(scope: dict, j: dict) -> dict:
 
 def merge_and_save_jobs(scope: dict, new_jobs: list[dict], cross_city_keys: set[str]) -> int:
     filepath = scope["output_file"]
-    existing_entries = parse_existing_job_blocks(filepath)
+    existing_entries = parse_existing_job_blocks(filepath, scope["key"])
     seen_keys = {e["key"] for e in existing_entries if e.get("key")} | cross_city_keys
     seen_urls = {e["url"] for e in existing_entries if e.get("url")}
 
@@ -631,6 +647,9 @@ def merge_and_save_jobs(scope: dict, new_jobs: list[dict], cross_city_keys: set[
         comp_key = normalize_company_key(j.get("company", ""))
         url = (j.get("apply_url") or "").strip()
         if not comp_key or not url:
+            continue
+        if not is_location_allowed_for_scope(scope["key"], f"{j.get('location', '')} {j.get('tagline', '')}"):
+            print(f"   ⏭️ Skipped {j.get('company')} for {scope['region']} (city mismatch: {j.get('location', '')})")
             continue
         if comp_key in seen_keys or url in seen_urls:
             continue
@@ -675,6 +694,9 @@ def extract_jobs_from_items(client: genai.Client, scope: dict, items: list[dict]
         chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
         for job in chunk_jobs:
             comp_key = normalize_company_key(job.get("company", ""))
+            if not is_location_allowed_for_scope(scope["key"], f"{job.get('location', '')} {job.get('tagline', '')}"):
+                print(f"   ⏭️ Filtered city mismatch for {scope['key']}: {job.get('company')} ({job.get('location', '')})")
+                continue
             if comp_key and comp_key not in seen_companies and job.get("apply_url"):
                 seen_companies.add(comp_key)
                 verified_jobs.append(job)

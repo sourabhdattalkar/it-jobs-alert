@@ -1,31 +1,32 @@
 # 🚨 IT JOBS GANDHINAGAR – Daily Alert | 03 December 2026
-> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop)  
+> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  
 > 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only
 
 ---
 
 ### 🚨 IT JOBS GANDHINAGAR | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Software Developer Openings for Freshers to 2 Years Experience
+🔥 Intern - Robotics & Embedded Systems
 
-🏢 Company: Jansoft Global (Software Developer | Ahmedabad)
-📍 Location: Ahmedabad, Gujarat, India
-💼 Type: Fresher [LinkedIn]
+🏢 Company: BitGreen Technolabz Private Limited (Intern - Robotics & Embedded Systems | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Internship [LinkedIn]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* Software Developer (Freshers to 2 Years)
+* Intern - Robotics & Embedded Systems (Internship)
 
 🌟 Opportunity to:
 
-* Competitive Salary (₹2.4 LPA – ₹5 LPA)
-* Remote/Flexible work options
-* Opportunity to work with modern technologies
+* Five-day working week
+* Stipend offered upon performance review
+* Hands-on robotics and IoT exposure
 
 ⚡ Apply Now – Limited Seats!
 
-📩 Apply Here: https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802
+📩 Apply Here: https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382
+📧 Direct Email: nirzari@bitgreentechnolabz.com
 
 ---
 
@@ -33,6 +34,6 @@
 
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
-| 1 | Jansoft Global | Software Developer (Freshers to 2 Years) | Fresher | https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802 |
+| 1 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
 
 *Generated on 03 December 2026 | Verified Links Only*
