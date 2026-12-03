@@ -6,9 +6,9 @@
 
 ### 🚨 IT JOBS BANGALORE | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Young Graduate Trainee - Embedded Software
+🔥 Young Graduate Trainee (0-2 Years)
 
-🏢 Company: Infineon Technologies (Full Time | Bengaluru East)
+🏢 Company: Infineon Technologies (Full-Time | Bengaluru East)
 📍 Location: Bengaluru East, Karnataka, India
 💼 Type: Entry Level [LinkedIn]
 ⏳ Duration: Full Time
@@ -20,7 +20,7 @@
 🌟 Opportunity to:
 
 * Work on next generation IoT products
-* Gain hands-on experience with RTOS and Linux
+* Contribute to software solutions for leading customers
 * Diversity and inclusion workplace
 
 ⚡ Apply Now – Limited Seats!
@@ -33,20 +33,20 @@
 
 🔥 Associate Software Engineer for Fresh Engineering Graduates
 
-🏢 Company: TalentRabbit (Full Time | Bengaluru)
+🏢 Company: TalentRabbit (Full-Time | Bengaluru)
 📍 Location: Bengaluru, Karnataka, India
 💼 Type: Entry Level [LinkedIn]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* Associate Software Engineer (Fresh Engineering Graduates)
+* Associate Software Engineer (Fresh Engineering Graduates / Entry Level)
 
 🌟 Opportunity to:
 
+* Kick-start engineering career with a leading GCC
 * Work on real-world technology challenges
-* Mentorship from experienced professionals
-* Opportunity to kick-start engineering career
+* Mentorship from experienced engineering professionals
 
 ⚡ Apply Now – Limited Seats!
 
@@ -56,22 +56,22 @@
 
 ### 🚨 IT JOBS BANGALORE | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Dotnet Developer for Freshers and Entry-Level Professionals
+🔥 Dotnet Developer (0-3 Years / Freshers Eligible)
 
-🏢 Company: TechTez (Full Time | Bengaluru)
+🏢 Company: TechTez (Full-Time | Bengaluru)
 📍 Location: Bengaluru, Karnataka, India
-💼 Type: Fresher [LinkedIn]
+💼 Type: Entry Level [LinkedIn]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* Dotnet Developer (0–3 Years / Freshers Eligible)
+* Dotnet Developer (0-3 Years)
 
 🌟 Opportunity to:
 
-* Immediate Joining Preferred
-* Offline face-to-face interview process
-* Collaborative learning environment
+* Immediate joining preferred
+* Collaborative work environment
+* Hands-on experience with .NET Core and Web API
 
 ⚡ Apply Now – Limited Seats!
 
@@ -83,20 +83,20 @@
 
 🔥 Founder's Associate, Product & Engineering (Fresher)
 
-🏢 Company: teravu.ai (Full Time | Bengaluru)
+🏢 Company: teravu.ai (Full-Time / Remote | Bengaluru)
 📍 Location: Bengaluru, Karnataka, India
 💼 Type: Fresher [LinkedIn]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* Founder's Associate, Product & Engineering (Fresher)
+* Founder's Associate, Product & Engineering (Fresher / No prior job experience needed)
 
 🌟 Opportunity to:
 
 * Fully remote work from anywhere in India
 * MacBook and AI subscription provided
-* Direct learning from the founder across product and engineering
+* Monthly pay of ₹20,000 to ₹25,000 to start with direct learning from founder
 
 ⚡ Apply Now – Limited Seats!
 
@@ -106,22 +106,22 @@
 
 ### 🚨 IT JOBS BANGALORE | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Associate Software Engineer - Healthcare Solutions
+🔥 Associate Software Engineer (0–2 Years)
 
-🏢 Company: agilon health (Full Time | Bengaluru)
+🏢 Company: agilon health (Full-Time | Bengaluru)
 📍 Location: Bengaluru, Karnataka, India
 💼 Type: Entry Level [LinkedIn]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* Associate Software Engineer (0–2 years)
+* Associate Software Engineer (0–2 Years)
 
 🌟 Opportunity to:
 
-* Active mentorship and pairing sessions
-* Structured learning and career growth
-* Agile engineering environment
+* Mentorship, pairing, and structured learning
+* Agile working environment
+* Exposure to modern healthcare data standards and cloud platforms
 
 ⚡ Apply Now – Limited Seats!
 
@@ -131,11 +131,11 @@
 
 ### 🚨 IT JOBS BANGALORE | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 AI Engineer – Advisory
+🔥 AI Engineer – Advisory for freshers and junior engineers
 
-🏢 Company: WSP in India (Full Time | Bengaluru)
+🏢 Company: WSP in India (AI Engineer – Advisory | Bengaluru)
 📍 Location: Bengaluru, Karnataka, India
-💼 Type: Entry Level [LinkedIn]
+💼 Type: Entry Level [LinkedIn Jobs]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
@@ -144,9 +144,9 @@
 
 🌟 Opportunity to:
 
-* Cloud platform Microsoft Azure AI services
-* Global project exposure
-* Professional development and training
+* Microsoft Azure training & certifications support
+* Work on production-oriented Generative AI solutions
+* Global collaborative environment
 
 ⚡ Apply Now – Limited Seats!
 
@@ -156,11 +156,11 @@
 
 ### 🚨 IT JOBS BANGALORE | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Associate Software Engineer - Flow Development
+🔥 Associate Software Engineer - Flow Development for graduates
 
-🏢 Company: Arm (Full Time | Bengaluru)
+🏢 Company: Arm (Associate Software Engineer - Flow Development | Bengaluru)
 📍 Location: Bengaluru, Karnataka, India
-💼 Type: Entry Level [LinkedIn]
+💼 Type: Entry Level [LinkedIn Jobs]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
@@ -169,9 +169,9 @@
 
 🌟 Opportunity to:
 
-* Hybrid working environment
-* Work with experienced software engineers and circuit designers
-* Global engineering collaboration
+* Hybrid working model
+* Mentorship from experienced software engineers and circuit designers
+* Exposure to cutting-edge semiconductor design flows
 
 ⚡ Apply Now – Limited Seats!
 
@@ -184,10 +184,10 @@
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
 | 1 | Infineon Technologies | Young Graduate Trainee (0-2 Years) | Entry Level | https://in.linkedin.com/jobs/view/young-graduate-trainee-at-infineon-technologies-4495278659 |
-| 2 | TalentRabbit | Associate Software Engineer (Fresh Engineering Graduates) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-at-talentrabbit-4495401306 |
-| 3 | TechTez | Dotnet Developer (0–3 Years / Freshers Eligible) | Fresher | https://in.linkedin.com/jobs/view/dotnet-developer-at-techtez-4495929342 |
-| 4 | teravu.ai | Founder's Associate, Product & Engineering (Fresher) | Fresher | https://in.linkedin.com/jobs/view/founder-s-associate-product-engineering-fresher-at-teravu-ai-4494547884 |
-| 5 | agilon health | Associate Software Engineer (0–2 years) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-at-agilon-health-4496202768 |
+| 2 | TalentRabbit | Associate Software Engineer (Fresh Engineering Graduates / Entry Level) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-at-talentrabbit-4495401306 |
+| 3 | TechTez | Dotnet Developer (0-3 Years) | Entry Level | https://in.linkedin.com/jobs/view/dotnet-developer-at-techtez-4495929342 |
+| 4 | teravu.ai | Founder's Associate, Product & Engineering (Fresher / No prior job experience needed) | Fresher | https://in.linkedin.com/jobs/view/founder-s-associate-product-engineering-fresher-at-teravu-ai-4494547884 |
+| 5 | agilon health | Associate Software Engineer (0–2 Years) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-at-agilon-health-4496202768 |
 | 6 | WSP in India | AI Engineer – Advisory (0–3 Years) | Entry Level | https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-advisory-at-wsp-in-india-4493840295 |
 | 7 | Arm | Associate Software Engineer - Flow Development (Fresher / Entry Level) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-flow-development-at-arm-4496202782 |
 

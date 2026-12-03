@@ -6,9 +6,9 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 AI/ML Trainee Developer Opening
+🔥 AI/ML Trainee Developer Opening for Freshers
 
-🏢 Company: Verve Systems (Software Development | Ahmedabad)
+🏢 Company: Verve Systems (Technology | Ahmedabad)
 📍 Location: Ahmedabad, Gujarat
 💼 Type: Trainee [Official Career Page]
 ⏳ Duration: Full Time
@@ -19,9 +19,9 @@
 
 🌟 Opportunity to:
 
-* Innovative Projects
-* Collaborative Culture
-* Career Growth
+* Innovative Projects on cutting-edge technologies
+* Collaborative and flexible work environment
+* Career growth and professional development
 
 ⚡ Apply Now – Limited Seats!
 
@@ -31,22 +31,22 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Web Developer Fresher & Internship Openings
+🔥 Full Stack Developer Intern Opening
 
-🏢 Company: Codizious Technologies (IT Company & Training Center | Rajkot)
+🏢 Company: Codizious Technologies (Web, App, AI/ML, UI/UX | Rajkot)
 📍 Location: Rajkot, Gujarat
-💼 Type: Trainee / Internship / Fresher [Official Career Page]
+💼 Type: Internship [Official Career Page]
 ⏳ Duration: Full Time / Internship
 
 🔹 Open Positions:
 
-* Web Developer (Full Time / Internship)
+* Full Stack Developer Intern (Internship / Fresher)
 
 🌟 Opportunity to:
 
-* Real Projects
-* AI-First Culture
-* Global Exposure
+* Stipend provided
+* Live client projects from day one
+* PPO (Pre-Placement Offer) opportunity
 
 ⚡ Apply Now – Limited Seats!
 
@@ -57,22 +57,22 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Build The Future - Fresher Openings
+🔥 Build the Future - Fresher IT Openings
 
-🏢 Company: Hidden Brains (Software Solutions | Ahmedabad)
+🏢 Company: Hidden Brains (Technology | Ahmedabad)
 📍 Location: Ahmedabad, Gujarat
 💼 Type: Fresher [Official Career Page]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* BUILD THE FUTURE - FRESHER (0 Year Experience)
+* BUILD THE FUTURE - FRESHER (0 Years Experience)
 
 🌟 Opportunity to:
 
-* Innovation
-* Growth & Mentorship
-* Impact
+* Scale your skillset with mentorship
+* Hands-on experience on global projects
+* People-first culture
 
 ⚡ Apply Now – Limited Seats!
 
@@ -82,22 +82,22 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Software Testing / Java Developer Internship
+🔥 Software Testing Internship for Freshers
 
 🏢 Company: Maxgen technologies Pvt. Ltd. (Staffing and Recruiting | Ahmedabad)
-📍 Location: Ahmedabad, Gujarat, India
+📍 Location: Ahmedabad, Gujarat
 💼 Type: Internship [LinkedIn]
-⏳ Duration: Full Time
+⏳ Duration: Full-time
 
 🔹 Open Positions:
 
-* Software Tersting Internship (Diploma and Engineering freshers)
+* Software Testing Internship (Fresher)
 
 🌟 Opportunity to:
 
 * Flexible working hours
-* College project Program
 * Job placement after program
+* Live projects during program
 
 ⚡ Apply Now – Limited Seats!
 
@@ -107,26 +107,76 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Software Craftsperson Internship for freshers and students at Incubyte
+🔥 Software Developer Opening for Freshers
 
-🏢 Company: Incubyte (Internship | Ahmedabad)
+🏢 Company: Jansoft Global (IT Services and IT Consulting | Ahmedabad)
 📍 Location: Ahmedabad, Gujarat
-💼 Type: Internship [Unstop]
+💼 Type: Entry Level [LinkedIn]
+⏳ Duration: Full-Time
+
+🔹 Open Positions:
+
+* Software Developer (Freshers to 2 Years)
+
+🌟 Opportunity to:
+
+* Competitive salary of ₹2.4 LPA – ₹5 LPA
+* Opportunity to work on modern development technologies
+* Remote / hybrid flexibility as applicable
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Full Stack Development Intern
+
+🏢 Company: SNB Innovations (Internship | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [Official Career Page / LinkedIn]
+⏳ Duration: 6 Months
+
+🔹 Open Positions:
+
+* Full Stack Development Intern (Fresher / 0 Experience)
+
+🌟 Opportunity to:
+
+* Hands-on experience with modern frontend and backend technologies
+* Work with AI-driven applications
+* Mentorship and collaborative agile workflow
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/full-stack-development-intern-at-snb-innovations-4496658458
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Full Stack Engineer (Angular, .Net Core, MSSQL)
+
+🏢 Company: Adrta Technologies Private Limited (Entry Level | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Entry Level [Official Career Page / LinkedIn]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* Software Craftsperson Internship (Fresher / Student)
+* Full Stack Engineer (0–3 Years)
 
 🌟 Opportunity to:
 
-* Hands-on industry experience
-* Mentorship from experts
-* Opportunity to work on real-world software
+* Work on global SaaS & on-premise life sciences platforms
+* Cross-functional team collaboration
+* Career growth in .NET Core and Angular development
 
 ⚡ Apply Now – Limited Seats!
 
-📩 Apply Here: https://unstop.com/internships/software-craftsperson-internship-incubyte-1826189
+📩 Apply Here: https://in.linkedin.com/jobs/view/full-stack-engineer-angular-net-core-mssql-at-adrta-technologies-private-limited-4494280464
 
 ---
 
@@ -135,9 +185,11 @@
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
 | 1 | Verve Systems | AI/ML Trainee Developer (0 Years) | Trainee | https://www.vervesys.com/company/current-openings/technology/ |
-| 2 | Codizious Technologies | Web Developer (Full Time / Internship) | Trainee / Internship / Fresher | https://www.codizious.com/career-at-codizious |
-| 3 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Year Experience) | Fresher | https://www.hiddenbrains.com/careers.html |
-| 4 | Maxgen technologies Pvt. Ltd. | Software Tersting Internship (Diploma and Engineering freshers) | Internship | https://in.linkedin.com/jobs/view/software-tersting-internship-in-ahmeadabad-at-maxgen-technologies-pvt-ltd-4497616171 |
-| 5 | Incubyte | Software Craftsperson Internship (Fresher / Student) | Internship | https://unstop.com/internships/software-craftsperson-internship-incubyte-1826189 |
+| 2 | Codizious Technologies | Full Stack Developer Intern (Internship / Fresher) | Internship | https://www.codizious.com/career-at-codizious |
+| 3 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Years Experience) | Fresher | https://www.hiddenbrains.com/careers.html |
+| 4 | Maxgen technologies Pvt. Ltd. | Software Testing Internship (Fresher) | Internship | https://in.linkedin.com/jobs/view/software-tersting-internship-in-ahmeadabad-at-maxgen-technologies-pvt-ltd-4497616171 |
+| 5 | Jansoft Global | Software Developer (Freshers to 2 Years) | Entry Level | https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802 |
+| 6 | SNB Innovations | Full Stack Development Intern (Fresher / 0 Experience) | Internship | https://in.linkedin.com/jobs/view/full-stack-development-intern-at-snb-innovations-4496658458 |
+| 7 | Adrta Technologies Private Limited | Full Stack Engineer (0–3 Years) | Entry Level | https://in.linkedin.com/jobs/view/full-stack-engineer-angular-net-core-mssql-at-adrta-technologies-private-limited-4494280464 |
 
 *Generated on 03 December 2026 | Verified Links Only*
