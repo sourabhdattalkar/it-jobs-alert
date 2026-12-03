@@ -597,6 +597,56 @@ async function handleMessage(token, env, msg) {
 
   await recordStats(env, fromUser, chatId, cmdTag);
 
+  if (rawText.startsWith("/start link_")) {
+    const linkCode = rawText.slice("/start link_".length).trim();
+    if (!env.BOT_KV || !linkCode) {
+      await tgApi(token, "sendMessage", {
+        chat_id: chatId,
+        text: "⚠️ Linking service unavailable. Please retry from the Student Portal.",
+      });
+      return;
+    }
+    const pending = await env.BOT_KV.get(`tglink:${linkCode}`, "json");
+    if (!pending || !pending.email) {
+      await tgApi(token, "sendMessage", {
+        chat_id: chatId,
+        text: "⚠️ This link has expired or was already used. Please click Link Telegram again on the website.",
+      });
+      return;
+    }
+    if (env.DB) {
+      await ensureStudentTable(env);
+      const conflict = await env.DB.prepare(
+        "SELECT email FROM student_accounts WHERE telegram_chat_id = ? AND email != ?"
+      )
+        .bind(String(chatId), pending.email)
+        .first();
+      if (conflict) {
+        await tgApi(token, "sendMessage", {
+          chat_id: chatId,
+          text: "⚠️ This Telegram account is already linked to another Gmail profile. One Telegram account can link to only 1 student profile.",
+        });
+        return;
+      }
+      await env.DB.prepare(
+        "UPDATE student_accounts SET telegram_chat_id = ?, telegram_username = ? WHERE email = ?"
+      )
+        .bind(String(chatId), fromUser.username || "", pending.email)
+        .run();
+    }
+    await env.BOT_KV.delete(`tglink:${linkCode}`);
+    await tgApi(token, "sendMessage", {
+      chat_id: chatId,
+      text:
+        `✅ Telegram Verified & Linked!\n\n` +
+        `📧 Gmail: ${pending.email}\n` +
+        `📄 Your ATS-Friendly Resume Builder is now UNLOCKED on the website:\n` +
+        `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/\n\n` +
+        `Open the website and tap "Refresh Status" to start building your ATS resume!`,
+    });
+    return;
+  }
+
   if (text.startsWith("/cancel")) {
     if (env.BOT_KV) await env.BOT_KV.delete(`fb_state:${chatId}`);
     await tgApi(token, "sendMessage", {
@@ -966,11 +1016,35 @@ async function ensureStudentTable(env) {
       full_name TEXT NOT NULL DEFAULT '',
       avatar_url TEXT NOT NULL DEFAULT '',
       telegram_chat_id TEXT NOT NULL DEFAULT '',
+      telegram_username TEXT NOT NULL DEFAULT '',
       target_city TEXT NOT NULL DEFAULT 'ahm',
       plan TEXT NOT NULL DEFAULT 'free',
       ats_credits_left INTEGER NOT NULL DEFAULT 1,
+      ats_reset_month TEXT NOT NULL DEFAULT '',
       created_at_ist TEXT NOT NULL,
       last_login_ist TEXT NOT NULL
+    )`
+  ).run();
+  for (const colDef of [
+    "ALTER TABLE student_accounts ADD COLUMN telegram_username TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE student_accounts ADD COLUMN ats_reset_month TEXT NOT NULL DEFAULT ''",
+  ]) {
+    try {
+      await env.DB.prepare(colDef).run();
+    } catch {
+      // Column already exists
+    }
+  }
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS ats_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL,
+      target_role TEXT NOT NULL DEFAULT '',
+      before_score INTEGER NOT NULL DEFAULT 0,
+      after_score INTEGER NOT NULL DEFAULT 0,
+      template_id TEXT NOT NULL DEFAULT 'classic',
+      had_jd INTEGER NOT NULL DEFAULT 0,
+      created_at_ist TEXT NOT NULL
     )`
   ).run();
 }
@@ -981,15 +1055,25 @@ async function getStudentSession(request, env) {
   if (!secret || !raw) return null;
   const payload = await verifySessionToken(raw, secret);
   if (!payload || !payload.email) return null;
+  const currentMonth = getISTDate().date.slice(0, 7);
   if (env.DB) {
     try {
       await ensureStudentTable(env);
       const row = await env.DB.prepare(
-        "SELECT id, google_sub, email, full_name, avatar_url, telegram_chat_id, target_city, plan, ats_credits_left, created_at_ist, last_login_ist FROM student_accounts WHERE email = ?"
+        "SELECT id, google_sub, email, full_name, avatar_url, telegram_chat_id, telegram_username, target_city, plan, ats_credits_left, ats_reset_month, created_at_ist, last_login_ist FROM student_accounts WHERE email = ?"
       )
         .bind(payload.email)
         .first();
-      if (row) return row;
+      if (row) {
+        if (row.ats_reset_month !== currentMonth) {
+          await env.DB.prepare("UPDATE student_accounts SET ats_credits_left = 1, ats_reset_month = ? WHERE email = ?")
+            .bind(currentMonth, payload.email)
+            .run();
+          row.ats_credits_left = 1;
+          row.ats_reset_month = currentMonth;
+        }
+        return row;
+      }
     } catch {
       return null;
     }
@@ -999,9 +1083,11 @@ async function getStudentSession(request, env) {
     full_name: payload.name || "Student",
     avatar_url: "",
     telegram_chat_id: "",
+    telegram_username: "",
     target_city: "ahm",
     plan: "free",
     ats_credits_left: 1,
+    ats_reset_month: currentMonth,
     created_at_ist: "",
     last_login_ist: "",
   };
@@ -1117,7 +1203,56 @@ details.setup p,details.setup code{font-size:12px;color:var(--muted);word-break:
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--accent)}
 .meta-list{list-style:none;display:grid;gap:8px;font-size:13.5px;color:var(--muted)}
 .meta-list strong{color:var(--text)}
-.footer-note{text-align:center;padding:20px 14px 28px;font-size:12px;color:var(--muted);border-top:1px solid var(--border)}`;
+.footer-note{text-align:center;padding:20px 14px 28px;font-size:12px;color:var(--muted);border-top:1px solid var(--border)}
+textarea{inline-size:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface-alt);color:var(--text);font:inherit;font-size:max(1rem,1em);resize:vertical;min-block-size:120px}
+input[type=file]{inline-size:100%;padding:10px;border-radius:10px;border:1px dashed var(--border);background:var(--surface-alt);color:var(--text);font-size:14px}
+input[type=file]::file-selector-button{margin-inline-end:12px;padding:8px 14px;border-radius:8px;border:1px solid var(--brand);
+  background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-block-start:12px}
+.btn-secondary{padding:11px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt);
+  color:var(--text);font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn-secondary:hover{border-color:var(--accent)}
+fieldset.tpl-group{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-block:14px}
+fieldset.tpl-group legend{padding-inline:6px;font-size:13px;font-weight:700;color:var(--text)}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-block-start:6px}
+.tpl-opt{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface-alt);cursor:pointer;font-size:13px}
+.tpl-opt:has(:checked){border-color:var(--brand);background:var(--brand-soft)}
+.tpl-opt input{margin-block-start:3px}
+progress.ats-bar{appearance:none;border:0 solid;inline-size:100%;block-size:10px;border-radius:999px;overflow:clip;background:var(--surface-alt)}
+progress.ats-bar::-webkit-progress-bar{background:transparent}
+progress.ats-bar::-webkit-progress-value{background:var(--brand);border-radius:999px;transition:inline-size .3s}
+progress.ats-bar::-moz-progress-bar{background:var(--brand);border-radius:999px;transition:inline-size .3s}
+.score-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin-block:12px}
+.score-tile{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+.score-tile strong{display:block;font-size:clamp(1.3rem,1rem + 1vw,1.8rem);color:var(--brand)}
+.paper-wrap{background:#e2e8f0;padding:clamp(10px,2vw,18px);border-radius:14px;margin-block-start:14px;overflow-x:auto}
+.resume-paper{background:#ffffff;color:#111827;max-inline-size:794px;margin-inline:auto;padding:34px 38px;
+  border-radius:6px;box-shadow:0 8px 28px rgba(15,23,42,.18);font-family:'Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.45}
+.resume-paper.tpl-classic h1{text-align:center;font-size:21px;letter-spacing:.03em;margin-bottom:4px;color:#0f172a}
+.resume-paper.tpl-classic .r-contact{text-align:center;font-size:12px;color:#475569;margin-bottom:12px}
+.resume-paper.tpl-classic .r-sec-title{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;border-bottom:1.5px solid #1e293b;padding-bottom:2px;margin:12px 0 6px;color:#0f172a}
+.resume-paper.tpl-tech{border-top:5px solid #1d4ed8}
+.resume-paper.tpl-tech h1{font-size:22px;color:#1e3a8a;margin-bottom:3px}
+.resume-paper.tpl-tech .r-contact{font-size:12px;color:#334155;margin-bottom:10px}
+.resume-paper.tpl-tech .r-sec-title{font-size:12.5px;font-weight:800;text-transform:uppercase;color:#1d4ed8;border-bottom:1px solid #bfdbfe;padding-bottom:2px;margin:12px 0 6px}
+.resume-paper.tpl-projects h1{font-size:20px;color:#0f172a;margin-bottom:3px}
+.resume-paper.tpl-projects .r-contact{font-size:12px;color:#475569;padding-bottom:8px;border-bottom:2px solid #0f172a;margin-bottom:10px}
+.resume-paper.tpl-projects .r-sec-title{font-size:12.5px;font-weight:800;background:#f1f5f9;padding:3px 8px;margin:11px 0 6px;color:#0f172a}
+.resume-paper.tpl-compact{padding:24px 28px;font-size:12.2px;line-height:1.38}
+.resume-paper.tpl-compact h1{font-size:18.5px;margin-bottom:2px;color:#0f172a}
+.resume-paper.tpl-compact .r-contact{font-size:11.5px;color:#475569;margin-bottom:8px}
+.resume-paper.tpl-compact .r-sec-title{font-size:11.8px;font-weight:800;text-transform:uppercase;border-bottom:1px solid #94a3b8;margin:9px 0 4px;color:#1e293b}
+.resume-paper ul{padding-inline-start:18px;margin-block:3px 6px}
+.resume-paper .r-item-hdr{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-top:5px;flex-wrap:wrap}
+@media print{
+  body{background:#fff !important;color:#000 !important}
+  .topbar,.no-print,.footer-note{display:none !important}
+  .wrap,.panel,.paper-wrap{padding:0 !important;margin:0 !important;border:none !important;background:#fff !important;box-shadow:none !important}
+  .resume-paper{box-shadow:none !important;padding:0 !important;max-inline-size:100% !important}
+  @page{size:A4;margin:12mm}
+}`;
 
 function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupHint = false }) {
   const callbackUri = `${origin}/student/auth/callback`;
@@ -1238,6 +1373,213 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
 </body></html>`;
 }
 
+const ATS_ACTION_VERBS = [
+  "built", "developed", "designed", "implemented", "created", "engineered",
+  "optimized", "automated", "deployed", "tested", "integrated", "analyzed",
+  "reduced", "improved", "led", "architected", "launched", "configured", "debugged",
+];
+
+const ATS_TECH_DEFAULTS = [
+  "python", "java", "javascript", "typescript", "react", "node", "sql", "mysql",
+  "postgresql", "mongodb", "html", "css", "git", "github", "rest", "api", "docker",
+  "linux", "flutter", "qa", "testing", "selenium", "machine learning", "ai", "data",
+];
+
+function extractSignificantTokens(text) {
+  const stop = new Set([
+    "about", "above", "after", "again", "against", "all", "also", "and", "any", "are",
+    "because", "been", "before", "being", "below", "between", "both", "build", "but",
+    "candidate", "company", "create", "degree", "description", "develop", "developer",
+    "each", "engineer", "experience", "fast", "for", "fresher", "from", "good", "have",
+    "having", "here", "hiring", "intern", "internship", "into", "jobs", "join", "knowledge",
+    "looking", "more", "most", "must", "need", "only", "other", "our", "out", "over",
+    "position", "preferred", "required", "requirements", "role", "same", "should", "skills",
+    "software", "strong", "team", "that", "their", "them", "then", "there", "these",
+    "they", "this", "those", "through", "time", "trainee", "understanding", "using",
+    "very", "want", "well", "what", "when", "where", "which", "while", "with", "work",
+    "working", "year", "years", "your",
+  ]);
+  const tokens = String(text || "").toLowerCase().match(/[a-z][a-z0-9+#.\-]{1,24}/g) || [];
+  const counts = {};
+  for (const tok of tokens) {
+    const clean = tok.replace(/^[.\-]+|[.\-]+$/g, "");
+    if (clean.length < 2 || stop.has(clean)) continue;
+    counts[clean] = (counts[clean] || 0) + 1;
+  }
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 28)
+    .map(([k]) => k);
+}
+
+function computeAtsScore(resumeText, jdText = "", detectedRole = "") {
+  const raw = String(resumeText || "").trim();
+  const low = raw.toLowerCase();
+  const words = raw.split(/\s+/).filter(Boolean);
+  const wordCount = words.length;
+
+  // 1. Contact (20 pts)
+  const hasEmail = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(raw);
+  const hasPhone = /(?:\+?\d[\d\s\-()]{8,14}\d)/.test(raw);
+  const hasProfileLink = /(linkedin\.com|github\.com|gitlab\.com|portfolio|leetcode)/i.test(low);
+  const contactPts = (hasEmail ? 7 : 0) + (hasPhone ? 6 : 0) + (hasProfileLink ? 7 : 0);
+
+  // 2. Core ATS Sections (20 pts)
+  const hasSummary = /\b(summary|objective|profile|about me)\b/i.test(low);
+  const hasEdu = /\b(education|academic|b\.?tech|b\.?e\.?|bca|mca|b\.?sc|m\.?sc|university|college)\b/i.test(low);
+  const hasSkills = /\b(skills|technologies|tech stack|tools|languages|frameworks)\b/i.test(low);
+  const hasWorkOrProj = /\b(projects?|experience|internship|training|work history)\b/i.test(low);
+  const sectionsPts = (hasSummary ? 5 : 0) + (hasEdu ? 5 : 0) + (hasSkills ? 5 : 0) + (hasWorkOrProj ? 5 : 0);
+
+  // 3. Action Verbs & Impact (20 pts)
+  const verbHits = ATS_ACTION_VERBS.filter((v) => new RegExp(`\\b${v}\\b`, "i").test(low)).length;
+  const metricHits = (raw.match(/\b\d+(?:\.\d+)?\s*(?:%|ms|s|x|k|users|apis|projects|accuracy|faster|reduction)\b/gi) || []).length;
+  const impactPts = Math.min(12, verbHits * 2) + Math.min(8, metricHits * 3);
+
+  // 4. Keyword Relevance (25 pts)
+  const hasJd = String(jdText || "").trim().length >= 25;
+  const targetKeywords = hasJd
+    ? extractSignificantTokens(jdText)
+    : ATS_TECH_DEFAULTS;
+  const matchedKeywords = [];
+  const missingKeywords = [];
+  for (const kw of targetKeywords) {
+    if (low.includes(kw.toLowerCase())) matchedKeywords.push(kw);
+    else missingKeywords.push(kw);
+  }
+  const kwRatio = targetKeywords.length
+    ? (hasJd ? matchedKeywords.length / targetKeywords.length : Math.min(1, matchedKeywords.length / 8))
+    : 0.5;
+  const keywordPts = Math.round(kwRatio * 25);
+
+  // 5. Formatting & Length Hygiene (15 pts)
+  const lenPts = wordCount >= 180 && wordCount <= 900 ? 10 : wordCount >= 110 ? 6 : 3;
+  const nonAsciiRatio = raw.length ? ((raw.match(/[^\x20-\x7E\r\n\t]/g) || []).length / raw.length) : 0;
+  const cleanPts = nonAsciiRatio < 0.05 ? 5 : 2;
+  const formattingPts = lenPts + cleanPts;
+
+  const score = Math.min(100, contactPts + sectionsPts + impactPts + keywordPts + formattingPts);
+  const tips = [];
+  if (!hasProfileLink) tips.push("Add your LinkedIn and GitHub profile links.");
+  if (!hasSummary) tips.push("Include a crisp 2-line fresher summary tailored to your IT track.");
+  if (verbHits < 4) tips.push("Start project bullets with strong action verbs (Built, Implemented, Automated, Deployed).");
+  if (metricHits < 2) tips.push("Add measurable outcomes or numbers (e.g., 'tested 40+ APIs', 'reduced load time by 30%').");
+  if (missingKeywords.length && hasJd) tips.push(`Consider naturally highlighting matching JD skills: ${missingKeywords.slice(0, 6).join(", ")}`);
+
+  return {
+    score,
+    wordCount,
+    hadJd: hasJd,
+    detectedRole: detectedRole || (hasJd ? "Target Job Role" : "IT Fresher / Entry-Level"),
+    breakdown: {
+      contact: Math.round((contactPts / 20) * 100),
+      sections: Math.round((sectionsPts / 20) * 100),
+      impact: Math.round((impactPts / 20) * 100),
+      keywords: Math.round((keywordPts / 25) * 100),
+      formatting: Math.round((formattingPts / 15) * 100),
+    },
+    matchedKeywords: matchedKeywords.slice(0, 12),
+    missingKeywords: missingKeywords.slice(0, 8),
+    tips,
+  };
+}
+
+function resumeJsonToPlainText(r) {
+  const parts = [
+    r.name || "",
+    [r.email, r.phone, r.location, ...(r.links || [])].filter(Boolean).join(" | "),
+    "SUMMARY",
+    r.summary || "",
+    "TECHNICAL SKILLS",
+    ...(r.skills || []).map((s) => `${s.category}: ${(s.items || []).join(", ")}`),
+    "EXPERIENCE",
+    ...(r.experience || []).map((e) => `${e.role} ${e.company} ${e.duration}\n${(e.bullets || []).join("\n")}`),
+    "PROJECTS",
+    ...(r.projects || []).map((p) => `${p.name} (${p.tech})\n${(p.bullets || []).join("\n")}`),
+    "EDUCATION",
+    ...(r.education || []).map((ed) => `${ed.degree} - ${ed.school} (${ed.year}) ${ed.score || ""}`),
+    "CERTIFICATIONS",
+    ...(r.certifications || []),
+  ];
+  return parts.filter(Boolean).join("\n");
+}
+
+async function callGeminiAtsResume(env, resumeText, jdText, fallbackName, fallbackEmail) {
+  const apiKey = env.GEMINI_API_KEY;
+  const models = [env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash"];
+  const jdBlock = jdText && jdText.length >= 20
+    ? `OPTIONAL TARGET JOB DESCRIPTION:\n${jdText}`
+    : "TARGET JOB DESCRIPTION: Not provided. Automatically detect the student's best-fit IT fresher role from their resume and optimize for standard Indian IT ATS screening.";
+
+  const prompt = `You are a strict, honest ATS Resume Optimizer for IT freshers & entry-level engineers.
+CRITICAL ANTI-HALLUCINATION RULES:
+1. NEVER invent fake companies, fake internships, fake degrees, fake dates, or fake years of experience.
+2. Only reorganize, fix grammar/clarity, and rewrite the student's REAL projects, skills, and education using strong ATS action verbs and concise 1-2 line impact bullets.
+3. Keep all output single-column plain structured data so it passes Workday / Greenhouse / Naukri RMS ATS parsers cleanly.
+4. Return ONLY valid JSON (no markdown fences).
+
+JSON Schema:
+{
+  "name": "Full Name",
+  "email": "Email",
+  "phone": "Phone or empty string",
+  "location": "City, State",
+  "links": ["https://linkedin.com/in/...", "https://github.com/..."],
+  "target_role": "Detected or Target IT Role (e.g. Python & AI/ML Fresher)",
+  "summary": "Concise 2-3 sentence ATS-ready summary grounded in candidate's real background",
+  "skills": [
+    { "category": "Languages & Frameworks", "items": ["Python", "SQL"] }
+  ],
+  "experience": [
+    { "role": "Intern Role", "company": "Company Name", "duration": "Dates", "bullets": ["Action verb + task + result"] }
+  ],
+  "projects": [
+    { "name": "Project Title", "tech": "Tech Stack", "bullets": ["Action verb + what built + real outcome"] }
+  ],
+  "education": [
+    { "degree": "B.Tech / MCA / BCA", "school": "College / University", "year": "Year", "score": "CGPA/% if present" }
+  ],
+  "certifications": ["Certification 1 if present"],
+  "improvements": ["Short note explaining 2-3 concrete ATS upgrades applied"],
+  "missing_keywords": ["Keywords from JD/role candidate should learn next"]
+}
+
+Candidate Hint: Name="${fallbackName}", Email="${fallbackEmail}"
+
+${jdBlock}
+
+ORIGINAL RESUME TEXT:
+${resumeText}`;
+
+  let lastErr = "Unknown error";
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.25 },
+        }),
+      }
+    );
+    if (!res.ok) {
+      lastErr = `Gemini HTTP ${res.status}`;
+      continue;
+    }
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const cleaned = rawText.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+    const parsed = JSON.parse(cleaned);
+    if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON returned by AI");
+    parsed.name = parsed.name || fallbackName || "Student";
+    parsed.email = parsed.email || fallbackEmail || "";
+    return parsed;
+  }
+  throw new Error(lastErr);
+}
+
 function renderStudentDashboardHtml(student, savedMsg = "") {
   const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
   const avatarHtml = student.avatar_url
@@ -1246,6 +1588,402 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
   const cityOptions = Object.entries(SCOPES)
     .map(([k, v]) => `<option value="${escHtml(k)}"${student.target_city === k ? " selected" : ""}>${escHtml(v.label)}</option>`)
     .join("");
+  const tgLinked = Boolean(student.telegram_chat_id);
+  const creditsLeft = Number(student.ats_credits_left ?? 1);
+
+  const gateOrAtsSection = !tgLinked
+    ? `
+    <section class="panel" style="margin-block-start:18px;border:1.5px solid var(--brand)" aria-labelledby="tg-gate-heading">
+      <span class="pill-badge" style="background:var(--warn-bg);color:var(--warn-fg)">Step 2 Required · Verify Telegram</span>
+      <h2 id="tg-gate-heading" style="font-size:18px">Link Your Telegram Account to Unlock ATS Resume Builder</h2>
+      <p style="font-size:14px;color:var(--muted);margin-bottom:14px">
+        To keep our free monthly ATS Resume Builder protected from duplicate accounts, link your Telegram account once in 1 tap:
+      </p>
+      <ol style="margin-inline-start:18px;font-size:13.5px;color:var(--muted);display:grid;gap:6px;margin-bottom:16px">
+        <li>Tap <strong>Link Telegram (1-Tap)</strong> below to open <code>@TrendingITjobsbot</code>.</li>
+        <li>Press <strong>START</strong> inside Telegram (takes 2 seconds).</li>
+        <li>Come back here and click <strong>Refresh Verification</strong> — ATS Resume Studio unlocks automatically!</li>
+      </ol>
+      <div class="btn-row">
+        <a class="nav-pill cta" style="padding:11px 20px;font-size:14.5px" href="/student/telegram-link" target="_blank" rel="noopener">🤖 Link Telegram (1-Tap)</a>
+        <a class="btn-secondary" href="/">🔄 Refresh Verification Status</a>
+      </div>
+    </section>`
+    : `
+    <section class="panel" style="margin-block-start:18px" aria-labelledby="ats-heading">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+        <div>
+          <span class="pill-badge">✅ Telegram Verified · ATS Studio Unlocked</span>
+          <h2 id="ats-heading" style="font-size:19px;margin-bottom:2px">ATS-Friendly Resume Builder &amp; Score Checker</h2>
+        </div>
+        <span class="nav-pill">Monthly Credits: <strong id="credits-badge">${creditsLeft}</strong> / 1</span>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:16px">
+        Upload your current <strong>PDF or Word (.docx)</strong> resume (files stay in your browser — never stored on our server). Job description is optional.
+      </p>
+
+      <form id="ats-form" aria-labelledby="ats-heading">
+        <div class="field">
+          <label for="resume-file">Upload Current Resume (.pdf or .docx)</label>
+          <input type="file" id="resume-file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="file-help">
+          <span id="file-help" class="privacy-aside">Supports text PDF and Word .docx files. Scanned image PDFs can be pasted below manually.</span>
+        </div>
+
+        <div class="field">
+          <label for="resume-text">Resume Content (auto-filled after upload, or paste directly) <span aria-hidden="true">*</span></label>
+          <textarea id="resume-text" name="resume_text" placeholder="Upload your PDF/DOCX above or paste your resume text here..." required></textarea>
+        </div>
+
+        <div class="field">
+          <label for="jd-text">Target Job Description (Optional)</label>
+          <textarea id="jd-text" name="job_description" style="min-block-size:90px"
+            placeholder="Optional: Paste a job description here to match keywords. Leave blank for automatic fresher IT optimization."></textarea>
+        </div>
+
+        <fieldset class="tpl-group">
+          <legend>Choose ATS-Friendly Resume Template (4 Proven Formats)</legend>
+          <div class="tpl-grid">
+            <label class="tpl-opt"><input type="radio" name="template_id" value="classic" checked><span><strong>Classic Campus</strong><br><small style="color:var(--muted)">Jake's single-column standard</small></span></label>
+            <label class="tpl-opt"><input type="radio" name="template_id" value="tech"><span><strong>Modern Tech</strong><br><small style="color:var(--muted)">Clean accent &amp; skills focus</small></span></label>
+            <label class="tpl-opt"><input type="radio" name="template_id" value="projects"><span><strong>Project-First</strong><br><small style="color:var(--muted)">Best for strong student projects</small></span></label>
+            <label class="tpl-opt"><input type="radio" name="template_id" value="compact"><span><strong>Compact One-Pager</strong><br><small style="color:var(--muted)">Dense layout for internships + certs</small></span></label>
+          </div>
+        </fieldset>
+
+        <div id="ats-progress-wrap" hidden style="margin-block:12px">
+          <label for="ats-progress" id="ats-progress-lbl" style="font-size:12.5px;color:var(--muted)">Processing...</label>
+          <progress id="ats-progress" class="ats-bar" max="100"></progress>
+        </div>
+        <div id="ats-status" class="alert" hidden role="status" aria-live="polite"></div>
+
+        <div class="btn-row">
+          <button type="button" id="btn-score-only" class="btn-secondary">📊 Check Current ATS Score % (Free)</button>
+          <button type="submit" id="btn-generate-ats" class="btn-primary" style="inline-size:auto;flex:1 1 220px" ${creditsLeft < 1 ? "disabled" : ""}>
+            ✨ Create ATS-Friendly Resume (${creditsLeft} Credit Left)
+          </button>
+        </div>
+      </form>
+
+      <div id="score-panel" hidden style="margin-block-start:18px;padding-top:16px;border-top:1px solid var(--border)">
+        <h3 style="font-size:16px;margin-bottom:6px">📊 ATS Compatibility Report</h3>
+        <div id="score-cards" class="score-cards"></div>
+        <div id="score-details" style="font-size:13px;color:var(--muted);display:grid;gap:6px"></div>
+      </div>
+
+      <div id="preview-panel" hidden style="margin-block-start:20px;padding-top:16px;border-top:1px solid var(--border)">
+        <div class="no-print" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+          <h3 style="font-size:16px">📄 ATS Resume Live Preview (Switch Any Format)</h3>
+          <div class="btn-row" style="margin:0">
+            <button type="button" id="btn-dl-pdf" class="btn-primary" style="inline-size:auto">📥 Download Selectable ATS PDF</button>
+            <button type="button" id="btn-print-pdf" class="btn-secondary">🖨️ Print / Save PDF</button>
+          </div>
+        </div>
+        <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+          <button type="button" class="nav-pill switch-tpl" data-tpl="classic">Classic Campus</button>
+          <button type="button" class="nav-pill switch-tpl" data-tpl="tech">Modern Tech</button>
+          <button type="button" class="nav-pill switch-tpl" data-tpl="projects">Project-First</button>
+          <button type="button" class="nav-pill switch-tpl" data-tpl="compact">Compact One-Pager</button>
+        </div>
+        <div class="paper-wrap">
+          <article id="resume-paper" class="resume-paper tpl-classic" aria-label="Generated ATS Resume Preview"></article>
+        </div>
+      </div>
+    </section>
+
+    <script type="module">
+    (function(){
+      const fileEl = document.getElementById("resume-file");
+      const textEl = document.getElementById("resume-text");
+      const jdEl = document.getElementById("jd-text");
+      const progWrap = document.getElementById("ats-progress-wrap");
+      const progEl = document.getElementById("ats-progress");
+      const progLbl = document.getElementById("ats-progress-lbl");
+      const statusEl = document.getElementById("ats-status");
+      const scorePanel = document.getElementById("score-panel");
+      const scoreCards = document.getElementById("score-cards");
+      const scoreDetails = document.getElementById("score-details");
+      const previewPanel = document.getElementById("preview-panel");
+      const paperEl = document.getElementById("resume-paper");
+      const btnScore = document.getElementById("btn-score-only");
+      const btnGen = document.getElementById("btn-generate-ats");
+      const creditsBadge = document.getElementById("credits-badge");
+      let currentResume = null;
+      let currentTpl = "classic";
+
+      function showStatus(msg, kind = "ok") {
+        statusEl.textContent = msg;
+        statusEl.className = "alert " + kind;
+        statusEl.hidden = false;
+      }
+      function setProgress(label, val = null) {
+        progLbl.textContent = label;
+        if (val === null) progEl.removeAttribute("value");
+        else progEl.value = val;
+        progWrap.hidden = false;
+      }
+      function hideProgress() { progWrap.hidden = true; }
+
+      function esc(s) {
+        return String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+      }
+
+      fileEl?.addEventListener("change", async () => {
+        const f = fileEl.files?.[0];
+        if (!f) return;
+        statusEl.hidden = true;
+        const name = f.name.toLowerCase();
+        try {
+          setProgress("Extracting text from " + f.name + "...");
+          const buf = await f.arrayBuffer();
+          let extracted = "";
+          if (name.endsWith(".pdf")) {
+            const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+            pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+            const doc = await pdfjs.getDocument({ data: buf }).promise;
+            const pages = [];
+            for (let i = 1; i <= doc.numPages; i++) {
+              const p = await doc.getPage(i);
+              const tc = await p.getTextContent();
+              pages.push(tc.items.map((it) => it.str).join(" "));
+            }
+            extracted = pages.join("\\n\\n");
+          } else if (name.endsWith(".docx")) {
+            if (!window.mammoth) {
+              await new Promise((res, rej) => {
+                const s = document.createElement("script");
+                s.src = "https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";
+                s.onload = res; s.onerror = rej;
+                document.head.appendChild(s);
+              });
+            }
+            const out = await window.mammoth.extractRawText({ arrayBuffer: buf });
+            extracted = out.value || "";
+          } else {
+            extracted = await f.text();
+          }
+          extracted = extracted.replace(/\\r\\n/g, "\\n").replace(/[ \\t]+/g, " ").trim();
+          textEl.value = extracted;
+          setProgress("Text ready!", 100);
+          setTimeout(hideProgress, 700);
+          if (extracted.length < 80) {
+            showStatus("Extracted very little text (could be an image-only PDF). Please paste text manually.", "warn");
+          } else {
+            showStatus("✅ Loaded " + extracted.length + " characters from " + f.name + ". Ready to check score or build!", "ok");
+          }
+        } catch (err) {
+          hideProgress();
+          showStatus("Could not read file in browser (" + err.message + "). Please copy-paste your resume text below.", "err");
+        }
+      });
+
+      function renderScore(beforeRep, afterRep) {
+        scorePanel.hidden = false;
+        const primary = afterRep || beforeRep;
+        const b = primary.breakdown || {};
+        scoreCards.innerHTML =
+          (afterRep
+            ? \`<div class="score-tile"><strong>\${beforeRep.score}% → \${afterRep.score}%</strong><span>ATS Score Boost</span></div>\`
+            : \`<div class="score-tile"><strong>\${primary.score}%</strong><span>Current ATS Score</span></div>\`) +
+          \`<div class="score-tile"><strong>\${b.keywords ?? 0}%</strong><span>Keywords</span></div>
+           <div class="score-tile"><strong>\${b.sections ?? 0}%</strong><span>Sections</span></div>
+           <div class="score-tile"><strong>\${b.impact ?? 0}%</strong><span>Action Impact</span></div>
+           <div class="score-tile"><strong>\${b.contact ?? 0}%</strong><span>Contact Links</span></div>\`;
+        const parts = [];
+        if (primary.matchedKeywords?.length) parts.push("<div><strong>Matched Keywords:</strong> " + esc(primary.matchedKeywords.join(", ")) + "</div>");
+        if (primary.missingKeywords?.length) parts.push("<div><strong>Missing / Suggested Keywords:</strong> " + esc(primary.missingKeywords.join(", ")) + "</div>");
+        if (primary.tips?.length) parts.push("<div><strong>Tips:</strong> " + primary.tips.map(esc).join(" · ") + "</div>");
+        scoreDetails.innerHTML = parts.join("");
+      }
+
+      function renderPaper(r, tpl) {
+        currentTpl = tpl;
+        paperEl.className = "resume-paper tpl-" + tpl;
+        const contactLine = [r.email, r.phone, r.location, ...(r.links || [])].filter(Boolean).map(esc).join("  •  ");
+        const skillsHtml = (r.skills || []).map((s) => \`<div><strong>\${esc(s.category)}:</strong> \${esc((s.items || []).join(", "))}</div>\`).join("");
+        const expHtml = (r.experience || []).map((e) => \`
+          <div class="r-item-hdr"><span>\${esc(e.role)} — \${esc(e.company)}</span><span>\${esc(e.duration)}</span></div>
+          <ul>\${(e.bullets || []).map((b) => \`<li>\${esc(b)}</li>\`).join("")}</ul>\`).join("");
+        const projHtml = (r.projects || []).map((p) => \`
+          <div class="r-item-hdr"><span>\${esc(p.name)}</span><span style="font-weight:500;font-size:12px">\${esc(p.tech)}</span></div>
+          <ul>\${(p.bullets || []).map((b) => \`<li>\${esc(b)}</li>\`).join("")}</ul>\`).join("");
+        const eduHtml = (r.education || []).map((ed) => \`
+          <div class="r-item-hdr"><span>\${esc(ed.degree)} — \${esc(ed.school)}</span><span>\${esc([ed.year, ed.score].filter(Boolean).join(" | "))}</span></div>\`).join("");
+        const certHtml = (r.certifications || []).length ? \`<div class="r-sec-title">Certifications</div><ul>\${r.certifications.map((c) => \`<li>\${esc(c)}</li>\`).join("")}</ul>\` : "";
+
+        const projSection = projHtml ? \`<div class="r-sec-title">Projects</div>\${projHtml}\` : "";
+        const expSection = expHtml ? \`<div class="r-sec-title">Experience &amp; Internships</div>\${expHtml}\` : "";
+        const middleOrder = tpl === "projects" ? projSection + expSection : expSection + projSection;
+
+        paperEl.innerHTML = \`
+          <h1>\${esc(r.name)}</h1>
+          <div class="r-contact">\${contactLine}</div>
+          \${r.summary ? \`<div class="r-sec-title">Summary</div><p>\${esc(r.summary)}</p>\` : ""}
+          \${skillsHtml ? \`<div class="r-sec-title">Technical Skills</div>\${skillsHtml}\` : ""}
+          \${middleOrder}
+          \${eduHtml ? \`<div class="r-sec-title">Education</div>\${eduHtml}\` : ""}
+          \${certHtml}
+        \`;
+      }
+
+      btnScore?.addEventListener("click", async () => {
+        const resume_text = textEl.value.trim();
+        const job_description = jdEl.value.trim();
+        if (resume_text.length < 80) return showStatus("Please upload a file or paste at least 80 characters.", "err");
+        setProgress("Calculating ATS Score...");
+        try {
+          const res = await fetch("/student/ats-check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ resume_text, job_description }),
+          });
+          const data = await res.json();
+          hideProgress();
+          if (!res.ok) return showStatus(data.error || "Score check failed", "err");
+          renderScore(data.report, null);
+          showStatus("✅ Free ATS Score check complete: " + data.report.score + "%", "ok");
+        } catch (e) {
+          hideProgress();
+          showStatus("Network error while checking score.", "err");
+        }
+      });
+
+      document.getElementById("ats-form")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const resume_text = textEl.value.trim();
+        const job_description = jdEl.value.trim();
+        const template_id = document.querySelector('input[name="template_id"]:checked')?.value || "classic";
+        if (resume_text.length < 100) return showStatus("Please provide at least 100 characters of resume text.", "err");
+        btnGen.disabled = true;
+        setProgress("Optimizing resume with ATS rules...");
+        try {
+          const res = await fetch("/student/ats-resume", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ resume_text, job_description, template_id }),
+          });
+          const data = await res.json();
+          hideProgress();
+          if (!res.ok) {
+            btnGen.disabled = false;
+            if (data.before) renderScore(data.before, null);
+            return showStatus(data.error || "Failed to generate resume.", "err");
+          }
+          currentResume = data.resume;
+          creditsBadge.textContent = String(data.creditsLeft);
+          btnGen.disabled = Number(data.creditsLeft) < 1;
+          btnGen.textContent = "✨ Create ATS-Friendly Resume (" + data.creditsLeft + " Credit Left)";
+          renderScore(data.before, data.after);
+          previewPanel.hidden = false;
+          renderPaper(currentResume, data.templateId || template_id);
+          showStatus("🎉 ATS Resume created! Boosted from " + data.before.score + "% → " + data.after.score + "%.", "ok");
+        } catch (err) {
+          hideProgress();
+          btnGen.disabled = false;
+          showStatus("Network error while generating resume.", "err");
+        }
+      });
+
+      document.querySelectorAll(".switch-tpl").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (currentResume) renderPaper(currentResume, btn.dataset.tpl);
+        });
+      });
+
+      document.getElementById("btn-print-pdf")?.addEventListener("click", () => window.print());
+
+      document.getElementById("btn-dl-pdf")?.addEventListener("click", async () => {
+        if (!currentResume) return;
+        setProgress("Building selectable-text PDF...");
+        try {
+          if (!window.jspdf) {
+            await new Promise((res, rej) => {
+              const s = document.createElement("script");
+              s.src = "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js";
+              s.onload = res; s.onerror = rej;
+              document.head.appendChild(s);
+            });
+          }
+          const { jsPDF } = window.jspdf;
+          const doc = new jsPDF({ unit: "pt", format: "a4" });
+          const r = currentResume;
+          const margin = currentTpl === "compact" ? 34 : 42;
+          const maxW = 595.28 - margin * 2;
+          let y = margin;
+
+          function needPage(h) { if (y + h > 805) { doc.addPage(); y = margin; } }
+          function writeWrapped(text, size, bold = false, gap = 13, align = "left") {
+            doc.setFont("helvetica", bold ? "bold" : "normal");
+            doc.setFontSize(size);
+            const lines = doc.splitTextToSize(String(text || ""), maxW);
+            for (const line of lines) {
+              needPage(gap);
+              const x = align === "center" ? 595.28 / 2 : margin;
+              doc.text(line, x, y, align === "center" ? { align: "center" } : undefined);
+              y += gap;
+            }
+          }
+          function secHead(title) {
+            needPage(24);
+            y += 6;
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10.5);
+            doc.setTextColor(currentTpl === "tech" ? 29 : 15, currentTpl === "tech" ? 78 : 23, currentTpl === "tech" ? 216 : 42);
+            doc.text(title.toUpperCase(), margin, y);
+            y += 4;
+            doc.setDrawColor(148, 163, 184);
+            doc.line(margin, y, 595.28 - margin, y);
+            y += 12;
+            doc.setTextColor(17, 24, 39);
+          }
+
+          doc.setTextColor(15, 23, 42);
+          writeWrapped(r.name, 17, true, 20, currentTpl === "classic" ? "center" : "left");
+          const contact = [r.email, r.phone, r.location, ...(r.links || [])].filter(Boolean).join(" | ");
+          writeWrapped(contact, 9.5, false, 13, currentTpl === "classic" ? "center" : "left");
+
+          if (r.summary) { secHead("Summary"); writeWrapped(r.summary, 9.8, false, 13); }
+          if (r.skills?.length) {
+            secHead("Technical Skills");
+            for (const s of r.skills) writeWrapped(s.category + ": " + (s.items || []).join(", "), 9.8, false, 13);
+          }
+          const writeExp = () => {
+            if (!r.experience?.length) return;
+            secHead("Experience & Internships");
+            for (const e of r.experience) {
+              writeWrapped((e.role || "") + " — " + (e.company || "") + (e.duration ? " (" + e.duration + ")" : ""), 10, true, 13);
+              for (const b of (e.bullets || [])) writeWrapped("• " + b, 9.6, false, 12.5);
+            }
+          };
+          const writeProj = () => {
+            if (!r.projects?.length) return;
+            secHead("Projects");
+            for (const p of r.projects) {
+              writeWrapped((p.name || "") + (p.tech ? " | " + p.tech : ""), 10, true, 13);
+              for (const b of (p.bullets || [])) writeWrapped("• " + b, 9.6, false, 12.5);
+            }
+          };
+          if (currentTpl === "projects") { writeProj(); writeExp(); } else { writeExp(); writeProj(); }
+
+          if (r.education?.length) {
+            secHead("Education");
+            for (const ed of r.education) {
+              writeWrapped([ed.degree, ed.school, ed.year, ed.score].filter(Boolean).join(" — "), 9.8, false, 13);
+            }
+          }
+          if (r.certifications?.length) {
+            secHead("Certifications");
+            for (const c of r.certifications) writeWrapped("• " + c, 9.6, false, 12.5);
+          }
+          doc.save((r.name || "student").toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_ats_resume.pdf");
+          setProgress("PDF downloaded!", 100);
+          setTimeout(hideProgress, 800);
+        } catch (err) {
+          hideProgress();
+          showStatus("PDF library failed to load; please click Print / Save PDF instead.", "warn");
+        }
+      });
+    })();
+    </script>`;
 
   return `<!DOCTYPE html>
 <html lang="en"><head>
@@ -1264,10 +2002,10 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
   </nav>
 </header>
 
-<main class="wrap">
-  ${savedMsg ? `<div class="alert ok" role="status">${escHtml(savedMsg)}</div>` : ""}
+<main class="wrap" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(12px,3vw,20px)">
+  ${savedMsg ? `<div class="alert ok no-print" role="status">${escHtml(savedMsg)}</div>` : ""}
 
-  <section class="panel" aria-labelledby="welcome-heading">
+  <section class="panel no-print" aria-labelledby="welcome-heading">
     <div class="profile-row">
       ${avatarHtml}
       <div>
@@ -1277,11 +2015,15 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
     </div>
     <ul class="meta-list">
       <li><strong>Gmail:</strong> ${escHtml(student.email)}</li>
-      <li><strong>Telegram Link:</strong> ${student.telegram_chat_id ? `✅ Linked (<code>${escHtml(student.telegram_chat_id)}</code>)` : "⏳ Optional — Telegram deep link coming soon"}</li>
+      <li><strong>Telegram Status:</strong> ${tgLinked
+        ? `✅ Linked (<code>${escHtml(student.telegram_chat_id)}</code>${student.telegram_username ? ` · @${escHtml(student.telegram_username)}` : ""})`
+        : "⏳ Not Linked Yet (required once to unlock ATS Resume Builder)"}</li>
     </ul>
   </section>
 
-  <div class="dash-grid">
+  ${gateOrAtsSection}
+
+  <div class="dash-grid no-print">
     <section class="panel" aria-labelledby="profile-heading">
       <h2 id="profile-heading">Your Preferences</h2>
       <form method="POST" action="/student/profile">
@@ -1647,7 +2389,52 @@ export default {
           </tr>`;
         }).join("") || `<tr><td colspan="4" style="text-align:center;color:#64748b">No daily data</td></tr>`;
 
-        // Feedback visible ONLY to Owner (protects student mobile privacy from external partners)
+        // Students & Feedback visible ONLY to Owner (protects student Gmail & mobile privacy from external partners)
+        let studentList = [];
+        let atsCountTotal = 0;
+        if (session.role === "owner" && env.DB) {
+          try {
+            await ensureStudentTable(env);
+            const stuRes = await env.DB.prepare(
+              "SELECT id, email, full_name, telegram_chat_id, telegram_username, target_city, plan, ats_credits_left, created_at_ist, last_login_ist FROM student_accounts ORDER BY last_login_ist DESC LIMIT 200"
+            ).all();
+            studentList = stuRes.results || [];
+            const atsRow = await env.DB.prepare("SELECT COUNT(*) as c FROM ats_history").first();
+            atsCountTotal = atsRow?.c || 0;
+          } catch {
+            studentList = [];
+          }
+        }
+        const linkedStudentsCount = studentList.filter((s) => Boolean(s.telegram_chat_id)).length;
+        const filteredStudents = searchQ
+          ? studentList.filter((s) =>
+              `${s.full_name || ""} ${s.email || ""} ${s.telegram_chat_id || ""} ${s.telegram_username || ""}`
+                .toLowerCase()
+                .includes(searchQ)
+            )
+          : studentList;
+
+        const studentsSectionHtml = session.role === "owner" ? `
+          <section>
+            <h2>🎓 Student Accounts — Gmail &amp; Telegram Verified <small>${linkedStudentsCount} / ${studentList.length} Telegram Verified · ${atsCountTotal} ATS Resumes Built</small></h2>
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>#</th><th>Name</th><th>Gmail</th><th>Telegram Status</th><th>City</th><th>ATS Credits</th><th>Joined (IST)</th><th>Last Login (IST)</th></tr></thead>
+              <tbody>${filteredStudents.map((s, idx) => `
+                <tr>
+                  <td>${idx + 1}</td>
+                  <td><strong>${escHtml(s.full_name || "—")}</strong></td>
+                  <td><code>${escHtml(s.email || "—")}</code></td>
+                  <td>${s.telegram_chat_id
+                    ? `<span class="tag new">✅ Linked</span><br><code>${escHtml(s.telegram_chat_id)}</code>${s.telegram_username ? ` (@${escHtml(s.telegram_username)})` : ""}`
+                    : `<span class="tag rep">⏳ Pending TG Link</span>`}</td>
+                  <td>${escHtml(SCOPES[s.target_city]?.label || s.target_city || "—")}</td>
+                  <td><span class="badge">${Number(s.ats_credits_left ?? 1)}</span></td>
+                  <td>${escHtml(s.created_at_ist || "—")}</td>
+                  <td>${escHtml(s.last_login_ist || "—")}</td>
+                </tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:#64748b">No Gmail students signed up yet</td></tr>`}</tbody>
+            </table></div>
+          </section>` : "";
+
         const fbSectionHtml = session.role === "owner" ? `
           <section>
             <h2>📝 Feedback / Issues (Owner Only · Latest 20)</h2>
@@ -1707,7 +2494,7 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
     <div class="card"><div class="num">${focusUsersCount}</div><div class="lbl">📅 ${selectedDate === "all" ? "Today's Users" : "Date Users"}</div><div class="sub">${escHtml(activeDateKey)}</div></div>
     <div class="card"><div class="num">${focusActionsCount}</div><div class="lbl">⚡ ${selectedDate === "all" ? "Today's Actions" : "Date Actions"}</div><div class="sub">${escHtml(activeDateKey)}</div></div>
     ${session.role === "owner"
-      ? `<div class="card"><div class="num">${feedbackList.length}</div><div class="lbl">📝 Feedbacks</div><div class="sub">Owner view</div></div>`
+      ? `<div class="card"><div class="num">${studentList.length}</div><div class="lbl">🎓 Gmail Students</div><div class="sub">${linkedStudentsCount} TG Verified · ${feedbackList.length} Feedbacks</div></div>`
       : `<div class="card"><div class="num">${Object.keys(SCOPES).length}</div><div class="lbl">🏙️ Active Cities</div><div class="sub">India Tech Hubs</div></div>`}
   </div>
 
@@ -1759,6 +2546,8 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
       <tbody>${userRows}</tbody>
     </table></div>
   </section>
+
+  ${studentsSectionHtml}
 
   ${fbSectionHtml}
 
@@ -1969,6 +2758,7 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           });
         }
 
+  const atsResetMonth = getISTDate().date.slice(0, 7);
         const fullName = String(profile.name || email.split("@")[0]).trim();
         const avatarUrl = String(profile.picture || "").trim();
         const googleSub = String(profile.sub || "").trim();
@@ -1977,15 +2767,15 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         if (env.DB) {
           await ensureStudentTable(env);
           await env.DB.prepare(
-            `INSERT INTO student_accounts (google_sub, email, full_name, avatar_url, telegram_chat_id, target_city, plan, ats_credits_left, created_at_ist, last_login_ist)
-             VALUES (?, ?, ?, ?, '', 'ahm', 'free', 1, ?, ?)
+            `INSERT INTO student_accounts (google_sub, email, full_name, avatar_url, telegram_chat_id, telegram_username, target_city, plan, ats_credits_left, ats_reset_month, created_at_ist, last_login_ist)
+             VALUES (?, ?, ?, ?, '', '', 'ahm', 'free', 1, ?, ?, ?)
              ON CONFLICT(email) DO UPDATE SET
                google_sub = COALESCE(NULLIF(excluded.google_sub, ''), student_accounts.google_sub),
                full_name = CASE WHEN student_accounts.full_name = '' THEN excluded.full_name ELSE student_accounts.full_name END,
                avatar_url = excluded.avatar_url,
                last_login_ist = excluded.last_login_ist`
           )
-            .bind(googleSub, email, fullName, avatarUrl, timestamp, timestamp)
+            .bind(googleSub, email, fullName, avatarUrl, atsResetMonth, timestamp, timestamp)
             .run();
         }
 
@@ -1993,10 +2783,126 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           { email, name: fullName, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 },
           secret
         );
-        const headers = new Headers({ Location: "/student" });
+        const headers = new Headers({ Location: "/" });
         headers.append("Set-Cookie", clearStateCookie);
         headers.append("Set-Cookie", `itjobs_student=${stuSess}; ${buildCookieAttr(url, 7 * 24 * 60 * 60)}`);
         return new Response(null, { status: 302, headers });
+      }
+
+      if (request.method === "GET" && url.pathname === "/student/telegram-link") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        if (!env.BOT_KV) {
+          return new Response(null, { status: 302, headers: { Location: "/?err=db_missing" } });
+        }
+        const bytes = new Uint8Array(10);
+        crypto.getRandomValues(bytes);
+        const linkCode = bytesToHex(bytes);
+        await env.BOT_KV.put(
+          `tglink:${linkCode}`,
+          JSON.stringify({ email: student.email, ts: Date.now() }),
+          { expirationTtl: 900 }
+        );
+        const botUser = env.BOT_USERNAME || "TrendingITjobsbot";
+        return new Response(null, {
+          status: 302,
+          headers: { Location: `https://t.me/${botUser}?start=link_${linkCode}` },
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/student/ats-check") {
+        const student = await getStudentSession(request, env);
+        if (!student) return Response.json({ error: "Please sign in with Gmail first." }, { status: 401 });
+        if (!student.telegram_chat_id) {
+          return Response.json({ error: "Please link your Telegram account first to unlock ATS tools." }, { status: 403 });
+        }
+        const body = await request.json().catch(() => ({}));
+        const resumeText = String(body.resume_text || "").trim();
+        const jdText = String(body.job_description || "").trim();
+        if (resumeText.length < 80) {
+          return Response.json({ error: "Resume text is too short. Upload a PDF/DOCX or paste at least 80 characters." }, { status: 400 });
+        }
+        const report = computeAtsScore(resumeText, jdText);
+        return Response.json({ ok: true, report });
+      }
+
+      if (request.method === "POST" && url.pathname === "/student/ats-resume") {
+        const student = await getStudentSession(request, env);
+        if (!student) return Response.json({ error: "Please sign in with Gmail first." }, { status: 401 });
+        if (!student.telegram_chat_id) {
+          return Response.json({ error: "Please link your Telegram account first to unlock ATS Resume Builder." }, { status: 403 });
+        }
+        if (Number(student.ats_credits_left ?? 0) < 1) {
+          return Response.json({ error: "You have used your 1 free ATS Resume credit for this month." }, { status: 403 });
+        }
+        const body = await request.json().catch(() => ({}));
+        const resumeText = String(body.resume_text || "").trim().slice(0, 25000);
+        const jdText = String(body.job_description || "").trim().slice(0, 8000);
+        const templateId = ["classic", "tech", "projects", "compact"].includes(body.template_id) ? body.template_id : "classic";
+        if (resumeText.length < 100) {
+          return Response.json({ error: "Resume text is too short (minimum 100 characters required)." }, { status: 400 });
+        }
+
+        const beforeReport = computeAtsScore(resumeText, jdText);
+        if (!env.GEMINI_API_KEY) {
+          return Response.json({
+            error: "AI generation engine (GEMINI_API_KEY) is not configured in Cloudflare Worker secrets yet.",
+            needs_gemini_key: true,
+            before: beforeReport,
+          }, { status: 503 });
+        }
+
+        try {
+          const aiResume = await callGeminiAtsResume(env, resumeText, jdText, student.full_name, student.email);
+          const afterPlain = resumeJsonToPlainText(aiResume);
+          const afterReport = computeAtsScore(afterPlain, jdText, aiResume.target_role);
+          const { timestamp } = getISTDate();
+
+          let creditsLeft = Math.max(0, Number(student.ats_credits_left || 1) - 1);
+          if (env.DB) {
+            await ensureStudentTable(env);
+            const dec = await env.DB.prepare(
+              "UPDATE student_accounts SET ats_credits_left = ats_credits_left - 1 WHERE email = ? AND ats_credits_left > 0"
+            )
+              .bind(student.email)
+              .run();
+            if (!dec.meta?.changes) {
+              return Response.json({ error: "No ATS credits left for this month." }, { status: 403 });
+            }
+            const freshRow = await env.DB.prepare("SELECT ats_credits_left FROM student_accounts WHERE email = ?")
+              .bind(student.email)
+              .first();
+            creditsLeft = Number(freshRow?.ats_credits_left ?? 0);
+            await env.DB.prepare(
+              "INSERT INTO ats_history (email, target_role, before_score, after_score, template_id, had_jd, created_at_ist) VALUES (?, ?, ?, ?, ?, ?, ?)"
+            )
+              .bind(
+                student.email,
+                String(aiResume.target_role || "").slice(0, 120),
+                beforeReport.score,
+                afterReport.score,
+                templateId,
+                jdText.length >= 20 ? 1 : 0,
+                timestamp
+              )
+              .run();
+          }
+
+          return Response.json({
+            ok: true,
+            creditsLeft,
+            templateId,
+            before: beforeReport,
+            after: afterReport,
+            resume: aiResume,
+          });
+        } catch (err) {
+          return Response.json({
+            error: `ATS generation failed: ${err instanceof Error ? err.message : String(err)}`,
+          }, { status: 502 });
+        }
       }
 
       if (request.method === "POST" && url.pathname === "/student/profile") {

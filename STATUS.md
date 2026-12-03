@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-03 (6:50 PM IST)  
+**Last Updated:** 2026-12-03 (8:45 PM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `dae53efc-d203-4504-908c-060a325b0d6c` | GitHub `main` (`a35d1c6` + web portal live)  
+**Active Deployment:** Cloudflare Worker Version `fdeb2548-0c74-4402-b029-65a7c2de5c37` | GitHub `main` (`b9e5b94` + ATS Resume Studio & Admin Students live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -76,14 +76,14 @@
 ## 3. 📋 Remaining Roadmap (Future Development Phases)
 
 ### Phase 1 — Student Homepage, Gmail + 1-Tap Telegram Deep Link & ATS-Friendly Resume + Score % (First Web Feature)
-- [x] **Live Deployed (`dae53efc`):** Naukri-inspired Student Homepage on `/` (`/student`, `/portal`) with **Continue with Google (Gmail)** OAuth (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` set in Cloudflare Secrets), `student_accounts` table in remote D1, and Partner/Admin login moved to secret Cloudflare Worker var `ADMIN_PORTAL_PATH` (unauthenticated `/stats`, `/jobs-history`, `/login` return `404`).
-- [ ] Test real Gmail sign-in end-to-end on the live URL (`/`).
-- [ ] Add **1-Tap Telegram Deep Link** inside Student Dashboard (`https://t.me/TrendingITjobsbot?start=link_<token>`) → clicking opens Telegram & pressing **Start** passes verified `telegram_chat_id` back to D1 (`1 Gmail = 1 Telegram ID`; kept optional for non-Telegram students). *(Also supports `/portal` from Telegram → Web).*
-- [ ] **FIRST Core Student Feature — ATS-Friendly Resume Builder & ATS Score Checker (1/Month Cap):**
-  - Track monthly `ats_credits` and cycle reset dates per student in D1.
-  - Student uploads **PDF or Word (`.docx`)** resume + **optional Job Description (JD)** (`JD NOT compulsory`).
-  - If JD is given → tailor resume to JD keywords; if **NO JD** is given → AI analyzes the uploaded resume automatically (role/skills/formatting) and upgrades it into an ATS-friendly resume without hallucinating experience.
-  - Provide **ATS Friendly Check + ATS Percentage Score (`%`)** breakdown + clean downloadable ATS PDF (parseability validation adapted from `https://github.com/ai-job-search-dev/ai-job-search`, `~₹0.38–₹0.65` AI cost per tailored resume on `gemini-3.5-flash-lite`).
+- [x] **Live Deployed (`fdeb2548`):** Naukri-inspired Student Homepage on `/` (`/student`, `/portal`) with **Continue with Google (Gmail)** OAuth (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` set in Cloudflare Secrets), `student_accounts` + `ats_history` tables in remote D1, and Partner/Admin login moved to secret Cloudflare Worker var `ADMIN_PORTAL_PATH` (unauthenticated `/stats`, `/jobs-history`, `/login` return `404`).
+- [x] **Live Deployed (`fdeb2548`):** Owner-only **🎓 Student Accounts** section inside `/stats` showing Gmail, Telegram verification status (`chat_id` + `@username`), preferred city, ATS credits, joined/last-login timestamps.
+- [x] **Live Deployed (`fdeb2548`):** **1-Tap Telegram Deep Link** inside Student Dashboard (`GET /student/telegram-link` -> `t.me/TrendingITjobsbot?start=link_<code>` -> `/start link_` handler in `handleMessage()`) with strict `1 Telegram Chat ID = 1 Gmail` anti-duplicate protection.
+- [x] **Live Deployed (`fdeb2548`):** **ATS-Friendly Resume Builder & Score Checker (`1/Month Cap`):**
+  - Client-side browser extraction for **PDF (`.pdf`) & Word (`.docx`)** (zero server resume storage) + **optional Job Description (JD)**.
+  - **Free ATS Score % Checker** (`/student/ats-check`) with 5-metric breakdown & missing keywords (`0` credits spent).
+  - **AI ATS Optimizer & 4-Template Selectable PDF Export** (`/student/ats-resume` + `Classic Campus`, `Modern Tech`, `Project-First`, `Compact One-Pager` + `jsPDF` selectable vector PDF).
+- [ ] Add `GEMINI_API_KEY` to Cloudflare Worker secrets (`npx wrangler secret put GEMINI_API_KEY`) to enable live AI rewriting, and test Gmail + Telegram + ATS flow end-to-end.
 
 ### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature)
 - [ ] Add `roadmaps` table in D1:

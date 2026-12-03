@@ -51,9 +51,22 @@ CREATE TABLE IF NOT EXISTS student_accounts (
   full_name TEXT NOT NULL DEFAULT '',
   avatar_url TEXT NOT NULL DEFAULT '',
   telegram_chat_id TEXT NOT NULL DEFAULT '',
+  telegram_username TEXT NOT NULL DEFAULT '',
   target_city TEXT NOT NULL DEFAULT 'ahm',
   plan TEXT NOT NULL DEFAULT 'free',
   ats_credits_left INTEGER NOT NULL DEFAULT 1,
+  ats_reset_month TEXT NOT NULL DEFAULT '',
   created_at_ist TEXT NOT NULL,
   last_login_ist TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ats_history (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  target_role TEXT NOT NULL DEFAULT '',
+  before_score INTEGER NOT NULL DEFAULT 0,
+  after_score INTEGER NOT NULL DEFAULT 0,
+  template_id TEXT NOT NULL DEFAULT 'classic',
+  had_jd INTEGER NOT NULL DEFAULT 0,
+  created_at_ist TEXT NOT NULL
 );
