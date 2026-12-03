@@ -1144,7 +1144,7 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
 <header class="topbar">
   <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">💼</span><span>IT Jobs India</span></a>
   <nav class="nav-actions" aria-label="Student Navigation">
-    <a class="nav-pill" href="#prep-modules">Prep Suite</a>
+    <a class="nav-pill" href="#trending-roles">Fresher Roles</a>
     <a class="nav-pill cta" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Telegram Job Bot</a>
   </nav>
 </header>
@@ -1203,9 +1203,9 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
       </form>
 
       <ul class="unlock-list">
-        <li>✅ <strong>Daily Alerts:</strong> Direct company &amp; LinkedIn Apply links</li>
-        <li>✅ <strong>Role Roadmaps:</strong> AI/ML, Python, Full Stack, QA paths</li>
-        <li>✅ <strong>ATS Resume Check:</strong> 1 free tailored check per month</li>
+        <li>✅ <strong>Direct Apply Links:</strong> Official career pages &amp; LinkedIn</li>
+        <li>✅ <strong>0–2 Yrs Only:</strong> Strictly verified fresher &amp; trainee openings</li>
+        <li>✅ <strong>City Preferences:</strong> Quick updates across 7 major IT hubs</li>
       </ul>
 
       ${(!oauthConfigured || setupHint) ? `
@@ -1220,12 +1220,12 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
   </div>
 </section>
 
-<main class="wrap sec-block" id="prep-modules">
+<main class="wrap sec-block" id="trending-roles">
   <div class="sec-head">
-    <h2>Popular Fresher Roles &amp; Prep Suite</h2>
+    <h2>Popular Fresher Roles</h2>
     <span>Built for 2025–2027 IT graduates &amp; trainees</span>
   </div>
-  <div class="pill-row" style="margin-block-end:22px">
+  <div class="pill-row">
     <span class="hub-pill">🤖 AI / ML Trainee</span>
     <span class="hub-pill">🐍 Python Developer</span>
     <span class="hub-pill">⚛️ Full Stack / React</span>
@@ -1233,25 +1233,6 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
     <span class="hub-pill">🧪 QA / Software Testing</span>
     <span class="hub-pill">🎨 UI / UX Designer</span>
   </div>
-
-  <section aria-label="Included Student Modules" class="perks">
-    <article class="perk">
-      <h3>🗺️ Role Roadmaps (Phase 1)</h3>
-      <p>Step-by-step skill paths matched directly to today's active fresher openings.</p>
-    </article>
-    <article class="perk">
-      <h3>📄 ATS Resume Builder (Phase 2)</h3>
-      <p>1 free tailored ATS-friendly PDF resume check per month for verified Gmail users.</p>
-    </article>
-    <article class="perk">
-      <h3>📝 MCQ Mock Tests (Phase 3)</h3>
-      <p>Python, AI/ML, Web &amp; SQL practice quizzes with instant score and weak-topic insights.</p>
-    </article>
-    <article class="perk">
-      <h3>📚 Study Cheat Sheets (Phase 4)</h3>
-      <p>Concise interview Q&amp;A notes curated specifically for 0–2 yr IT interviews.</p>
-    </article>
-  </section>
 </main>
 <footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
 </body></html>`;
@@ -1275,7 +1256,7 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/student">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Student Workspace</span></a>
+  <a class="brand" href="/">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Student Workspace</span></a>
   <nav class="nav-actions" aria-label="Student Account">
     <span class="nav-pill">✅ ${escHtml(student.email)}</span>
     <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Open Telegram Bot</a>
@@ -1291,13 +1272,12 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
       ${avatarHtml}
       <div>
         <h1 id="welcome-heading" style="font-size:clamp(18px,3.8vw,22px)">Welcome, ${escHtml(student.full_name || "Student")}!</h1>
-        <p style="font-size:13.5px;color:var(--muted)">Verified Gmail account active · Free Launch Tier</p>
+        <p style="font-size:13.5px;color:var(--muted)">Verified Gmail account active</p>
       </div>
     </div>
     <ul class="meta-list">
       <li><strong>Gmail:</strong> ${escHtml(student.email)}</li>
-      <li><strong>Telegram Link:</strong> ${student.telegram_chat_id ? `✅ Linked (<code>${escHtml(student.telegram_chat_id)}</code>)` : "⏳ Pending (will link via /portal in Telegram when bot opens)"}</li>
-      <li><strong>ATS Resume Credits:</strong> ${Number(student.ats_credits_left ?? 1)} available this month (Phase 2)</li>
+      <li><strong>Telegram Link:</strong> ${student.telegram_chat_id ? `✅ Linked (<code>${escHtml(student.telegram_chat_id)}</code>)` : "⏳ Optional — Telegram deep link coming soon"}</li>
     </ul>
   </section>
 
@@ -1318,15 +1298,11 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
       </form>
     </section>
 
-    <section class="panel" aria-labelledby="next-heading">
-      <h2 id="next-heading">Upcoming Student Modules</h2>
-      <ul class="meta-list">
-        <li>🗺️ <strong>Phase 1:</strong> Role Roadmaps — Building next</li>
-        <li>📄 <strong>Phase 2:</strong> ATS Resume Builder (1/month)</li>
-        <li>📝 <strong>Phase 3:</strong> MCQ Practice Tests</li>
-        <li>📚 <strong>Phase 4:</strong> Interview Study Material</li>
-      </ul>
-      <details class="setup" style="margin-top:16px">
+    <section class="panel" aria-labelledby="quick-heading">
+      <h2 id="quick-heading">Quick Access &amp; Privacy</h2>
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:14px">Get instant daily fresher job cards directly inside Telegram.</p>
+      <a class="nav-pill cta" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Browse Live Jobs on Telegram</a>
+      <details class="setup" style="margin-top:18px">
         <summary style="color:#ef4444">Account &amp; Privacy Controls</summary>
         <p style="margin:8px 0">You can permanently erase your student account from our database at any time.</p>
         <form method="POST" action="/student/delete">
