@@ -34,3 +34,12 @@ CREATE TABLE IF NOT EXISTS feedback (
   mobile TEXT NOT NULL,
   feedback TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS portal_users (
+  username TEXT PRIMARY KEY,
+  salt TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'partner',
+  label TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);

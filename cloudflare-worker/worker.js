@@ -696,44 +696,176 @@ async function verifyToken(provided, expected) {
   return crypto.subtle.timingSafeEqual(providedHash, expectedHash);
 }
 
-function renderLoginHtml(targetPath) {
+function hexToBytes(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) {
+    bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+function bytesToHex(buf) {
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function toBase64Url(str) {
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(b64) {
+  const pad = b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4);
+  return decodeURIComponent(escape(atob(pad)));
+}
+
+async function hashPassword(password, saltHex) {
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: hexToBytes(saltHex), iterations: 100000, hash: "SHA-256" },
+    keyMat,
+    256
+  );
+  return bytesToHex(bits);
+}
+
+async function verifyPassword(password, saltHex, expectedHashHex) {
+  if (!password || !saltHex || !expectedHashHex) return false;
+  const computed = await hashPassword(password, saltHex);
+  return verifyToken(computed, expectedHashHex);
+}
+
+async function signSessionToken(payloadObj, secret) {
+  const body = toBase64Url(JSON.stringify(payloadObj));
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(body));
+  return `${body}.${bytesToHex(sig)}`;
+}
+
+async function verifySessionToken(tokenStr, secret) {
+  if (!tokenStr || !secret || !tokenStr.includes(".")) return null;
+  const [body, sigHex] = tokenStr.split(".");
+  if (!body || !sigHex || !/^[0-9a-f]+$/i.test(sigHex) || sigHex.length !== 64) return null;
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const ok = await crypto.subtle.verify("HMAC", key, hexToBytes(sigHex), enc.encode(body));
+  if (!ok) return null;
+  try {
+    const data = JSON.parse(fromBase64Url(body));
+    if (!data.exp || Date.now() > data.exp) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function getCookie(request, name) {
+  const hdr = request.headers.get("Cookie") || "";
+  for (const part of hdr.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
+  }
+  return "";
+}
+
+async function getAuthSession(request, url, env) {
+  const rawKey = request.headers.get("Authorization")?.replace("Bearer ", "") || url.searchParams.get("key") || "";
+  if (rawKey && (await verifyToken(rawKey, env.ADMIN_KEY))) {
+    return { username: "sourabh", role: "owner", label: "Owner", keyParam: rawKey };
+  }
+  const sessCookie = getCookie(request, "itjobs_sess");
+  if (sessCookie && env.ADMIN_KEY) {
+    const data = await verifySessionToken(sessCookie, env.ADMIN_KEY);
+    if (data) {
+      return { username: data.u, role: data.role || "partner", label: data.label || "Partner", keyParam: "" };
+    }
+  }
+  return null;
+}
+
+function authNavSuffix(session) {
+  return session?.keyParam ? `?key=${encodeURIComponent(session.keyParam)}` : "";
+}
+
+function maskChatId(uid, role) {
+  if (role === "owner") return String(uid);
+  const s = String(uid);
+  return s.length > 4 ? "***" + s.slice(-4) : "****";
+}
+
+function formatActionLabel(act) {
+  const map = {
+    "/start": "🏠 /start Menu",
+    "/jobs": "📍 Ahmedabad",
+    "/gnrjobs": "📍 Gandhinagar",
+    "/gujobs": "🗺️ All Gujarat",
+    "/punejobs": "📍 Pune",
+    "/blrjobs": "📍 Bangalore",
+    "/hydjobs": "📍 Hyderabad",
+    "/mumjobs": "📍 Mumbai",
+    "/feedback": "📝 Feedback",
+    "btn:job": "🃏 Job Card Tap",
+    "btn:menu": "🏠 Back to Menu",
+    "btn:feedback": "📝 Feedback Btn",
+    "btn:noop": "📄 Page Info",
+    "text": "💬 Text Msg",
+  };
+  return map[act] || act;
+}
+
+function renderLoginHtml(nextPath = "/stats", errorMsg = "") {
+  const safeNext = nextPath.startsWith("/") ? nextPath : "/stats";
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IT Jobs Bot – Admin Login</title>
+<title>IT Jobs India Bot – Partner & Admin Login</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;
-  background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%);font-family:'Segoe UI',sans-serif}
-.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:40px 36px;
-  max-width:380px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
-.icon{font-size:48px;margin-bottom:16px}
-h1{color:#f1f5f9;font-size:22px;margin-bottom:8px}
-p{color:#94a3b8;font-size:14px;margin-bottom:24px}
-input{width:100%;padding:12px 16px;border-radius:8px;border:1px solid #475569;
-  background:#0f172a;color:#f1f5f9;font-size:15px;outline:none;margin-bottom:16px}
-input:focus{border-color:#3b82f6}
-button{width:100%;padding:12px;border-radius:8px;border:none;
-  background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:16px;
+  background:radial-gradient(circle at top,#1e3a5f 0%,#0f172a 70%);font-family:'Segoe UI',sans-serif;padding:20px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:18px;padding:38px 34px;
+  max-width:400px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.55);text-align:center}
+.icon{font-size:46px;margin-bottom:12px}
+h1{color:#f8fafc;font-size:21px;font-weight:700;margin-bottom:6px}
+.sub{color:#94a3b8;font-size:13.5px;margin-bottom:24px;line-height:1.45}
+label{display:block;text-align:left;color:#cbd5e1;font-size:12.5px;font-weight:600;margin-bottom:6px}
+input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid #475569;
+  background:#0f172a;color:#f8fafc;font-size:14.5px;outline:none;margin-bottom:16px}
+input:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.2)}
+button{width:100%;padding:13px;border-radius:10px;border:none;
+  background:linear-gradient(90deg,#2563eb,#7c3aed);color:#fff;font-size:15.5px;
   font-weight:600;cursor:pointer;transition:.2s}
-button:hover{opacity:.9}
+button:hover{opacity:.92}
+.err{background:#7f1d1d55;border:1px solid #ef4444;color:#fecaca;border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:16px}
+.note{margin-top:20px;font-size:12px;color:#64748b;border-top:1px solid #334155;padding-top:14px}
 </style></head><body>
 <div class="card">
   <div class="icon">🤖</div>
-  <h1>IT Jobs Bot Admin</h1>
-  <p>Enter your admin key to continue</p>
-  <form id="f">
-    <input type="password" id="k" placeholder="Enter Admin Key" autocomplete="current-password" required>
-    <button type="submit">🔓 Login</button>
+  <h1>IT Jobs India Analytics Portal</h1>
+  <p class="sub">Sign in with your assigned Partner or Admin credentials to view live user stats &amp; daily job archives.</p>
+  ${errorMsg ? `<div class="err">${escHtml(errorMsg)}</div>` : ""}
+  <form method="POST" action="/login">
+    <input type="hidden" name="next" value="${escHtml(safeNext)}">
+    <label for="u">Username</label>
+    <input type="text" id="u" name="username" placeholder="Enter username" autocomplete="username" required>
+    <label for="p">Password</label>
+    <input type="password" id="p" name="password" placeholder="Enter password" autocomplete="current-password" required>
+    <button type="submit">🔓 Sign In</button>
   </form>
+  <div class="note">🔒 Private Partner &amp; Admin Portal · Accounts are provisioned by admin only.</div>
 </div>
-<script>
-document.getElementById('f').onsubmit=e=>{
-  e.preventDefault();
-  const k=document.getElementById('k').value.trim();
-  if(!k)return;
-  window.location.href='${targetPath}?key='+encodeURIComponent(k);
-};
-</script>
 </body></html>`;
 }
 
@@ -845,6 +977,35 @@ export default {
         return Response.json({ ok: true, ...result });
       }
 
+      // Owner-only endpoint to create/update separate partner logins anytime
+      if (request.method === "POST" && url.pathname === "/admin/portal-users") {
+        const auth = request.headers.get("Authorization")?.replace("Bearer ", "") || url.searchParams.get("key");
+        if (!(await verifyToken(auth, env.ADMIN_KEY))) {
+          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        if (!env.DB) return Response.json({ error: "D1 DB not configured" }, { status: 500 });
+        const body = await request.json();
+        const uname = String(body.username || "").trim().toLowerCase();
+        const pwd = String(body.password || "");
+        const role = body.role === "owner" ? "owner" : "partner";
+        const label = String(body.label || "Brand Collaboration Partner").trim();
+        if (!/^[a-z0-9_.-]{3,32}$/.test(uname) || pwd.length < 8) {
+          return Response.json({ error: "Invalid username (3-32 alnum) or password (min 8 chars)" }, { status: 400 });
+        }
+        const saltBytes = crypto.getRandomValues(new Uint8Array(16));
+        const saltHex = bytesToHex(saltBytes);
+        const pwdHash = await hashPassword(pwd, saltHex);
+        const { timestamp } = getISTDate();
+        await env.DB.prepare(
+          `INSERT INTO portal_users (username, salt, password_hash, role, label, created_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(username) DO UPDATE SET salt=excluded.salt, password_hash=excluded.password_hash, role=excluded.role, label=excluded.label`
+        )
+          .bind(uname, saltHex, pwdHash, role, label, timestamp)
+          .run();
+        return Response.json({ ok: true, username: uname, role, label });
+      }
+
       if (request.method === "POST" && (url.pathname === "/webhook" || url.pathname === "/")) {
         if (env.WEBHOOK_SECRET) {
           const hdr = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
@@ -871,136 +1032,331 @@ export default {
         return new Response("OK");
       }
 
-      // ── /stats  — password-protected HTML dashboard ─────────────────────────
-      if (request.method === "GET" && url.pathname === "/stats") {
-        const key = url.searchParams.get("key") || "";
-        const validKey = await verifyToken(key, env.ADMIN_KEY);
+      // ── GET / — Partner & Admin Login Portal (NO Sign Up) ──────────────────
+      if (request.method === "GET" && url.pathname === "/") {
+        const session = await getAuthSession(request, url, env);
+        const nextUrl = url.searchParams.get("next") || "/stats";
+        const safeNext = nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : "/stats";
+        if (session) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: `${safeNext}${authNavSuffix(session)}` },
+          });
+        }
+        const errMsg = url.searchParams.get("err") ? "Invalid username or password. Please try again." : "";
+        return new Response(renderLoginHtml(safeNext, errMsg), {
+          status: 200,
+          headers: { "Content-Type": "text/html;charset=UTF-8" },
+        });
+      }
 
-        // If wrong / missing key → show login page
-        if (!validKey) {
-          return new Response(renderLoginHtml("/stats"), { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+      // ── POST /login — Verify username + password & set signed cookie ───────
+      if (request.method === "POST" && url.pathname === "/login") {
+        const form = await request.formData();
+        const uname = String(form.get("username") || "").trim().toLowerCase();
+        const pwd = String(form.get("password") || "");
+        const rawNext = String(form.get("next") || "/stats");
+        const safeNext = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/stats";
+
+        let userRecord = null;
+        if ((uname === "owner" || uname === "sourabh") && (await verifyToken(pwd, env.ADMIN_KEY))) {
+          userRecord = { username: "sourabh", role: "owner", label: "Owner" };
+        } else if (env.DB && uname) {
+          const row = await env.DB.prepare(
+            "SELECT username, salt, password_hash, role, label FROM portal_users WHERE username = ?"
+          )
+            .bind(uname)
+            .first();
+          if (row && (await verifyPassword(pwd, row.salt, row.password_hash))) {
+            userRecord = { username: row.username, role: row.role || "partner", label: row.label || "Partner" };
+          }
         }
 
-        // ── Authenticated → fetch stats & render dashboard ────────────────────
+        if (!userRecord || !env.ADMIN_KEY) {
+          return new Response(renderLoginHtml(safeNext, "Invalid username or password. Access denied."), {
+            status: 401,
+            headers: { "Content-Type": "text/html;charset=UTF-8" },
+          });
+        }
+
+        const sessToken = await signSessionToken(
+          { u: userRecord.username, role: userRecord.role, label: userRecord.label, exp: Date.now() + 24 * 60 * 60 * 1000 },
+          env.ADMIN_KEY
+        );
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: safeNext,
+            "Set-Cookie": `itjobs_sess=${sessToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=86400`,
+          },
+        });
+      }
+
+      // ── GET /logout ────────────────────────────────────────────────────────
+      if (request.method === "GET" && url.pathname === "/logout") {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: "/",
+            "Set-Cookie": "itjobs_sess=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+          },
+        });
+      }
+
+      // ── /stats — Optimized, Uncluttered & Filterable Dashboard ───────────────
+      if (request.method === "GET" && url.pathname === "/stats") {
+        const session = await getAuthSession(request, url, env);
+        if (!session) {
+          return new Response(renderLoginHtml("/stats"), {
+            status: 200,
+            headers: { "Content-Type": "text/html;charset=UTF-8" },
+          });
+        }
+
         if (!env.DB && !env.BOT_KV) {
           return new Response("<h2>Database not configured</h2>", { status: 500, headers: { "Content-Type": "text/html" } });
         }
         const { stats, feedback: feedbackList } = await loadStatsAndFeedback(env);
         const { timestamp } = getISTDate();
+        const todayDate = timestamp.split(" ")[0];
+        const keySuffix = authNavSuffix(session);
+
+        // Read clean filter query params
+        const allDates = Object.keys(stats.daily || {}).sort((a, b) => b.localeCompare(a));
+        const selectedDate = url.searchParams.get("date") || "all";
+        const searchQ = (url.searchParams.get("q") || "").trim().toLowerCase();
+        const minInt = Math.max(0, Number(url.searchParams.get("min_int") || 0));
+        const sortBy = url.searchParams.get("sort") === "active" ? "active" : "recent";
+        const limitParam = url.searchParams.get("limit") || "25";
         const autoRefresh = url.searchParams.get("auto") === "1";
 
-        // Build user rows
-        const userRows = Object.entries(stats.users || {}).map(([uid, u]) => `
+        const activeDateKey = selectedDate !== "all" ? selectedDate : todayDate;
+        const focusDayData = stats.daily?.[activeDateKey] || { unique_users: [], interactions: 0, actions: {} };
+        const focusUniqueSet = selectedDate !== "all" ? new Set(focusDayData.unique_users || []) : null;
+
+        // Aggregate feature/command popularity (scoped to selectedDate or all dates)
+        const actionTotals = {};
+        const datesToSum = selectedDate !== "all" ? (stats.daily?.[selectedDate] ? [selectedDate] : []) : allDates;
+        for (const d of datesToSum) {
+          for (const [act, cnt] of Object.entries(stats.daily?.[d]?.actions || {})) {
+            actionTotals[act] = (actionTotals[act] || 0) + Number(cnt || 0);
+          }
+        }
+        const topActionsHtml = Object.entries(actionTotals)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 12)
+          .map(([act, cnt]) => `<div class="chip"><span>${escHtml(formatActionLabel(act))}</span><strong>${cnt}</strong></div>`)
+          .join("") || `<span style="color:#64748b;font-size:13px">No actions recorded for this selection</span>`;
+
+        // Filter & sort users cleanly
+        let userList = Object.entries(stats.users || {}).map(([uid, u]) => ({ uid, ...u }));
+        if (focusUniqueSet) {
+          userList = userList.filter((u) => focusUniqueSet.has(u.uid));
+        }
+        if (minInt > 0) {
+          userList = userList.filter((u) => Number(u.interactions || 0) >= minInt);
+        }
+        if (searchQ) {
+          userList = userList.filter((u) => {
+            const hay = `${u.first_name || ""} ${u.username || ""} ${session.role === "owner" ? u.uid : ""}`.toLowerCase();
+            return hay.includes(searchQ);
+          });
+        }
+        if (sortBy === "active") {
+          userList.sort((a, b) => (b.interactions || 0) - (a.interactions || 0) || (b.last_seen_ist || "").localeCompare(a.last_seen_ist || ""));
+        } else {
+          userList.sort((a, b) => (b.last_seen_ist || "").localeCompare(a.last_seen_ist || ""));
+        }
+
+        const totalMatchedUsers = userList.length;
+        const cap = limitParam === "all" ? userList.length : Math.max(10, Number(limitParam) || 25);
+        const visibleUsers = userList.slice(0, cap);
+
+        const userRows = visibleUsers.map((u, idx) => `
           <tr>
-            <td>${escHtml(uid)}</td>
-            <td>${escHtml(u.first_name || "—")}</td>
+            <td style="color:#64748b">${idx + 1}</td>
+            <td><code>${escHtml(maskChatId(u.uid, session.role))}</code></td>
+            <td><strong>${escHtml(u.first_name || "—")}</strong></td>
             <td>${u.username ? "@" + escHtml(u.username) : "—"}</td>
             <td><span class="badge">${u.interactions || 0}</span></td>
             <td>${escHtml(u.first_seen_ist || "—")}</td>
             <td>${escHtml(u.last_seen_ist || "—")}</td>
-          </tr>`).join("") || `<tr><td colspan="6" style="text-align:center;color:#64748b">No users yet</td></tr>`;
+          </tr>`).join("") || `<tr><td colspan="7" style="text-align:center;color:#64748b">No users match the selected filters</td></tr>`;
 
-        // Build daily rows
-        const dailyRows = Object.entries(stats.daily || {}).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,10).map(([date,d])=>`
+        // Clean daily activity table (clickable date links + compact top 4 pills)
+        const dailyToShow = selectedDate !== "all" ? allDates.filter((d) => d === selectedDate) : allDates.slice(0, 15);
+        const dailyRows = dailyToShow.map((date) => {
+          const d = stats.daily[date] || {};
+          const topDayActs = Object.entries(d.actions || {})
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(([a, c]) => `<span class="mini-pill">${escHtml(formatActionLabel(a))}: <b>${c}</b></span>`)
+            .join(" ");
+          const dateHref = `/stats?${new URLSearchParams({ ...(session.keyParam ? { key: session.keyParam } : {}), date }).toString()}`;
+          return `
           <tr>
-            <td>${escHtml(date)}</td>
-            <td><span class="badge">${(d.unique_users||[]).length}</span></td>
-            <td>${d.interactions||0}</td>
-            <td style="font-size:12px;color:#94a3b8">${Object.entries(d.actions||{}).map(([a,c])=>`${escHtml(a)}:${c}`).join(", ")||"—"}</td>
-          </tr>`).join("") || `<tr><td colspan="4" style="text-align:center;color:#64748b">No daily data</td></tr>`;
+            <td><a href="${dateHref}" style="color:#60a5fa;text-decoration:none;font-weight:600">${escHtml(date)}</a></td>
+            <td><span class="badge">${(d.unique_users || []).length}</span></td>
+            <td><strong>${d.interactions || 0}</strong></td>
+            <td>${topDayActs || "—"}</td>
+          </tr>`;
+        }).join("") || `<tr><td colspan="4" style="text-align:center;color:#64748b">No daily data</td></tr>`;
 
-        // Build feedback rows
-        const fbRows = [...feedbackList].reverse().slice(0,20).map(fb=>`
-          <tr>
-            <td>${escHtml(fb.timestamp_ist||"—")}</td>
-            <td>${escHtml(fb.name||"—")}</td>
-            <td>${escHtml(fb.mobile||"—")}</td>
-            <td>${fb.telegram_username ? "@"+escHtml(fb.telegram_username) : "—"}</td>
-            <td style="max-width:260px;word-break:break-word">${escHtml(fb.feedback||"—")}</td>
-          </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b">No feedback yet</td></tr>`;
+        // Feedback visible ONLY to Owner (protects student mobile privacy from external partners)
+        const fbSectionHtml = session.role === "owner" ? `
+          <section>
+            <h2>📝 Feedback / Issues (Owner Only · Latest 20)</h2>
+            <div class="tbl-wrap"><table>
+              <thead><tr><th>Time (IST)</th><th>Name</th><th>Mobile</th><th>Telegram</th><th>Message</th></tr></thead>
+              <tbody>${[...feedbackList].reverse().slice(0, 20).map((fb) => `
+                <tr>
+                  <td>${escHtml(fb.timestamp_ist || "—")}</td>
+                  <td>${escHtml(fb.name || "—")}</td>
+                  <td>${escHtml(fb.mobile || "—")}</td>
+                  <td>${fb.telegram_username ? "@" + escHtml(fb.telegram_username) : "—"}</td>
+                  <td style="max-width:260px;word-break:break-word">${escHtml(fb.feedback || "—")}</td>
+                </tr>`).join("") || `<tr><td colspan="5" style="text-align:center;color:#64748b">No feedback yet</td></tr>`}</tbody>
+            </table></div>
+          </section>` : "";
 
         const totalUsers = Object.keys(stats.users || {}).length;
         const totalInteractions = stats.total_interactions || 0;
-        const totalFeedback = feedbackList.length;
-        const todayDate = timestamp.split(" ")[0];
-        const todayData = stats.daily?.[todayDate] || {};
-        const todayUsers = (todayData.unique_users || []).length;
-        const todayInteractions = todayData.interactions || 0;
+        const focusUsersCount = (focusDayData.unique_users || []).length;
+        const focusActionsCount = focusDayData.interactions || 0;
+
+        const dateOptions = [
+          `<option value="all"${selectedDate === "all" ? " selected" : ""}>All Dates (${allDates.length} days)</option>`,
+          ...allDates.map((d) => `<option value="${escHtml(d)}"${selectedDate === d ? " selected" : ""}>${escHtml(d)}${d === todayDate ? " (Today)" : ""}</option>`),
+        ].join("");
+
+        const autoQuery = new URLSearchParams({
+          ...(session.keyParam ? { key: session.keyParam } : {}),
+          date: selectedDate,
+          q: searchQ,
+          min_int: String(minInt),
+          sort: sortBy,
+          limit: limitParam,
+          auto: autoRefresh ? "0" : "1",
+        }).toString();
 
         const dashHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ''}
-<title>IT Jobs Bot — Admin Stats</title>
+${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
+<title>IT Jobs Bot — Analytics Dashboard</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif;padding:0}
-header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:20px 32px;
+body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif}
+header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:18px 28px;
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b}
-header h1{font-size:20px;font-weight:700}header span{font-size:13px;color:#94a3b8}
-.container{max-width:1100px;margin:0 auto;padding:28px 20px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:28px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:20px;text-align:center}
-.card .num{font-size:36px;font-weight:800;color:#38bdf8}
-.card .lbl{font-size:13px;color:#94a3b8;margin-top:6px}
-.card .sub{font-size:11px;color:#475569;margin-top:4px}
-section{margin-bottom:32px}
-h2{font-size:16px;font-weight:600;color:#cbd5e1;margin-bottom:14px;
-  border-left:3px solid #3b82f6;padding-left:10px}
+header h1{font-size:19px;font-weight:700}header span{font-size:12.5px;color:#94a3b8}
+.container{max-width:1160px;margin:0 auto;padding:24px 18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:22px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;text-align:center}
+.card .num{font-size:32px;font-weight:800;color:#38bdf8}
+.card .lbl{font-size:13px;color:#94a3b8;margin-top:5px}
+.card .sub{font-size:11px;color:#64748b;margin-top:3px}
+.filters{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px 16px;margin-bottom:24px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.filters label{font-size:12.5px;color:#cbd5e1;display:flex;align-items:center;gap:6px}
+select,input[type=text],button.go{padding:7px 11px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;font-size:13px}
+input[type=text]{min-width:170px}
+button.go{background:#2563eb;border-color:#2563eb;cursor:pointer;font-weight:600}
+button.go:hover{background:#1d4ed8}
+.reset-link{color:#94a3b8;font-size:12.5px;text-decoration:none;margin-left:auto}
+.reset-link:hover{color:#f8fafc}
+section{margin-bottom:28px}
+h2{font-size:15.5px;font-weight:600;color:#e2e8f0;margin-bottom:12px;border-left:3px solid #3b82f6;padding-left:10px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+h2 small{font-size:12px;color:#94a3b8;font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px 13px;display:flex;align-items:center;gap:10px;font-size:13px}
+.chip strong{background:#1d4ed8;color:#dbeafe;padding:2px 8px;border-radius:12px;font-size:12px}
 .tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid #1e293b}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{background:#1e293b;color:#94a3b8;padding:10px 14px;text-align:left;font-weight:600}
-td{padding:10px 14px;border-top:1px solid #1e293b;vertical-align:top}
+th{background:#1e293b;color:#94a3b8;padding:10px 13px;text-align:left;font-weight:600}
+td{padding:10px 13px;border-top:1px solid #1e293b;vertical-align:middle}
 tr:hover td{background:#1e293b55}
 .badge{background:#1d4ed8;color:#bfdbfe;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
-.refresh{float:right;font-size:12px;color:#3b82f6;text-decoration:none;cursor:pointer;margin-left:12px}
+.mini-pill{display:inline-block;background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:2px 8px;border-radius:6px;font-size:11.5px;margin:2px 3px 2px 0}
 .pill{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:8px;font-size:12px;text-decoration:none;font-weight:600}
 .pill.on{background:#065f46;border-color:#10b981;color:#d1fae5}
-.logout{background:#dc2626;color:#fff;border:none;padding:8px 16px;border-radius:8px;
-  font-size:13px;cursor:pointer;font-weight:600;text-decoration:none}
+.user-tag{background:#312e81;color:#c7d2fe;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600}
+.logout{background:#dc2626;color:#fff;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:600;text-decoration:none}
 .logout:hover{background:#b91c1c}
+code{color:#93c5fd;font-size:12px}
 </style></head><body>
 <header>
-  <h1>🤖 IT Jobs Gujarat Bot — Admin Dashboard ${env.DB ? '<small style="font-size:12px;color:#34d399">(D1 Live)</small>' : ''}</h1>
+  <h1>🤖 IT Jobs India Bot — Analytics <small style="font-size:12px;color:#34d399">(D1 Live)</small></h1>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="user-tag">👤 ${escHtml(session.username)} (${escHtml(session.label)})</span>
     <span>🕒 ${timestamp}</span>
-    <a href="/jobs-history?key=${encodeURIComponent(key)}" class="pill">📋 Jobs History</a>
-    <a href="?key=${encodeURIComponent(key)}&auto=${autoRefresh ? '0' : '1'}" class="pill ${autoRefresh ? 'on' : ''}">${autoRefresh ? '🟢 Live 10s ON' : '⚪ Auto-Refresh OFF'}</a>
-    <a href="/stats" class="logout" onclick="localStorage.removeItem('bk')">🔓 Logout</a>
+    <a href="/jobs-history${keySuffix}" class="pill">📋 Jobs History</a>
+    <a href="/stats?${autoQuery}" class="pill ${autoRefresh ? "on" : ""}">${autoRefresh ? "🟢 Live 10s ON" : "⚪ Auto-Refresh"}</a>
+    <a href="/logout" class="logout">🔓 Logout</a>
   </div>
 </header>
 <div class="container">
 
   <div class="cards">
-    <div class="card"><div class="num">${totalUsers}</div><div class="lbl">👥 Total Users</div></div>
-    <div class="card"><div class="num">${totalInteractions}</div><div class="lbl">📊 Total Interactions</div></div>
-    <div class="card"><div class="num">${todayUsers}</div><div class="lbl">📅 Today's Users</div><div class="sub">${todayDate}</div></div>
-    <div class="card"><div class="num">${todayInteractions}</div><div class="lbl">⚡ Today's Actions</div></div>
-    <div class="card"><div class="num">${totalFeedback}</div><div class="lbl">📝 Feedbacks</div></div>
+    <div class="card"><div class="num">${totalUsers}</div><div class="lbl">👥 Total Users</div><div class="sub">All-time unique</div></div>
+    <div class="card"><div class="num">${totalInteractions}</div><div class="lbl">📊 Total Interactions</div><div class="sub">All-time actions</div></div>
+    <div class="card"><div class="num">${focusUsersCount}</div><div class="lbl">📅 ${selectedDate === "all" ? "Today's Users" : "Date Users"}</div><div class="sub">${escHtml(activeDateKey)}</div></div>
+    <div class="card"><div class="num">${focusActionsCount}</div><div class="lbl">⚡ ${selectedDate === "all" ? "Today's Actions" : "Date Actions"}</div><div class="sub">${escHtml(activeDateKey)}</div></div>
+    ${session.role === "owner"
+      ? `<div class="card"><div class="num">${feedbackList.length}</div><div class="lbl">📝 Feedbacks</div><div class="sub">Owner view</div></div>`
+      : `<div class="card"><div class="num">${Object.keys(SCOPES).length}</div><div class="lbl">🏙️ Active Cities</div><div class="sub">India Tech Hubs</div></div>`}
   </div>
 
+  <form class="filters" method="GET" action="/stats">
+    ${session.keyParam ? `<input type="hidden" name="key" value="${escHtml(session.keyParam)}">` : ""}
+    <label>📅 Date: <select name="date">${dateOptions}</select></label>
+    <label>🔍 Search: <input type="text" name="q" value="${escHtml(url.searchParams.get("q") || "")}" placeholder="Name or @username"></label>
+    <label>⚡ Activity:
+      <select name="min_int">
+        <option value="0"${minInt === 0 ? " selected" : ""}>All Users</option>
+        <option value="2"${minInt === 2 ? " selected" : ""}>2+ Interactions</option>
+        <option value="5"${minInt === 5 ? " selected" : ""}>5+ Power Users</option>
+      </select>
+    </label>
+    <label>↕️ Sort:
+      <select name="sort">
+        <option value="recent"${sortBy === "recent" ? " selected" : ""}>Most Recent</option>
+        <option value="active"${sortBy === "active" ? " selected" : ""}>Most Active</option>
+      </select>
+    </label>
+    <label>📄 Show:
+      <select name="limit">
+        <option value="25"${limitParam === "25" ? " selected" : ""}>Top 25</option>
+        <option value="50"${limitParam === "50" ? " selected" : ""}>Top 50</option>
+        <option value="all"${limitParam === "all" ? " selected" : ""}>All (${totalMatchedUsers})</option>
+      </select>
+    </label>
+    <button class="go" type="submit">Apply Filters</button>
+    <a class="reset-link" href="/stats${keySuffix}">↺ Reset</a>
+  </form>
+
   <section>
-    <h2>👥 All Users <a class="refresh" href="?key=${key}">🔄 Refresh</a></h2>
-    <div class="tbl-wrap"><table>
-      <thead><tr><th>Chat ID</th><th>Name</th><th>Username</th><th>Interactions</th><th>First Seen (IST)</th><th>Last Seen (IST)</th></tr></thead>
-      <tbody>${userRows}</tbody>
-    </table></div>
+    <h2>🔥 Feature &amp; City Traction <small>${selectedDate === "all" ? "All-time aggregated" : `Filtered: ${escHtml(selectedDate)}`}</small></h2>
+    <div class="chips">${topActionsHtml}</div>
   </section>
 
   <section>
-    <h2>📅 Daily Activity (Last 10 Days)</h2>
+    <h2>📅 Date-Wise Activity <small>Click any date to filter</small></h2>
     <div class="tbl-wrap"><table>
-      <thead><tr><th>Date</th><th>Unique Users</th><th>Interactions</th><th>Actions Breakdown</th></tr></thead>
+      <thead><tr><th>Date</th><th>Unique Users</th><th>Total Actions</th><th>Top Breakdown</th></tr></thead>
       <tbody>${dailyRows}</tbody>
     </table></div>
   </section>
 
   <section>
-    <h2>📝 Feedback / Issues (Latest 20)</h2>
+    <h2>👥 Users Directory <small>Showing ${visibleUsers.length} of ${totalMatchedUsers} matching users</small></h2>
     <div class="tbl-wrap"><table>
-      <thead><tr><th>Time (IST)</th><th>Name</th><th>Mobile</th><th>Telegram</th><th>Message</th></tr></thead>
-      <tbody>${fbRows}</tbody>
+      <thead><tr><th>#</th><th>User ID</th><th>Name</th><th>Username</th><th>Interactions</th><th>First Seen (IST)</th><th>Last Seen (IST)</th></tr></thead>
+      <tbody>${userRows}</tbody>
     </table></div>
   </section>
+
+  ${fbSectionHtml}
 
 </div>
 </body></html>`;
@@ -1009,14 +1365,17 @@ tr:hover td{background:#1e293b55}
       }
       // ────────────────────────────────────────────────────────────────────────
 
-      // ── /jobs-history (and /job-history) — password-protected date-wise jobs archive
+      // ── /jobs-history (and /job-history) — protected date-wise jobs archive ──
       if (request.method === "GET" && (url.pathname === "/jobs-history" || url.pathname === "/job-history")) {
-        const key = url.searchParams.get("key") || "";
-        const validKey = await verifyToken(key, env.ADMIN_KEY);
-        if (!validKey) {
-          return new Response(renderLoginHtml("/jobs-history"), { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+        const session = await getAuthSession(request, url, env);
+        if (!session) {
+          return new Response(renderLoginHtml("/jobs-history"), {
+            status: 200,
+            headers: { "Content-Type": "text/html;charset=UTF-8" },
+          });
         }
 
+        const keySuffix = authNavSuffix(session);
         const selectedDate = url.searchParams.get("date") || "all";
         const selectedScope = url.searchParams.get("scope") || "all";
         const { timestamp } = getISTDate();
@@ -1062,10 +1421,10 @@ tr:hover td{background:#1e293b55}
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif}
-header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:20px 32px;
+header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:18px 28px;
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b}
-header h1{font-size:20px;font-weight:700}header span{font-size:13px;color:#94a3b8}
-.container{max-width:1180px;margin:0 auto;padding:28px 20px}
+header h1{font-size:19px;font-weight:700}header span{font-size:12.5px;color:#94a3b8}
+.container{max-width:1180px;margin:0 auto;padding:24px 18px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:24px}
 .card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;text-align:center}
 .card .num{font-size:32px;font-weight:800;color:#38bdf8}
@@ -1082,7 +1441,8 @@ th{background:#1e293b;color:#94a3b8;padding:10px 14px;text-align:left;font-weigh
 td{padding:10px 14px;border-top:1px solid #1e293b;vertical-align:top}
 tr:hover td{background:#1e293b55}
 .pill{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:8px;font-size:12px;text-decoration:none;font-weight:600}
-.logout{background:#dc2626;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none}
+.user-tag{background:#312e81;color:#c7d2fe;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600}
+.logout{background:#dc2626;color:#fff;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:600;text-decoration:none}
 .btn-link{display:inline-block;background:#1d4ed8;color:#fff;padding:4px 10px;border-radius:6px;font-size:12px;text-decoration:none;margin-bottom:4px}
 .btn-link:hover{background:#2563eb}
 .tag{padding:3px 9px;border-radius:16px;font-size:11.5px;font-weight:600;white-space:nowrap}
@@ -1091,11 +1451,12 @@ tr:hover td{background:#1e293b55}
 .errbox{background:#1e293b;border:1px solid #475569;border-radius:10px;padding:24px;text-align:center;color:#94a3b8}
 </style></head><body>
 <header>
-  <h1>📋 IT Jobs Gujarat Bot — Date-wise Jobs History</h1>
+  <h1>📋 IT Jobs India Bot — Date-wise Jobs History</h1>
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="user-tag">👤 ${escHtml(session.username)} (${escHtml(session.label)})</span>
     <span>🕒 ${timestamp}</span>
-    <a href="/stats?key=${encodeURIComponent(key)}" class="pill">📊 User Stats</a>
-    <a href="/jobs-history" class="logout">🔓 Logout</a>
+    <a href="/stats${keySuffix}" class="pill">📊 User Stats</a>
+    <a href="/logout" class="logout">🔓 Logout</a>
   </div>
 </header>
 <div class="container">
@@ -1107,7 +1468,7 @@ tr:hover td{background:#1e293b55}
   </div>
 
   <form class="filters" method="GET" action="/jobs-history">
-    <input type="hidden" name="key" value="${escHtml(key)}">
+    ${session.keyParam ? `<input type="hidden" name="key" value="${escHtml(session.keyParam)}">` : ""}
     <label>📅 Date: <select name="date">${dateOptions}</select></label>
     <label>📍 Region:
       <select name="scope">
@@ -1126,7 +1487,7 @@ tr:hover td{background:#1e293b55}
       }
       // ────────────────────────────────────────────────────────────────────────
 
-      return new Response("IT Jobs Gujarat Bot Worker is running.", { status: 200 });
+      return new Response("IT Jobs India Bot Worker is running.", { status: 200 });
     } catch (err) {
       console.error(JSON.stringify({
         message: "unhandled worker error",
