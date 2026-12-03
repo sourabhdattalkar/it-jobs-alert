@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-03 (11:10 PM IST)  
+**Last Updated:** 2026-12-03 (11:52 PM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `99bab2c8-c9b9-43eb-9b70-f73abb1345fc` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps live)  
+**Active Deployment:** Cloudflare Worker Version `d1c20966-4de5-45af-801e-be4b321ecf73` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps + Account Dropdown Menu live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -85,6 +85,8 @@
   - **AI ATS Optimizer & 4-Template Selectable PDF Export** (`/student/ats-resume` + `Classic Campus`, `Modern Tech`, `Project-First`, `Compact One-Pager` + `jsPDF` selectable vector PDF).
 - [x] `GEMINI_API_KEY` added to Cloudflare Worker secrets and full Gmail + Telegram + ATS Resume flow verified end-to-end by owner!
 - [x] **Owner `+1` Credit Action (`POST /admin/student-credit`):** One-click credit top-up button next to each student inside Owner `/stats`.
+- [x] **Privacy-First PDF Download Notice (`cdfedc9`):** Warning banner above `Download Selectable ATS PDF` reminding students to save their PDF locally because zero resume text/files are stored on servers.
+- [x] **Topbar Account Dropdown Menu & `/account` Hub (`d1c20966`):** Replaced bare `Sign out` pill across `/`, `/roadmaps`, `/roadmaps?role=...`, and `/account` with an accessible Account Dropdown Menu (`👤 My Profile`, `💳 Credits & Usage` with live credit badge & `ats_history` log, `⚙️ Settings & Privacy` with full account erase across `student_accounts` + `ats_history` + `roadmap_progress`, and `🚪 Sign out`).
 
 ### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature — ✅ LIVE)
 - [x] **Live Deployed (`99bab2c8`):** `roadmaps` + `roadmap_progress` tables created & seeded on remote D1 with **14 complete Career Roadmaps** (10 rich profiles parsed from private `data_science_career_roadmap.docx` + 4 IT fresher profiles: *Full Stack React/Node, Flutter Mobile, QA Automation, UI/UX*) — raw `.docx`/`.md` content files gitignored so proprietary IP stays off public GitHub.

@@ -1304,8 +1304,8 @@ progress.ats-bar::-moz-progress-bar{background:var(--brand);border-radius:999px;
 .role-foot{padding-block-start:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--accent)}
 .filter-strip{display:flex;gap:8px;overflow-x:auto;padding-block-end:6px;margin-block-end:18px;scrollbar-width:auto}
 .filter-btn{flex:none;padding:8px 15px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font-size:13px;font-weight:700;cursor:pointer}
-.filter-btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+  color:var(--text);font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.filter-btn[aria-pressed="true"],.filter-btn[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff}
 .phase-stack{display:grid;gap:14px;margin-block-start:16px}
 details.phase-bento{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:clip;box-shadow:0 4px 16px rgba(15,23,42,.04)}
 details.phase-bento[open]{border-color:var(--accent)}
@@ -1331,7 +1331,231 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .concept-bento strong{display:block;font-size:13.5px;margin-block-end:3px;color:var(--text)}
 .concept-bento span{font-size:12.5px;color:var(--muted)}
 .copy-toast{position:fixed;inset-block-end:20px;inset-inline:50% auto;translate:-50% 0;z-index:60;
-  background:#0f172a;color:#f8fafc;border:1px solid #334155;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35)}`;
+  background:#0f172a;color:#f8fafc;border:1px solid #334155;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.account-trigger{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:border-color .15s,background .15s}
+.account-trigger:hover{border-color:var(--accent)}
+.account-trigger:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.account-trigger[aria-expanded="true"],.account-trigger.is-current{border-color:var(--brand);background:var(--brand-soft)}
+.acct-mini-av{inline-size:26px;block-size:26px;border-radius:50%;object-fit:cover;background:var(--brand);color:#fff;
+  display:inline-grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.acct-caret{font-size:11px;color:var(--muted);transition:rotate .15s}
+.account-trigger[aria-expanded="true"] .acct-caret{rotate:180deg}
+.account-popover{min-inline-size:248px;max-inline-size:min(300px,calc(100vw - 16px));padding:6px;border-radius:16px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);box-shadow:0 18px 42px rgba(15,23,42,.18)}
+@supports not selector(:popover-open){[popover]:not(.\\:popover-open){display:none}}
+[popover]:is(:popover-open,.\\:popover-open){display:block}
+@supports(position-area:block-end){
+  [popover]:has(> [focusgroup~="menu"]){
+    position-area:block-end span-inline-start;
+    position-try-fallbacks:flip-block,flip-inline,flip-block flip-inline;
+    inset:auto;
+    margin:6px 0 0;
+  }
+}
+@supports not (position-area:block-end){
+  .account-popover{position:fixed;inset:auto;margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  @supports selector(:popover-open){
+    [popover]:has(> [focusgroup~="menu"]){
+      opacity:0;
+      translate:0 -.25rem;
+      transition:opacity,translate,display,overlay;
+      transition-duration:.15s;
+      transition-behavior:allow-discrete;
+    }
+    [popover]:has(> [focusgroup~="menu"]):popover-open{
+      opacity:1;
+      translate:0 0;
+      transition-duration:.1s;
+    }
+    @starting-style{
+      [popover]:has(> [focusgroup~="menu"]):popover-open{opacity:0;translate:0 -.25rem}
+    }
+  }
+}
+.account-head{padding:10px 12px 9px;border-bottom:1px solid var(--border);margin-block-end:4px;display:grid;gap:2px}
+.account-head strong{font-size:13.5px;font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-head span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[focusgroup~="menu"]{--menu-icon-size:1.25rem;display:grid;gap:2px}
+[focusgroup~="menu"] > a,[focusgroup~="menu"] > button{
+  display:flex;align-items:center;gap:.55rem;inline-size:100%;padding:9px 11px;border-radius:10px;border:0;
+  background:transparent;color:var(--text);font:inherit;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer;text-align:start}
+[focusgroup~="menu"] > a:hover,[focusgroup~="menu"] > button:hover{background:var(--surface-alt)}
+[focusgroup~="menu"] > a:focus-visible,[focusgroup~="menu"] > button:focus-visible{background:var(--brand-soft);color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
+[focusgroup~="menu"] .mi-icon{flex:none;inline-size:var(--menu-icon-size);text-align:center}
+[focusgroup~="menu"] .hint{margin-inline-start:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--brand-soft);color:var(--accent)}
+[focusgroup~="menu"] > hr{border:0;border-top:1px solid var(--border);margin-block:4px}
+[focusgroup~="menu"] > a.mi-danger{color:#ef4444}
+[focusgroup~="menu"] > a.mi-danger:hover,[focusgroup~="menu"] > a.mi-danger:focus-visible{background:var(--err-bg);color:var(--err-fg)}
+.acct-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;margin-block-start:12px}
+.acct-table{inline-size:100%;border-collapse:collapse;font-size:13px}
+.acct-table th,.acct-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:start;white-space:nowrap}
+.acct-table th{background:var(--surface-alt);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.acct-table tr:last-child td{border-bottom:0}`;
+
+const ACCOUNT_MENU_SCRIPT = `<script>
+(function(){
+  if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
+    import("https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js").catch(() => {});
+  }
+  const trigger = document.getElementById("account-trigger");
+  const menu = document.getElementById("account-menu");
+  const group = menu ? menu.querySelector('[focusgroup~="menu"]') : null;
+  if (!trigger || !menu || !group) return;
+
+  if (!("commandForElement" in HTMLButtonElement.prototype)) {
+    trigger.setAttribute("popovertarget", "account-menu");
+  }
+  if (typeof ToggleEvent !== "undefined" && !("source" in ToggleEvent.prototype)) {
+    trigger.style.anchorName = "--acct-anchor";
+    menu.style.positionAnchor = "--acct-anchor";
+  }
+
+  const enterOnOpen = new WeakSet();
+  let pointerTrigger = null;
+
+  function getItems() {
+    return Array.from(group.querySelectorAll("a[href], button")).filter(
+      (el) => el.closest("[focusgroup]") === group && !el.disabled && el.getAttribute("aria-disabled") !== "true"
+    );
+  }
+  function isOpen() {
+    return menu.matches(":popover-open");
+  }
+  function positionFallback() {
+    if (typeof CSS !== "undefined" && CSS.supports("position-area", "block-end")) return;
+    const r = trigger.getBoundingClientRect();
+    const mr = menu.getBoundingClientRect();
+    const mw = mr.width || 256;
+    const mh = mr.height || 230;
+    let left = r.right - mw;
+    left = Math.max(8, Math.min(left, window.innerWidth - mw - 8));
+    let top = r.bottom + 6;
+    if (top + mh > window.innerHeight - 8 && r.top - mh - 6 >= 8) {
+      top = r.top - mh - 6;
+    }
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
+  }
+
+  trigger.addEventListener("pointerdown", () => { pointerTrigger = trigger; });
+  trigger.addEventListener("click", () => {
+    if (pointerTrigger !== trigger) enterOnOpen.add(menu);
+    pointerTrigger = null;
+  });
+  trigger.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (isOpen()) {
+        getItems()[0]?.focus({ preventScroll: true });
+      } else {
+        pointerTrigger = null;
+        enterOnOpen.add(menu);
+        trigger.click();
+      }
+    }
+  });
+
+  menu.addEventListener("toggle", () => {
+    const open = isOpen();
+    trigger.setAttribute("aria-expanded", String(open));
+    if (!open) return;
+    positionFallback();
+    if (enterOnOpen.has(menu)) {
+      enterOnOpen.delete(menu);
+      getItems()[0]?.focus({ preventScroll: true });
+    } else {
+      trigger.focus({ preventScroll: true });
+    }
+  });
+
+  if (!("focusGroup" in HTMLElement.prototype)) {
+    group.setAttribute("role", "menu");
+    getItems().forEach((item) => {
+      if (!item.hasAttribute("role")) item.setAttribute("role", "menuitem");
+    });
+  }
+
+  group.addEventListener("keydown", (e) => {
+    const items = getItems();
+    const current = items.indexOf(document.activeElement);
+    if (e.key === "Home" || e.key === "End") {
+      if (!items.length) return;
+      e.preventDefault();
+      items[e.key === "Home" ? 0 : items.length - 1].focus({ preventScroll: true });
+      return;
+    }
+    if (!("focusGroup" in HTMLElement.prototype) && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      if (current < 0 || !items.length) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const next = (current + (e.key === "ArrowUp" ? -1 : 1) + items.length) % items.length;
+      items[next].focus({ preventScroll: true });
+      return;
+    }
+    if (e.key === "Tab" && isOpen()) {
+      menu.hidePopover?.();
+    }
+  }, true);
+
+  group.addEventListener("pointermove", (e) => {
+    const item = e.target.closest ? e.target.closest("a[href], button") : null;
+    if (!item || !group.contains(item)) return;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    if (hit && item.contains(hit) && document.activeElement !== item) {
+      item.focus({ preventScroll: true });
+    }
+  });
+
+  document.addEventListener("focusin", (e) => {
+    if (isOpen() && !menu.contains(e.target) && !trigger.contains(e.target)) {
+      menu.hidePopover?.();
+    }
+  });
+})();
+</script>`;
+
+function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", brandLabel = "🎓 IT Jobs India", brandSub = "Student Workspace" } = {}) {
+  const tgLinked = Boolean(student.telegram_chat_id);
+  const creditsLeft = Number(student.ats_credits_left ?? 1);
+  const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
+  const rawFirst = (student.full_name || student.email.split("@")[0] || "Account").trim().split(/\s+/)[0];
+  const shortName = rawFirst.length > 14 ? rawFirst.slice(0, 13) + "…" : rawFirst;
+  const miniAvatar = student.avatar_url
+    ? `<img class="acct-mini-av" src="${escHtml(student.avatar_url)}" alt="">`
+    : `<span class="acct-mini-av" aria-hidden="true">${escHtml(initial)}</span>`;
+
+  return `<header class="topbar">
+  <a class="brand" href="${escHtml(brandHref)}">${escHtml(brandLabel)} <span style="font-weight:500;color:var(--muted)">· ${escHtml(brandSub)}</span></a>
+  <nav class="nav-actions" aria-label="Student Workspace">
+    <a class="nav-pill" href="/"${activePage === "ats" ? ' aria-current="page"' : ""}>📄 ATS Resume</a>
+    ${tgLinked ? `<a class="nav-pill" href="/roadmaps"${activePage === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ Career Roadmaps</a>` : ""}
+    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Jobs Bot</a>
+    <button id="account-trigger" class="account-trigger${activePage === "account" ? " is-current" : ""}" type="button" aria-haspopup="menu" aria-expanded="false"
+      commandfor="account-menu" command="toggle-popover">
+      ${miniAvatar}
+      <span>${escHtml(shortName)}</span>
+      <span class="acct-caret" aria-hidden="true">▾</span>
+    </button>
+    <div id="account-menu" class="account-popover" popover="auto">
+      <div class="account-head">
+        <strong>${escHtml(student.full_name || "Student")}</strong>
+        <span>${escHtml(student.email)}</span>
+        <span style="color:${tgLinked ? "var(--ok-fg)" : "var(--warn-fg)"};font-weight:700;margin-top:2px">${tgLinked ? "✅ Telegram Linked" : "⏳ Telegram Unlinked"}</span>
+      </div>
+      <div focusgroup="menu nomemory" aria-labelledby="account-trigger">
+        <a href="/account?tab=profile"><span class="mi-icon" aria-hidden="true">👤</span><span>My Profile</span></a>
+        <a href="/account?tab=credits"><span class="mi-icon" aria-hidden="true">💳</span><span>Credits &amp; Usage</span><span class="hint" id="nav-credits-hint">${creditsLeft} left</span></a>
+        <a href="/account?tab=settings"><span class="mi-icon" aria-hidden="true">⚙️</span><span>Settings &amp; Privacy</span></a>
+        <hr>
+        <a href="/student/logout" class="mi-danger"><span class="mi-icon" aria-hidden="true">🚪</span><span>Sign out</span></a>
+      </div>
+    </div>
+  </nav>
+</header>`;
+}
 
 function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupHint = false }) {
   const callbackUri = `${origin}/student/auth/callback`;
@@ -1952,6 +2176,8 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
           }
           currentResume = data.resume;
           creditsBadge.textContent = String(data.creditsLeft);
+          const navHint = document.getElementById("nav-credits-hint");
+          if (navHint) navHint.textContent = data.creditsLeft + " left";
           btnGen.disabled = Number(data.creditsLeft) < 1;
           btnGen.textContent = "✨ Create ATS-Friendly Resume (" + data.creditsLeft + " Credit Left)";
           renderScore(data.before, data.after);
@@ -2075,21 +2301,13 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
 <title>Student Workspace – ${escHtml(student.full_name || student.email)}</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body>
-<header class="topbar">
-  <a class="brand" href="/">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Student Workspace</span></a>
-  <nav class="nav-actions" aria-label="Student Account">
-    <a class="nav-pill" href="/" aria-current="page">📄 ATS Resume</a>
-    ${tgLinked ? `<a class="nav-pill" href="/roadmaps">🗺️ Career Roadmaps</a>` : ""}
-    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Jobs Bot</a>
-    <a class="nav-pill" href="/student/logout">Sign out</a>
-  </nav>
-</header>
+${renderStudentTopbar(student, { activePage: "ats", brandSub: "Student Workspace" })}
 
 <main class="wrap" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(12px,3vw,20px)">
   ${savedMsg ? `<div class="alert ok no-print" role="status">${escHtml(savedMsg)}</div>` : ""}
 
   <section class="panel no-print" aria-labelledby="welcome-heading">
-    <div class="profile-row" style="justify-content:space-between">
+    <div class="profile-row" style="justify-content:space-between;margin-block-end:0">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
         ${avatarHtml}
         <div>
@@ -2097,44 +2315,224 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
           <p style="font-size:13.5px;color:var(--muted)">${escHtml(student.email)} · ${tgLinked ? "✅ Telegram Verified" : "⏳ Link Telegram below"}</p>
         </div>
       </div>
-      ${tgLinked ? `<a class="nav-pill cta" style="padding:10px 18px;font-size:14px" href="/roadmaps">🗺️ Explore Career Roadmaps →</a>` : ""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${tgLinked ? `<a class="nav-pill cta" style="padding:10px 18px;font-size:14px" href="/roadmaps">🗺️ Explore Career Roadmaps →</a>` : ""}
+        <a class="btn-secondary" style="padding:9px 15px;font-size:13.5px" href="/account?tab=credits">💳 Credits (${creditsLeft}/1)</a>
+      </div>
     </div>
   </section>
 
   ${gateOrAtsSection}
 
-  <div class="dash-grid no-print">
-    <section class="panel" aria-labelledby="profile-heading">
-      <h2 id="profile-heading">Your Preferences</h2>
-      <form method="POST" action="/student/profile">
-        <div class="field">
-          <label for="full-name">Full Name</label>
-          <input type="text" id="full-name" name="full_name" value="${escHtml(student.full_name || "")}"
-            autocomplete="name" enterkeyhint="next" required>
-        </div>
-        <div class="field">
-          <label for="target-city">Preferred Job City</label>
-          <select id="target-city" name="target_city">${cityOptions}</select>
-        </div>
-        <button type="submit" class="btn-primary">Save Profile</button>
-      </form>
-    </section>
-
-    <section class="panel" aria-labelledby="quick-heading">
-      <h2 id="quick-heading">Quick Access &amp; Privacy</h2>
-      <p style="font-size:13.5px;color:var(--muted);margin-bottom:14px">Get instant daily fresher job cards directly inside Telegram.</p>
-      <a class="nav-pill cta" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Browse Live Jobs on Telegram</a>
-      <details class="setup" style="margin-top:18px">
-        <summary style="color:#ef4444">Account &amp; Privacy Controls</summary>
-        <p style="margin:8px 0">You can permanently erase your student account from our database at any time.</p>
-        <form method="POST" action="/student/delete">
-          <button type="submit" class="btn-danger">Delete My Account</button>
-        </form>
-      </details>
-    </section>
-  </div>
   <p class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</p>
 </main>
+${ACCOUNT_MENU_SCRIPT}
+</body></html>`;
+}
+
+function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [], savedMsg = "") {
+  const tab = ["profile", "credits", "settings"].includes(activeTab) ? activeTab : "profile";
+  const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
+  const avatarHtml = student.avatar_url
+    ? `<img class="avatar" src="${escHtml(student.avatar_url)}" alt="">`
+    : `<div class="avatar" aria-hidden="true">${escHtml(initial)}</div>`;
+  const tgLinked = Boolean(student.telegram_chat_id);
+  const creditsLeft = Number(student.ats_credits_left ?? 1);
+  const currentMonth = getISTDate().date.slice(0, 7);
+  const cityOptions = Object.entries(SCOPES)
+    .map(([k, v]) => `<option value="${escHtml(k)}"${student.target_city === k ? " selected" : ""}>${escHtml(v.label)}</option>`)
+    .join("");
+  const currentCityLabel = SCOPES[student.target_city]?.label || SCOPES.ahm.label;
+
+  let tabBodyHtml = "";
+  if (tab === "profile") {
+    tabBodyHtml = `
+    <div class="dash-grid">
+      <section class="panel" aria-labelledby="prof-edit-heading">
+        <span class="pill-badge">👤 Personal Details</span>
+        <h2 id="prof-edit-heading" style="font-size:18px">Edit Student Profile</h2>
+        <p class="sub">Keep your full name and preferred job city updated for personalized fresher alerts and ATS templates.</p>
+        <form method="POST" action="/student/profile">
+          <div class="field">
+            <label for="full-name">Full Name</label>
+            <input type="text" id="full-name" name="full_name" value="${escHtml(student.full_name || "")}"
+              autocomplete="name" enterkeyhint="done" maxlength="80" required>
+          </div>
+          <div class="field">
+            <label for="acct-email">Verified Google Email</label>
+            <input type="email" id="acct-email" value="${escHtml(student.email)}" readonly
+              style="opacity:.78;cursor:not-allowed">
+            <p class="privacy-aside">Authenticated via Google OAuth 2.0 (primary account identifier).</p>
+          </div>
+          <div class="field">
+            <label for="target-city">Preferred Job City</label>
+            <select id="target-city" name="target_city">${cityOptions}</select>
+          </div>
+          <button type="submit" class="btn-primary">💾 Save Profile Changes</button>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="prof-conn-heading">
+        <span class="pill-badge" style="background:var(--brand-soft);color:var(--accent)">🔗 Connected Accounts</span>
+        <h2 id="prof-conn-heading" style="font-size:18px">Account &amp; Verification Status</h2>
+        <ul class="meta-list" style="margin-block:12px 18px">
+          <li>📧 <strong>Google Login:</strong> ${escHtml(student.email)} (Verified)</li>
+          <li>📍 <strong>Preferred City:</strong> ${escHtml(currentCityLabel)}</li>
+          <li>🤖 <strong>Telegram Link:</strong> ${
+            tgLinked
+              ? `✅ Verified (ID: <code>${escHtml(student.telegram_chat_id)}</code>${student.telegram_username ? ` · @${escHtml(student.telegram_username)}` : ""})`
+              : "⏳ Not linked yet"
+          }</li>
+          <li>🗓️ <strong>Joined:</strong> ${escHtml(student.created_at_ist || "—")}</li>
+          <li>🕒 <strong>Last Sign-in:</strong> ${escHtml(student.last_login_ist || "—")}</li>
+        </ul>
+        <div class="btn-row">
+          ${
+            tgLinked
+              ? `<a class="nav-pill cta" style="padding:10px 18px" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Open @TrendingITjobsbot</a>`
+              : `<a class="nav-pill cta" style="padding:10px 18px" href="/student/telegram-link" target="_blank" rel="noopener">🤖 Link Telegram (1-Tap)</a>`
+          }
+          <a class="btn-secondary" href="/account?tab=credits">💳 Check Credits →</a>
+        </div>
+      </section>
+    </div>`;
+  } else if (tab === "credits") {
+    const historyRowsHtml = atsHistory.length
+      ? `<div class="acct-table-wrap">
+          <table class="acct-table">
+            <thead>
+              <tr>
+                <th>Date (IST)</th>
+                <th>Target IT Role</th>
+                <th>ATS Score Boost</th>
+                <th>Template</th>
+                <th>JD Mode</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${atsHistory.map((h) => {
+                const before = Number(h.before_score || 0);
+                const after = Number(h.after_score || 0);
+                const diff = after - before;
+                const diffStr = diff >= 0 ? `+${diff}%` : `${diff}%`;
+                return `<tr>
+                  <td>${escHtml(h.created_at_ist || "—")}</td>
+                  <td><strong>${escHtml(h.target_role || "IT Fresher")}</strong></td>
+                  <td>${before}% → <strong>${after}%</strong> <span class="lvl-pill beg" style="margin-inline-start:6px">${diffStr}</span></td>
+                  <td style="text-transform:capitalize">${escHtml(h.template_id || "classic")}</td>
+                  <td>${Number(h.had_jd) ? "Custom JD" : "Auto Role"}</td>
+                </tr>`;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>`
+      : `<div style="padding:20px;border-radius:12px;border:1px dashed var(--border);background:var(--surface-alt);text-align:center;margin-top:12px">
+          <p style="font-size:14px;color:var(--muted);margin-bottom:12px">You haven't generated an AI-optimized ATS resume yet.</p>
+          <a class="nav-pill cta" style="padding:10px 18px" href="/">📄 Open ATS Resume Studio</a>
+        </div>`;
+
+    tabBodyHtml = `
+    <section class="panel" style="margin-block-start:18px" aria-labelledby="cred-overview-heading">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px">
+        <div>
+          <span class="pill-badge">💳 Monthly Quota &amp; Perks</span>
+          <h2 id="cred-overview-heading" style="font-size:19px">Credits &amp; Usage Summary</h2>
+        </div>
+        <a class="nav-pill cta" style="padding:9px 16px" href="/">✨ Use ATS Resume Builder</a>
+      </div>
+      <div class="score-cards" style="margin-block:14px">
+        <div class="score-tile">
+          <strong>${creditsLeft} / 1</strong>
+          <span style="font-size:12.5px;color:var(--muted)">Monthly ATS Resume Credits Left</span>
+        </div>
+        <div class="score-tile">
+          <strong style="color:#10b981">Unlimited</strong>
+          <span style="font-size:12.5px;color:var(--muted)">Free ATS Score % Checks</span>
+        </div>
+        <div class="score-tile">
+          <strong>${escHtml(student.ats_reset_month || currentMonth)}</strong>
+          <span style="font-size:12.5px;color:var(--muted)">Current Cycle · Auto-Resets Monthly</span>
+        </div>
+      </div>
+      <div class="alert warn" style="margin-block-end:0">
+        💡 <strong>How credits work:</strong> Checking your ATS Score % and reading all 14+ Career Roadmaps are <strong>100% unlimited &amp; free</strong>. Creating a full AI-rewritten ATS Resume uses <strong>1 credit</strong> and automatically refreshes to 1 free credit every new month. Remember to download your PDF right away — we never store your resume files!
+      </div>
+    </section>
+
+    <section class="panel" style="margin-block-start:18px" aria-labelledby="cred-hist-heading">
+      <h2 id="cred-hist-heading" style="font-size:18px">Recent ATS Resume Optimizations</h2>
+      <p style="font-size:13px;color:var(--muted)">🔒 Privacy-first log: only target role and score improvement % are recorded — never your resume text or PDF.</p>
+      ${historyRowsHtml}
+    </section>`;
+  } else {
+    tabBodyHtml = `
+    <div class="dash-grid">
+      <section class="panel" aria-labelledby="set-priv-heading">
+        <span class="pill-badge">🛡️ Privacy &amp; Session</span>
+        <h2 id="set-priv-heading" style="font-size:18px">Privacy Promise &amp; Job Alerts</h2>
+        <ul class="unlock-list" style="margin-block-start:10px;padding-block-start:0;border-top:0">
+          <li>🔒 <strong>Zero Resume Storage:</strong> Uploaded <code>.pdf</code> and <code>.docx</code> resumes are parsed directly in your browser. We never store your resume files or PDFs on our servers.</li>
+          <li>🗺️ <strong>Synced Roadmap Progress:</strong> Your topic checkmarks across Career Roadmaps save automatically so you can study across phone and laptop.</li>
+          <li>🤖 <strong>Telegram Job Alerts:</strong> Manage daily Gujarat &amp; India IT fresher alerts anytime inside <code>@TrendingITjobsbot</code> using <code>/start</code>.</li>
+        </ul>
+        <div class="btn-row" style="margin-block-start:18px">
+          <a class="btn-secondary" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Manage Telegram Alerts</a>
+          <a class="btn-secondary" href="/student/logout">🚪 Sign out on this device</a>
+        </div>
+      </section>
+
+      <section class="panel" style="border-color:rgba(239,68,68,.4)" aria-labelledby="set-del-heading">
+        <span class="pill-badge" style="background:var(--err-bg);color:var(--err-fg)">⚠️ Danger Zone</span>
+        <h2 id="set-del-heading" style="font-size:18px;color:#ef4444">Delete Student Account</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-block-end:14px">
+          Permanently erase your student profile (<strong>${escHtml(student.email)}</strong>), Telegram link, ATS score history, and saved roadmap progress from our database.
+        </p>
+        <form method="POST" action="/student/delete">
+          <label style="display:flex;align-items:flex-start;gap:9px;font-size:13px;font-weight:600;cursor:pointer;margin-block-end:14px">
+            <input type="checkbox" name="confirm_delete" value="1" required style="inline-size:17px;block-size:17px;margin-top:2px;flex-shrink:0">
+            <span>I understand this permanently deletes my account and saved roadmap progress.</span>
+          </label>
+          <button type="submit" class="btn-danger">🗑️ Permanently Delete My Account</button>
+        </form>
+      </section>
+    </div>`;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Account (${escHtml(tab.charAt(0).toUpperCase() + tab.slice(1))}) – IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body>
+${renderStudentTopbar(student, { activePage: "account", brandSub: "Account" })}
+
+<main class="wrap" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(12px,3vw,20px)">
+  ${savedMsg ? `<div class="alert ok" role="status">${escHtml(savedMsg)}</div>` : ""}
+
+  <section class="bento-hero" style="padding:clamp(16px,3vw,24px);margin-block-end:16px" aria-labelledby="acct-heading">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        ${avatarHtml}
+        <div>
+          <h1 id="acct-heading" style="font-size:clamp(18px,3.5vw,23px);font-weight:800">${escHtml(student.full_name || "Student")}</h1>
+          <p style="font-size:13.5px;color:var(--muted)">${escHtml(student.email)} · ${tgLinked ? "✅ Telegram Linked" : "⏳ Link Telegram to unlock tools"}</p>
+        </div>
+      </div>
+      <nav class="filter-strip" style="margin-block-end:0;padding-block-end:0" aria-label="Account sections">
+        <a class="filter-btn" href="/account?tab=profile"${tab === "profile" ? ' aria-current="page"' : ""}>👤 My Profile</a>
+        <a class="filter-btn" href="/account?tab=credits"${tab === "credits" ? ' aria-current="page"' : ""}>💳 Credits &amp; Usage</a>
+        <a class="filter-btn" href="/account?tab=settings"${tab === "settings" ? ' aria-current="page"' : ""}>⚙️ Settings &amp; Privacy</a>
+      </nav>
+    </div>
+  </section>
+
+  ${tabBodyHtml}
+
+  <p class="footer-note" style="margin-block-start:24px">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</p>
+</main>
+${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
@@ -2296,15 +2694,7 @@ function renderRoadmapsHubHtml(student, roadmaps, progressMap) {
 <div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
 <div class="print-lock-msg">🔒 Protected Content — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
 
-<header class="topbar">
-  <a class="brand" href="/">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Career Roadmaps</span></a>
-  <nav class="nav-actions" aria-label="Student Account">
-    <a class="nav-pill" href="/">📄 ATS Resume</a>
-    <a class="nav-pill" href="/roadmaps" aria-current="page">🗺️ Career Roadmaps</a>
-    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Jobs Bot</a>
-    <a class="nav-pill" href="/student/logout">Sign out</a>
-  </nav>
-</header>
+${renderStudentTopbar(student, { activePage: "roadmaps", brandSub: "Career Roadmaps" })}
 
 <main class="wrap protected-zone" style="padding-block:clamp(18px,3.5vw,30px);padding-inline:clamp(14px,3vw,20px)">
   <section class="bento-hero" aria-labelledby="hub-heading">
@@ -2388,6 +2778,7 @@ function renderRoadmapsHubHtml(student, roadmaps, progressMap) {
 })();
 </script>
 ${ANTI_COPY_SHIELD_SCRIPT}
+${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
@@ -2453,14 +2844,7 @@ function renderRoadmapDetailHtml(student, row, checkedList) {
 <div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
 <div class="print-lock-msg">🔒 Protected Content — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
 
-<header class="topbar">
-  <a class="brand" href="/roadmaps">← All Roadmaps <span style="font-weight:500;color:var(--muted)">· ${escHtml(row.title)}</span></a>
-  <nav class="nav-actions" aria-label="Student Account">
-    <a class="nav-pill" href="/">📄 ATS Resume</a>
-    <a class="nav-pill" href="/roadmaps" aria-current="page">🗺️ Roadmaps</a>
-    <a class="nav-pill" href="/student/logout">Sign out</a>
-  </nav>
-</header>
+${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: "/roadmaps", brandLabel: "← All Roadmaps", brandSub: row.title })}
 
 <main class="wrap protected-zone" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(14px,3vw,20px)">
   <section class="bento-hero" aria-labelledby="rm-title">
@@ -2531,6 +2915,7 @@ function renderRoadmapDetailHtml(student, row, checkedList) {
 })();
 </script>
 ${ANTI_COPY_SHIELD_SCRIPT}
+${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
@@ -3388,6 +3773,28 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         }
       }
 
+      if (request.method === "GET" && url.pathname === "/account") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        const tabParam = (url.searchParams.get("tab") || "profile").trim().toLowerCase();
+        const activeTab = ["profile", "credits", "settings"].includes(tabParam) ? tabParam : "profile";
+        const savedMsg = url.searchParams.get("saved") ? "✅ Profile preferences updated successfully." : "";
+        let atsHistory = [];
+        if (env.DB && activeTab === "credits") {
+          await ensureStudentTable(env);
+          atsHistory = (
+            await env.DB.prepare(
+              "SELECT target_role, before_score, after_score, template_id, had_jd, created_at_ist FROM ats_history WHERE email = ? ORDER BY id DESC LIMIT 25"
+            )
+              .bind(student.email)
+              .all()
+          ).results || [];
+        }
+        return studentHtmlResponse(renderStudentAccountHtml(student, activeTab, atsHistory, savedMsg));
+      }
+
       if (request.method === "POST" && url.pathname === "/student/profile") {
         const student = await getStudentSession(request, env);
         if (!student) {
@@ -3403,7 +3810,7 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
             .bind(fullName, targetCity, student.email)
             .run();
         }
-        return new Response(null, { status: 302, headers: { Location: "/student?saved=1" } });
+        return new Response(null, { status: 302, headers: { Location: "/account?tab=profile&saved=1" } });
       }
 
       if (request.method === "GET" && url.pathname === "/student/logout") {
@@ -3548,6 +3955,8 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         }
         if (env.DB) {
           await ensureStudentTable(env);
+          await env.DB.prepare("DELETE FROM roadmap_progress WHERE email = ?").bind(student.email).run();
+          await env.DB.prepare("DELETE FROM ats_history WHERE email = ?").bind(student.email).run();
           await env.DB.prepare("DELETE FROM student_accounts WHERE email = ?").bind(student.email).run();
         }
         return new Response(null, {
