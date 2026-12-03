@@ -13,6 +13,8 @@ daily_jobs/whatsapp_*.txt
 node_modules/
 open_stats.bat
 data/companies_raw.csv
+data/*.docx
+data/*Roadmap*.md
 .dev.vars
 **/.dev.vars
 *.dev.vars

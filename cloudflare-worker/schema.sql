@@ -70,3 +70,24 @@ CREATE TABLE IF NOT EXISTS ats_history (
   had_jd INTEGER NOT NULL DEFAULT 0,
   created_at_ist TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS roadmaps (
+  slug TEXT PRIMARY KEY,
+  sort_order INTEGER NOT NULL DEFAULT 99,
+  icon TEXT NOT NULL DEFAULT '🗺️',
+  title TEXT NOT NULL,
+  subtitle TEXT NOT NULL DEFAULT '',
+  level TEXT NOT NULL DEFAULT 'Beginner',
+  category TEXT NOT NULL DEFAULT 'Data & AI',
+  tools_json TEXT NOT NULL DEFAULT '[]',
+  content_json TEXT NOT NULL,
+  updated_at_ist TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roadmap_progress (
+  email TEXT NOT NULL,
+  slug TEXT NOT NULL,
+  checked_json TEXT NOT NULL DEFAULT '[]',
+  updated_at_ist TEXT NOT NULL,
+  PRIMARY KEY (email, slug)
+);

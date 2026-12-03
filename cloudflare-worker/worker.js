@@ -1047,6 +1047,29 @@ async function ensureStudentTable(env) {
       created_at_ist TEXT NOT NULL
     )`
   ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS roadmaps (
+      slug TEXT PRIMARY KEY,
+      sort_order INTEGER NOT NULL DEFAULT 99,
+      icon TEXT NOT NULL DEFAULT '🗺️',
+      title TEXT NOT NULL,
+      subtitle TEXT NOT NULL DEFAULT '',
+      level TEXT NOT NULL DEFAULT 'Beginner',
+      category TEXT NOT NULL DEFAULT 'Data & AI',
+      tools_json TEXT NOT NULL DEFAULT '[]',
+      content_json TEXT NOT NULL,
+      updated_at_ist TEXT NOT NULL
+    )`
+  ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS roadmap_progress (
+      email TEXT NOT NULL,
+      slug TEXT NOT NULL,
+      checked_json TEXT NOT NULL DEFAULT '[]',
+      updated_at_ist TEXT NOT NULL,
+      PRIMARY KEY (email, slug)
+    )`
+  ).run();
 }
 
 async function getStudentSession(request, env) {
@@ -1248,11 +1271,67 @@ progress.ats-bar::-moz-progress-bar{background:var(--brand);border-radius:999px;
 .resume-paper .r-item-hdr{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-top:5px;flex-wrap:wrap}
 @media print{
   body{background:#fff !important;color:#000 !important}
-  .topbar,.no-print,.footer-note{display:none !important}
+  .topbar,.no-print,.footer-note,.protected-zone,.wm-overlay{display:none !important}
+  .print-lock-msg{display:block !important;padding:48px 20px;text-align:center;font-size:18px;font-weight:700}
   .wrap,.panel,.paper-wrap{padding:0 !important;margin:0 !important;border:none !important;background:#fff !important;box-shadow:none !important}
   .resume-paper{box-shadow:none !important;padding:0 !important;max-inline-size:100% !important}
   @page{size:A4;margin:12mm}
-}`;
+}
+.print-lock-msg{display:none}
+.nav-pill[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.protected-zone{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+.wm-overlay{position:fixed;inset:0;pointer-events:none;z-index:45;opacity:.085;background-repeat:repeat}
+@media(prefers-color-scheme:dark){.wm-overlay{opacity:.11}}
+.bento-hero{position:relative;overflow:clip;border-radius:22px;padding:clamp(20px,3.8vw,32px);
+  background:linear-gradient(135deg,var(--brand-soft),var(--surface));border:1px solid var(--border);
+  box-shadow:0 12px 36px rgba(15,23,42,.07);margin-block-end:20px}
+.bento-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
+.role-bento{grid-row:span 3;display:grid;grid-template-rows:auto 1fr auto;grid-template-rows:subgrid;gap:12px;
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;text-decoration:none;color:var(--text);
+  box-shadow:0 6px 20px rgba(15,23,42,.05);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.role-bento:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 14px 32px rgba(39,93,245,.14)}
+.role-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.role-icon{inline-size:46px;block-size:46px;border-radius:14px;background:var(--brand-soft);border:1px solid var(--border);
+  display:grid;place-items:center;font-size:23px;flex-shrink:0}
+.lvl-pill{padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid var(--border);background:var(--surface-alt)}
+.lvl-pill.beg{background:var(--ok-bg);color:var(--ok-fg);border-color:transparent}
+.lvl-pill.int{background:var(--warn-bg);color:var(--warn-fg);border-color:transparent}
+.lvl-pill.adv{background:var(--brand-soft);color:var(--accent);border-color:transparent}
+.role-mid h2{font-size:17px;font-weight:800;margin-block-end:4px;line-height:1.25}
+.role-mid p{font-size:13px;color:var(--muted);margin-block-end:10px}
+.chip-mini{display:inline-block;padding:3px 9px;border-radius:7px;font-size:11.5px;font-weight:600;
+  background:var(--surface-alt);border:1px solid var(--border);color:var(--muted);margin:0 5px 5px 0}
+.role-foot{padding-block-start:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--accent)}
+.filter-strip{display:flex;gap:8px;overflow-x:auto;padding-block-end:6px;margin-block-end:18px;scrollbar-width:auto}
+.filter-btn{flex:none;padding:8px 15px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text);font-size:13px;font-weight:700;cursor:pointer}
+.filter-btn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.phase-stack{display:grid;gap:14px;margin-block-start:16px}
+details.phase-bento{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:clip;box-shadow:0 4px 16px rgba(15,23,42,.04)}
+details.phase-bento[open]{border-color:var(--accent)}
+details.phase-bento > summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px 18px;cursor:pointer;font-weight:800;font-size:clamp(.96rem,.9rem + .3vw,1.08rem)}
+details.phase-bento > summary::-webkit-details-marker{display:none}
+details.phase-bento > summary::before{content:"▸";display:inline-block;font-size:16px;color:var(--accent);transition:rotate .2s}
+details.phase-bento[open] > summary::before{rotate:90deg}
+details.phase-bento::details-content{interpolate-size:allow-keywords;overflow:clip;contain:layout}
+details.phase-bento:not([open])::details-content{block-size:0}
+@media(prefers-reduced-motion:no-preference){
+  details.phase-bento::details-content{transition:block-size .24s ease,content-visibility .24s ease allow-discrete}
+}
+.phase-body{padding:4px 18px 18px;border-top:1px solid var(--border);display:grid;gap:12px}
+.topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:9px;margin-block-start:8px}
+.topic-card{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface-alt);cursor:pointer;font-size:13.5px;font-weight:500;transition:border-color .15s,background .15s}
+.topic-card:hover{border-color:var(--accent)}
+.topic-card:has(:checked){border-color:#10b981;background:var(--ok-bg);color:var(--ok-fg)}
+.topic-card input[type=checkbox]{inline-size:17px;block-size:17px;margin-block-start:2px;flex-shrink:0;cursor:pointer}
+.subhead-chip{grid-column:1 / -1;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding-block-start:6px}
+.concept-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:10px;margin-block-start:4px}
+.concept-bento{background:var(--surface-alt);border:1px solid var(--border);border-inline-start:3.5px solid var(--brand);border-radius:12px;padding:11px 13px}
+.concept-bento strong{display:block;font-size:13.5px;margin-block-end:3px;color:var(--text)}
+.concept-bento span{font-size:12.5px;color:var(--muted)}
+.copy-toast{position:fixed;inset-block-end:20px;inset-inline:50% auto;translate:-50% 0;z-index:60;
+  background:#0f172a;color:#f8fafc;border:1px solid #334155;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35)}`;
 
 function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupHint = false }) {
   const callbackUri = `${origin}/student/auth/callback`;
@@ -1996,8 +2075,9 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
 <header class="topbar">
   <a class="brand" href="/">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Student Workspace</span></a>
   <nav class="nav-actions" aria-label="Student Account">
-    <span class="nav-pill">✅ ${escHtml(student.email)}</span>
-    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Open Telegram Bot</a>
+    <a class="nav-pill" href="/" aria-current="page">📄 ATS Resume</a>
+    ${tgLinked ? `<a class="nav-pill" href="/roadmaps">🗺️ Career Roadmaps</a>` : ""}
+    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Jobs Bot</a>
     <a class="nav-pill" href="/student/logout">Sign out</a>
   </nav>
 </header>
@@ -2006,19 +2086,16 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
   ${savedMsg ? `<div class="alert ok no-print" role="status">${escHtml(savedMsg)}</div>` : ""}
 
   <section class="panel no-print" aria-labelledby="welcome-heading">
-    <div class="profile-row">
-      ${avatarHtml}
-      <div>
-        <h1 id="welcome-heading" style="font-size:clamp(18px,3.8vw,22px)">Welcome, ${escHtml(student.full_name || "Student")}!</h1>
-        <p style="font-size:13.5px;color:var(--muted)">Verified Gmail account active</p>
+    <div class="profile-row" style="justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        ${avatarHtml}
+        <div>
+          <h1 id="welcome-heading" style="font-size:clamp(18px,3.8vw,22px)">Welcome, ${escHtml(student.full_name || "Student")}!</h1>
+          <p style="font-size:13.5px;color:var(--muted)">${escHtml(student.email)} · ${tgLinked ? "✅ Telegram Verified" : "⏳ Link Telegram below"}</p>
+        </div>
       </div>
+      ${tgLinked ? `<a class="nav-pill cta" style="padding:10px 18px;font-size:14px" href="/roadmaps">🗺️ Explore Career Roadmaps →</a>` : ""}
     </div>
-    <ul class="meta-list">
-      <li><strong>Gmail:</strong> ${escHtml(student.email)}</li>
-      <li><strong>Telegram Status:</strong> ${tgLinked
-        ? `✅ Linked (<code>${escHtml(student.telegram_chat_id)}</code>${student.telegram_username ? ` · @${escHtml(student.telegram_username)}` : ""})`
-        : "⏳ Not Linked Yet (required once to unlock ATS Resume Builder)"}</li>
-    </ul>
   </section>
 
   ${gateOrAtsSection}
@@ -2055,6 +2132,402 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
   </div>
   <p class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</p>
 </main>
+</body></html>`;
+}
+
+// ── Phase 2: Modern Bento-Card Career Roadmaps + 5-Layer Anti-Copy Shield ────
+function buildWatermarkDataUri(student) {
+  const stamp = `${student.email || "student"} • TG:${student.telegram_chat_id || "verified"}`
+    .replace(/[&<>"']/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="380" height="210"><text x="18" y="115" fill="#64748b" font-family="Segoe UI,Arial,sans-serif" font-size="13" font-weight="700" transform="rotate(-24 190 105)">${stamp}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+const ANTI_COPY_SHIELD_SCRIPT = `<script>
+(function(){
+  const toast = document.getElementById("copy-toast");
+  let timer = null;
+  function warn(){
+    if (!toast) return;
+    toast.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => { toast.hidden = true; }, 2200);
+  }
+  for (const ev of ["copy", "cut", "contextmenu", "dragstart"]) {
+    document.addEventListener(ev, (e) => {
+      if (e.target && e.target.tagName === "INPUT" && e.target.type === "text" && ev !== "contextmenu") return;
+      e.preventDefault();
+      warn();
+    });
+  }
+  document.addEventListener("selectstart", (e) => {
+    if (e.target && e.target.tagName === "INPUT" && e.target.type === "text") return;
+    e.preventDefault();
+  });
+  document.addEventListener("keydown", (e) => {
+    const k = (e.key || "").toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    const isInput = e.target && e.target.tagName === "INPUT" && e.target.type === "text";
+    if (
+      e.key === "F12" ||
+      (mod && e.shiftKey && ["i", "j", "c"].includes(k)) ||
+      (mod && ["c", "s", "p", "u"].includes(k)) ||
+      (mod && k === "a" && !isInput)
+    ) {
+      e.preventDefault();
+      warn();
+    }
+  });
+})();
+</script>`;
+
+function countRoadmapItems(contentObj) {
+  let total = 0;
+  for (const ph of (contentObj?.phases || [])) {
+    for (const t of (ph.topics || [])) {
+      if (!String(t).startsWith("[")) total++;
+    }
+    total += (ph.cards || []).length;
+  }
+  return total;
+}
+
+async function callGeminiRoadmap(env, roleTitle) {
+  const apiKey = env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("GEMINI_API_KEY is not configured yet.");
+  const models = [env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-3.5-flash"];
+  const prompt = `Create a structured, practical, industry-ready IT Career Roadmap for Indian freshers (0-2 years) targeting the role: "${roleTitle}".
+Return ONLY valid JSON (no markdown fences) matching this exact schema:
+{
+  "icon": "🚀",
+  "title": "Clean Role Title",
+  "subtitle": "3-4 word focus summary",
+  "level": "Beginner",
+  "category": "Web & Backend",
+  "tools": ["Tool1", "Tool2", "Tool3", "Tool4", "Tool5"],
+  "goal": "1-2 sentence practical career goal for this roadmap.",
+  "phases": [
+    {
+      "num": 1,
+      "level": "Beginner",
+      "title": "Phase Title",
+      "note": "",
+      "topics": ["Concrete sub-skill 1", "Concrete sub-skill 2", "Concrete sub-skill 3", "Concrete sub-skill 4"],
+      "cards": [
+        { "title": "Core Concept / Tool", "detail": "When & how it is used in real projects" }
+      ]
+    }
+  ]
+}
+Include 4 to 6 progressive phases (Beginner -> Intermediate -> Advanced) ending with real portfolio project ideas.`;
+
+  for (const model of models) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3 },
+        }),
+      }
+    );
+    if (!res.ok) continue;
+    const data = await res.json();
+    const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.phases) && parsed.phases.length) return parsed;
+  }
+  throw new Error("Could not generate roadmap right now. Please try again.");
+}
+
+function levelBadgeClass(lvl) {
+  const l = String(lvl || "").toLowerCase();
+  if (l.includes("beg")) return "beg";
+  if (l.includes("int")) return "int";
+  return "adv";
+}
+
+function renderRoadmapsHubHtml(student, roadmaps, progressMap) {
+  const wmUri = buildWatermarkDataUri(student);
+  const cardsHtml = roadmaps.map((r) => {
+    let tools = [];
+    let content = { phases: [] };
+    try { tools = JSON.parse(r.tools_json || "[]"); } catch {}
+    try { content = JSON.parse(r.content_json || "{}"); } catch {}
+    const totalItems = Math.max(1, countRoadmapItems(content));
+    const doneCount = (progressMap[r.slug] || []).length;
+    const pct = Math.min(100, Math.round((doneCount / totalItems) * 100));
+    const lvlCls = levelBadgeClass(r.level);
+    const lvlIcon = lvlCls === "beg" ? "🟢" : lvlCls === "int" ? "🟡" : "🔴";
+
+    return `<a class="role-bento" href="/roadmaps?role=${encodeURIComponent(r.slug)}" data-cat="${escHtml(r.category)}" data-lvl="${escHtml(r.level)}">
+      <div class="role-top">
+        <div class="role-icon" aria-hidden="true">${escHtml(r.icon || "🗺️")}</div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+          <span class="lvl-pill ${lvlCls}">${lvlIcon} ${escHtml(r.level)}</span>
+          <span class="lvl-pill">${(content.phases || []).length} Phases</span>
+        </div>
+      </div>
+      <div class="role-mid">
+        <h2>${escHtml(r.title)}</h2>
+        <p>${escHtml(r.subtitle)}</p>
+        <div>${tools.slice(0, 5).map((t) => `<span class="chip-mini">${escHtml(t)}</span>`).join("")}</div>
+      </div>
+      <div class="role-foot">
+        <span>${doneCount > 0 ? `✅ ${pct}% Mastered` : `${totalItems} Skill Checkpoints`}</span>
+        <span>Open Path →</span>
+      </div>
+    </a>`;
+  }).join("");
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Career Roadmaps – Interactive Skill Paths | IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body>
+<div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
+<div class="print-lock-msg">🔒 Protected Content — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
+
+<header class="topbar">
+  <a class="brand" href="/">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Career Roadmaps</span></a>
+  <nav class="nav-actions" aria-label="Student Account">
+    <a class="nav-pill" href="/">📄 ATS Resume</a>
+    <a class="nav-pill" href="/roadmaps" aria-current="page">🗺️ Career Roadmaps</a>
+    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Jobs Bot</a>
+    <a class="nav-pill" href="/student/logout">Sign out</a>
+  </nav>
+</header>
+
+<main class="wrap protected-zone" style="padding-block:clamp(18px,3.5vw,30px);padding-inline:clamp(14px,3vw,20px)">
+  <section class="bento-hero" aria-labelledby="hub-heading">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px;align-items:center">
+      <div>
+        <span class="pill-badge">🔒 Interactive Web Edition · Progress Auto-Saved</span>
+        <h1 id="hub-heading" style="font-size:clamp(1.35rem,1rem + 1.4vw,2rem);font-weight:800;margin-block-end:6px">Choose Your Target IT Career Path</h1>
+        <p style="font-size:14px;color:var(--muted)">Step-by-step topic checklists, core concepts, and portfolio milestones. Click any card below to begin tracking your mastery.</p>
+      </div>
+      <form id="custom-role-form" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
+        <label for="custom-role-input" style="font-size:12.5px">Need another IT role roadmap? Generate or unlock instantly:</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+          <input type="text" id="custom-role-input" name="role" placeholder="e.g. .NET Core Developer, Cloud Engineer"
+            style="flex:1 1 180px;user-select:text;-webkit-user-select:text" maxlength="60" required>
+          <button type="submit" id="custom-role-btn" class="btn-primary" style="inline-size:auto;padding-inline:18px">✨ Open</button>
+        </div>
+        <div id="custom-role-msg" style="font-size:12px;color:var(--muted);margin-top:6px" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+  </section>
+
+  <div class="filter-strip" role="group" aria-label="Filter roadmaps by category">
+    <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">All Paths (${roadmaps.length})</button>
+    <button type="button" class="filter-btn" data-filter="Beginner" aria-pressed="false">🟢 Beginner Friendly</button>
+    <button type="button" class="filter-btn" data-filter="Data & AI" aria-pressed="false">🤖 Data, AI &amp; GenAI</button>
+    <button type="button" class="filter-btn" data-filter="Web & Backend" aria-pressed="false">💻 Web, Mobile &amp; QA</button>
+    <button type="button" class="filter-btn" data-filter="Cloud & Data Eng" aria-pressed="false">☁️ Cloud, MLOps &amp; Data Eng</button>
+  </div>
+
+  <section class="bento-grid" id="roadmap-cards" aria-label="Career Roadmap Cards">
+    ${cardsHtml || `<div class="panel">No roadmaps seeded yet.</div>`}
+  </section>
+</main>
+
+<div id="copy-toast" class="copy-toast" hidden role="status">🔒 Protected Roadmap — Copying &amp; PDF Export Disabled</div>
+<footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
+
+<script>
+(function(){
+  const btns = document.querySelectorAll(".filter-btn");
+  const cards = document.querySelectorAll(".role-bento");
+  btns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const f = btn.dataset.filter;
+      btns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+      cards.forEach((c) => {
+        const show = f === "all" || c.dataset.cat === f || c.dataset.lvl === f;
+        c.hidden = !show;
+      });
+    });
+  });
+
+  const form = document.getElementById("custom-role-form");
+  const input = document.getElementById("custom-role-input");
+  const submitBtn = document.getElementById("custom-role-btn");
+  const msg = document.getElementById("custom-role-msg");
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const role = input.value.trim();
+    if (role.length < 3) return;
+    submitBtn.disabled = true;
+    msg.textContent = "Preparing structured roadmap for " + role + "...";
+    try {
+      const res = await fetch("/student/roadmap-generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        submitBtn.disabled = false;
+        msg.textContent = data.error || "Could not create roadmap.";
+        return;
+      }
+      window.location.href = "/roadmaps?role=" + encodeURIComponent(data.slug);
+    } catch {
+      submitBtn.disabled = false;
+      msg.textContent = "Network error. Please try again.";
+    }
+  });
+})();
+</script>
+${ANTI_COPY_SHIELD_SCRIPT}
+</body></html>`;
+}
+
+function renderRoadmapDetailHtml(student, row, checkedList) {
+  const wmUri = buildWatermarkDataUri(student);
+  let tools = [];
+  let content = { goal: "", phases: [] };
+  try { tools = JSON.parse(row.tools_json || "[]"); } catch {}
+  try { content = JSON.parse(row.content_json || "{}"); } catch {}
+  const checkedSet = new Set(Array.isArray(checkedList) ? checkedList : []);
+  const lvlCls = levelBadgeClass(row.level);
+  const lvlIcon = lvlCls === "beg" ? "🟢" : lvlCls === "int" ? "🟡" : "🔴";
+
+  let itemIndex = 0;
+  const phasesHtml = (content.phases || []).map((ph, pIdx) => {
+    const pLvlCls = levelBadgeClass(ph.level);
+    const pIcon = pLvlCls === "beg" ? "🟢" : pLvlCls === "int" ? "🟡" : "🔴";
+
+    const topicItemsHtml = (ph.topics || []).map((t) => {
+      const s = String(t);
+      if (s.startsWith("[") && s.endsWith("]")) {
+        return `<div class="subhead-chip">📌 ${escHtml(s.slice(1, -1))}</div>`;
+      }
+      const id = `p${pIdx}_t${itemIndex++}`;
+      const isChecked = checkedSet.has(id) ? " checked" : "";
+      return `<label class="topic-card"><input type="checkbox" class="rm-chk" value="${escHtml(id)}"${isChecked}><span>${escHtml(s)}</span></label>`;
+    }).join("");
+
+    const cardsHtml = (ph.cards || []).map((c) => {
+      const id = `p${pIdx}_c${itemIndex++}`;
+      const isChecked = checkedSet.has(id) ? " checked" : "";
+      return `<label class="concept-bento" style="cursor:pointer;display:flex;gap:10px;align-items:flex-start">
+        <input type="checkbox" class="rm-chk" value="${escHtml(id)}"${isChecked} style="inline-size:17px;block-size:17px;margin-top:2px;flex-shrink:0">
+        <div><strong>${escHtml(c.title)}</strong><span>${escHtml(c.detail)}</span></div>
+      </label>`;
+    }).join("");
+
+    return `<details class="phase-bento"${pIdx === 0 ? " open" : ""}>
+      <summary>
+        <span class="lvl-pill ${pLvlCls}">${pIcon} Phase ${String(ph.num || pIdx + 1).padStart(2, "0")}</span>
+        <span style="flex:1">${escHtml(ph.title)}</span>
+      </summary>
+      <div class="phase-body">
+        ${ph.note ? `<div class="alert warn" style="margin:8px 0 0">💡 <strong>Prerequisite:</strong> ${escHtml(ph.note)}</div>` : ""}
+        ${topicItemsHtml ? `<div class="topic-grid">${topicItemsHtml}</div>` : ""}
+        ${cardsHtml ? `<div class="concept-grid">${cardsHtml}</div>` : ""}
+      </div>
+    </details>`;
+  }).join("");
+
+  const totalCheckboxes = Math.max(1, itemIndex);
+  const initialDone = checkedSet.size;
+  const initialPct = Math.min(100, Math.round((initialDone / totalCheckboxes) * 100));
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>${escHtml(row.title)} Roadmap | IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body>
+<div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
+<div class="print-lock-msg">🔒 Protected Content — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
+
+<header class="topbar">
+  <a class="brand" href="/roadmaps">← All Roadmaps <span style="font-weight:500;color:var(--muted)">· ${escHtml(row.title)}</span></a>
+  <nav class="nav-actions" aria-label="Student Account">
+    <a class="nav-pill" href="/">📄 ATS Resume</a>
+    <a class="nav-pill" href="/roadmaps" aria-current="page">🗺️ Roadmaps</a>
+    <a class="nav-pill" href="/student/logout">Sign out</a>
+  </nav>
+</header>
+
+<main class="wrap protected-zone" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(14px,3vw,20px)">
+  <section class="bento-hero" aria-labelledby="rm-title">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div class="role-icon" style="inline-size:56px;block-size:56px;font-size:28px">${escHtml(row.icon || "🗺️")}</div>
+        <div>
+          <span class="lvl-pill ${lvlCls}">${lvlIcon} ${escHtml(row.level)} · ${escHtml(row.category)}</span>
+          <h1 id="rm-title" style="font-size:clamp(1.35rem,1rem + 1.4vw,1.95rem);font-weight:800;margin-top:4px">${escHtml(row.title)}</h1>
+        </div>
+      </div>
+      <button type="button" id="btn-toggle-all" class="btn-secondary" aria-expanded="false">Expand All Phases</button>
+    </div>
+
+    ${content.goal ? `<p style="font-size:14px;color:var(--muted);margin-bottom:12px">🎯 <strong>Career Goal:</strong> ${escHtml(content.goal)}</p>` : ""}
+    <div style="margin-bottom:14px">${tools.map((t) => `<span class="chip-mini">${escHtml(t)}</span>`).join("")}</div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 15px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
+        <label for="rm-prog">Your Mastery Progress (tap any topic below to check off)</label>
+        <span id="rm-prog-txt">${initialDone} / ${totalCheckboxes} (${initialPct}%)</span>
+      </div>
+      <progress id="rm-prog" class="ats-bar" max="${totalCheckboxes}" value="${initialDone}"></progress>
+    </div>
+  </section>
+
+  <section class="phase-stack" id="phases-container" aria-label="Learning Phases">
+    ${phasesHtml}
+  </section>
+</main>
+
+<div id="copy-toast" class="copy-toast" hidden role="status">🔒 Protected Roadmap — Copying &amp; PDF Export Disabled</div>
+<footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
+
+<script>
+(function(){
+  const slug = ${JSON.stringify(row.slug)};
+  const total = ${totalCheckboxes};
+  const prog = document.getElementById("rm-prog");
+  const progTxt = document.getElementById("rm-prog-txt");
+  const toggleBtn = document.getElementById("btn-toggle-all");
+  const detailsList = Array.from(document.querySelectorAll("details.phase-bento"));
+  const boxes = Array.from(document.querySelectorAll(".rm-chk"));
+  let saveTimer = null;
+
+  function syncProgress() {
+    const checked = boxes.filter((b) => b.checked).map((b) => b.value);
+    const pct = Math.min(100, Math.round((checked.length / total) * 100));
+    prog.value = checked.length;
+    progTxt.textContent = checked.length + " / " + total + " (" + pct + "%)";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      fetch("/student/roadmap-progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug, checked }),
+      }).catch(() => {});
+    }, 350);
+  }
+  boxes.forEach((b) => b.addEventListener("change", syncProgress));
+
+  toggleBtn?.addEventListener("click", () => {
+    const expand = toggleBtn.getAttribute("aria-expanded") !== "true";
+    detailsList.forEach((d) => { d.open = expand; });
+    toggleBtn.setAttribute("aria-expanded", String(expand));
+    toggleBtn.textContent = expand ? "Collapse All Phases" : "Expand All Phases";
+  });
+})();
+</script>
+${ANTI_COPY_SHIELD_SCRIPT}
 </body></html>`;
 }
 
@@ -2428,7 +2901,14 @@ export default {
                     ? `<span class="tag new">✅ Linked</span><br><code>${escHtml(s.telegram_chat_id)}</code>${s.telegram_username ? ` (@${escHtml(s.telegram_username)})` : ""}`
                     : `<span class="tag rep">⏳ Pending TG Link</span>`}</td>
                   <td>${escHtml(SCOPES[s.target_city]?.label || s.target_city || "—")}</td>
-                  <td><span class="badge">${Number(s.ats_credits_left ?? 1)}</span></td>
+                  <td>
+                    <span class="badge">${Number(s.ats_credits_left ?? 1)}</span>
+                    <form method="POST" action="/admin/student-credit" style="display:inline-block;margin-left:6px">
+                      ${session.keyParam ? `<input type="hidden" name="key" value="${escHtml(session.keyParam)}">` : ""}
+                      <input type="hidden" name="email" value="${escHtml(s.email || "")}">
+                      <button type="submit" class="mini-pill" style="cursor:pointer;border-color:#2563eb;color:#93c5fd" title="Add +1 ATS Credit">+1</button>
+                    </form>
+                  </td>
                   <td>${escHtml(s.created_at_ist || "—")}</td>
                   <td>${escHtml(s.last_login_ist || "—")}</td>
                 </tr>`).join("") || `<tr><td colspan="8" style="text-align:center;color:#64748b">No Gmail students signed up yet</td></tr>`}</tbody>
@@ -2931,6 +3411,131 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
             "Set-Cookie": `itjobs_student=; ${buildCookieAttr(url, 0)}`,
           },
         });
+      }
+
+      if (request.method === "POST" && url.pathname === "/admin/student-credit") {
+        const session = await getAuthSession(request, url, env);
+        if (!session || session.role !== "owner") {
+          return new Response("Not Found", { status: 404 });
+        }
+        const form = await request.formData();
+        const email = String(form.get("email") || "").trim().toLowerCase();
+        if (env.DB && email) {
+          await ensureStudentTable(env);
+          await env.DB.prepare("UPDATE student_accounts SET ats_credits_left = ats_credits_left + 1 WHERE email = ?")
+            .bind(email)
+            .run();
+        }
+        return new Response(null, { status: 302, headers: { Location: `/stats${authNavSuffix(session)}` } });
+      }
+
+      if (request.method === "GET" && url.pathname === "/roadmaps") {
+        const student = await getStudentSession(request, env);
+        if (!student || !student.telegram_chat_id) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        if (!env.DB) return studentHtmlResponse("<h2>Database not configured</h2>", 500);
+        await ensureStudentTable(env);
+
+        const roleSlug = (url.searchParams.get("role") || "").trim().toLowerCase();
+        if (roleSlug) {
+          const row = await env.DB.prepare(
+            "SELECT slug, icon, title, subtitle, level, category, tools_json, content_json FROM roadmaps WHERE slug = ?"
+          )
+            .bind(roleSlug)
+            .first();
+          if (!row) {
+            return new Response(null, { status: 302, headers: { Location: "/roadmaps" } });
+          }
+          const progRow = await env.DB.prepare("SELECT checked_json FROM roadmap_progress WHERE email = ? AND slug = ?")
+            .bind(student.email, roleSlug)
+            .first();
+          let checked = [];
+          try { checked = JSON.parse(progRow?.checked_json || "[]"); } catch {}
+          return studentHtmlResponse(renderRoadmapDetailHtml(student, row, checked));
+        }
+
+        const allRows = (
+          await env.DB.prepare(
+            "SELECT slug, sort_order, icon, title, subtitle, level, category, tools_json, content_json FROM roadmaps ORDER BY sort_order ASC, title ASC"
+          ).all()
+        ).results || [];
+        const progRows = (
+          await env.DB.prepare("SELECT slug, checked_json FROM roadmap_progress WHERE email = ?")
+            .bind(student.email)
+            .all()
+        ).results || [];
+        const progressMap = {};
+        for (const pr of progRows) {
+          try { progressMap[pr.slug] = JSON.parse(pr.checked_json || "[]"); } catch {}
+        }
+        return studentHtmlResponse(renderRoadmapsHubHtml(student, allRows, progressMap));
+      }
+
+      if (request.method === "POST" && url.pathname === "/student/roadmap-progress") {
+        const student = await getStudentSession(request, env);
+        if (!student || !student.telegram_chat_id) {
+          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        const body = await request.json().catch(() => ({}));
+        const slug = String(body.slug || "").trim().toLowerCase().slice(0, 80);
+        const checked = Array.isArray(body.checked)
+          ? body.checked.map((x) => String(x).slice(0, 24)).slice(0, 300)
+          : [];
+        if (!slug || !env.DB) return Response.json({ error: "Invalid request" }, { status: 400 });
+        await ensureStudentTable(env);
+        const { timestamp } = getISTDate();
+        await env.DB.prepare(
+          `INSERT INTO roadmap_progress (email, slug, checked_json, updated_at_ist) VALUES (?, ?, ?, ?)
+           ON CONFLICT(email, slug) DO UPDATE SET checked_json = excluded.checked_json, updated_at_ist = excluded.updated_at_ist`
+        )
+          .bind(student.email, slug, JSON.stringify(checked), timestamp)
+          .run();
+        return Response.json({ ok: true, count: checked.length });
+      }
+
+      if (request.method === "POST" && url.pathname === "/student/roadmap-generate") {
+        const student = await getStudentSession(request, env);
+        if (!student || !student.telegram_chat_id) {
+          return Response.json({ error: "Please sign in and verify Telegram first." }, { status: 401 });
+        }
+        const body = await request.json().catch(() => ({}));
+        const rawRole = String(body.role || "").trim().slice(0, 60);
+        const slug = rawRole.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        if (slug.length < 3 || !env.DB) {
+          return Response.json({ error: "Please enter a valid IT role title." }, { status: 400 });
+        }
+        await ensureStudentTable(env);
+
+        // Cache hit -> 0 AI cost!
+        const existing = await env.DB.prepare("SELECT slug FROM roadmaps WHERE slug = ?").bind(slug).first();
+        if (existing) {
+          return Response.json({ ok: true, slug, cached: true });
+        }
+
+        try {
+          const generated = await callGeminiRoadmap(env, rawRole);
+          const { timestamp } = getISTDate();
+          await env.DB.prepare(
+            `INSERT OR REPLACE INTO roadmaps (slug, sort_order, icon, title, subtitle, level, category, tools_json, content_json, updated_at_ist)
+             VALUES (?, 50, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              slug,
+              String(generated.icon || "🚀").slice(0, 8),
+              String(generated.title || rawRole).slice(0, 80),
+              String(generated.subtitle || "Structured Career Path").slice(0, 90),
+              ["Beginner", "Intermediate", "Advanced"].includes(generated.level) ? generated.level : "Beginner",
+              String(generated.category || "Web & Backend").slice(0, 40),
+              JSON.stringify(Array.isArray(generated.tools) ? generated.tools.slice(0, 6) : []),
+              JSON.stringify({ goal: generated.goal || "", phases: generated.phases || [] }),
+              timestamp
+            )
+            .run();
+          return Response.json({ ok: true, slug, cached: false });
+        } catch (err) {
+          return Response.json({ error: err instanceof Error ? err.message : String(err) }, { status: 502 });
+        }
       }
 
       if (request.method === "POST" && url.pathname === "/student/delete") {

@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-03 (8:45 PM IST)  
+**Last Updated:** 2026-12-03 (11:10 PM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `fdeb2548-0c74-4402-b029-65a7c2de5c37` | GitHub `main` (`b9e5b94` + ATS Resume Studio & Admin Students live)  
+**Active Deployment:** Cloudflare Worker Version `99bab2c8-c9b9-43eb-9b70-f73abb1345fc` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -83,12 +83,14 @@
   - Client-side browser extraction for **PDF (`.pdf`) & Word (`.docx`)** (zero server resume storage) + **optional Job Description (JD)**.
   - **Free ATS Score % Checker** (`/student/ats-check`) with 5-metric breakdown & missing keywords (`0` credits spent).
   - **AI ATS Optimizer & 4-Template Selectable PDF Export** (`/student/ats-resume` + `Classic Campus`, `Modern Tech`, `Project-First`, `Compact One-Pager` + `jsPDF` selectable vector PDF).
-- [ ] Add `GEMINI_API_KEY` to Cloudflare Worker secrets (`npx wrangler secret put GEMINI_API_KEY`) to enable live AI rewriting, and test Gmail + Telegram + ATS flow end-to-end.
+- [x] `GEMINI_API_KEY` added to Cloudflare Worker secrets and full Gmail + Telegram + ATS Resume flow verified end-to-end by owner!
+- [x] **Owner `+1` Credit Action (`POST /admin/student-credit`):** One-click credit top-up button next to each student inside Owner `/stats`.
 
-### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature)
-- [ ] Add `roadmaps` table in D1:
-  - Profile-matched lookup: reuse cached roadmap instantly (`₹0` AI cost) when profile matches; generate once via Gemini from JD & cache in D1 when a new profile appears.
-  - Render as interactive **anti-copy webpage** (`user-select: none`, disabled context menu/shortcuts, student username/email watermark) — **no PDF export for roadmaps**.
+### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature — ✅ LIVE)
+- [x] **Live Deployed (`99bab2c8`):** `roadmaps` + `roadmap_progress` tables created & seeded on remote D1 with **14 complete Career Roadmaps** (10 rich profiles parsed from private `data_science_career_roadmap.docx` + 4 IT fresher profiles: *Full Stack React/Node, Flutter Mobile, QA Automation, UI/UX*) — raw `.docx`/`.md` content files gitignored so proprietary IP stays off public GitHub.
+- [x] **Modern Bento-Card Roadmap Hub (`/roadmaps`) & Interactive Reader (`/roadmaps?role=<slug>`):**
+  - Category filter pills (`All`, `Beginner`, `Data & AI`, `Web & Mobile`, `Cloud & Data Eng`), custom IT role AI generator with D1 cache-first lookup (`₹0` repeat AI cost), animated `<details>` phase cards, and per-student D1-synced topic checkboxes (`X% Mastered` progress bar).
+- [x] **5-Layer Anti-Copy & Personal Watermark Shield:** CSS `user-select: none`, clipboard/right-click/drag blockers, keyboard shortcut lock (`Ctrl+C/A/S/P/U`, `F12`, `Ctrl+Shift+I/J/C`), `@media print` lock screen, and diagonal repeating SVG watermark (`student Gmail + Telegram ID`).
 
 ### Phase 3 — MCQ Practice & Mock Exam Portal
 - [ ] Add `mcq_questions` and `mcq_attempts` tables in D1.
