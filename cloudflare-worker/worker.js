@@ -826,6 +826,64 @@ function formatActionLabel(act) {
   return map[act] || act;
 }
 
+const COMMON_DASHBOARD_CSS = `
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{max-width:100%;overflow-x:hidden;background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif}
+header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:clamp(12px,3vw,18px) clamp(14px,4vw,28px);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid #1e293b}
+header h1{font-size:clamp(16px,3.6vw,19px);font-weight:700;line-height:1.3}
+header span{font-size:12px;color:#94a3b8}
+.hdr-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+.container{max-width:1180px;width:100%;margin:0 auto;padding:clamp(14px,3vw,24px) clamp(12px,3vw,18px)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:12px;margin-bottom:20px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:clamp(12px,2.5vw,18px);text-align:center;min-width:0}
+.card .num{font-size:clamp(24px,5vw,32px);font-weight:800;color:#38bdf8;line-height:1.15}
+.card .lbl{font-size:12.5px;color:#94a3b8;margin-top:5px}
+.card .sub{font-size:11px;color:#64748b;margin-top:3px}
+.filters{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px 14px;margin-bottom:22px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.filters label{font-size:12.5px;color:#cbd5e1;display:flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+select,input[type=text],button.go{padding:8px 10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;font-size:13px;min-width:0;max-width:100%}
+input[type=text]{min-width:150px}
+button.go{background:#2563eb;border-color:#2563eb;cursor:pointer;font-weight:600}
+button.go:hover{background:#1d4ed8}
+.reset-link{color:#94a3b8;font-size:12.5px;text-decoration:none;margin-left:auto}
+.reset-link:hover{color:#f8fafc}
+section{margin-bottom:26px}
+h2{font-size:clamp(14.5px,3vw,16px);font-weight:600;color:#e2e8f0;margin-bottom:12px;border-left:3px solid #3b82f6;padding-left:10px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+h2 small{font-size:12px;color:#94a3b8;font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:7px 11px;display:flex;align-items:center;gap:8px;font-size:12.5px;max-width:100%}
+.chip strong{background:#1d4ed8;color:#dbeafe;padding:2px 8px;border-radius:12px;font-size:11.5px}
+.tbl-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid #1e293b}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#1e293b;color:#94a3b8;padding:10px 12px;text-align:left;font-weight:600;white-space:nowrap}
+td{padding:10px 12px;border-top:1px solid #1e293b;vertical-align:top}
+tr:hover td{background:#1e293b55}
+.badge{background:#1d4ed8;color:#bfdbfe;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;display:inline-block}
+.mini-pill{display:inline-block;background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:2px 8px;border-radius:6px;font-size:11.5px;margin:2px 3px 2px 0;white-space:nowrap}
+.pill{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 10px;border-radius:8px;font-size:12px;text-decoration:none;font-weight:600;white-space:nowrap}
+.pill.on{background:#065f46;border-color:#10b981;color:#d1fae5}
+.user-tag{background:#312e81;color:#c7d2fe;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600;white-space:nowrap}
+.logout{background:#dc2626;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.logout:hover{background:#b91c1c}
+.btn-link{display:inline-block;background:#1d4ed8;color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;text-decoration:none;margin-bottom:4px;white-space:nowrap}
+.btn-link:hover{background:#2563eb}
+.tag{padding:3px 9px;border-radius:16px;font-size:11.5px;font-weight:600;white-space:nowrap;display:inline-block}
+.tag.new{background:#065f46;color:#a7f3d0}
+.tag.rep{background:#78350f;color:#fde68a}
+.errbox{background:#1e293b;border:1px solid #475569;border-radius:10px;padding:24px;text-align:center;color:#94a3b8}
+code{color:#93c5fd;font-size:12px}
+@media(max-width:640px){
+  .filters{flex-direction:column;align-items:stretch}
+  .filters label{width:100%;justify-content:space-between}
+  .filters select,.filters input[type=text]{flex:1;min-width:0;width:100%}
+  button.go{width:100%;padding:10px}
+  .reset-link{margin-left:0;text-align:center;padding:4px 0}
+  th,td{padding:8px 10px;font-size:12.5px}
+}`;
+
 function renderLoginHtml(nextPath = "/stats", errorMsg = "") {
   const safeNext = nextPath.startsWith("/") ? nextPath : "/stats";
   return `<!DOCTYPE html>
@@ -833,9 +891,9 @@ function renderLoginHtml(nextPath = "/stats", errorMsg = "") {
 <title>IT Jobs India Bot – Partner & Admin Login</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{min-height:100vh;display:flex;align-items:center;justify-content:center;
-  background:radial-gradient(circle at top,#1e3a5f 0%,#0f172a 70%);font-family:'Segoe UI',sans-serif;padding:20px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:18px;padding:38px 34px;
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;max-width:100%;overflow-x:hidden;
+  background:radial-gradient(circle at top,#1e3a5f 0%,#0f172a 70%);font-family:'Segoe UI',sans-serif;padding:16px}
+.card{background:#1e293b;border:1px solid #334155;border-radius:18px;padding:clamp(24px,5vw,38px) clamp(18px,5vw,34px);
   max-width:400px;width:100%;box-shadow:0 24px 64px rgba(0,0,0,.55);text-align:center}
 .icon{font-size:46px;margin-bottom:12px}
 h1{color:#f8fafc;font-size:21px;font-weight:700;margin-bottom:6px}
@@ -1243,51 +1301,10 @@ export default {
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
 <title>IT Jobs Bot — Analytics Dashboard</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif}
-header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:18px 28px;
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b}
-header h1{font-size:19px;font-weight:700}header span{font-size:12.5px;color:#94a3b8}
-.container{max-width:1160px;margin:0 auto;padding:24px 18px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:22px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;text-align:center}
-.card .num{font-size:32px;font-weight:800;color:#38bdf8}
-.card .lbl{font-size:13px;color:#94a3b8;margin-top:5px}
-.card .sub{font-size:11px;color:#64748b;margin-top:3px}
-.filters{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px 16px;margin-bottom:24px;
-  display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.filters label{font-size:12.5px;color:#cbd5e1;display:flex;align-items:center;gap:6px}
-select,input[type=text],button.go{padding:7px 11px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;font-size:13px}
-input[type=text]{min-width:170px}
-button.go{background:#2563eb;border-color:#2563eb;cursor:pointer;font-weight:600}
-button.go:hover{background:#1d4ed8}
-.reset-link{color:#94a3b8;font-size:12.5px;text-decoration:none;margin-left:auto}
-.reset-link:hover{color:#f8fafc}
-section{margin-bottom:28px}
-h2{font-size:15.5px;font-weight:600;color:#e2e8f0;margin-bottom:12px;border-left:3px solid #3b82f6;padding-left:10px;
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-h2 small{font-size:12px;color:#94a3b8;font-weight:400}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px 13px;display:flex;align-items:center;gap:10px;font-size:13px}
-.chip strong{background:#1d4ed8;color:#dbeafe;padding:2px 8px;border-radius:12px;font-size:12px}
-.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid #1e293b}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{background:#1e293b;color:#94a3b8;padding:10px 13px;text-align:left;font-weight:600}
-td{padding:10px 13px;border-top:1px solid #1e293b;vertical-align:middle}
-tr:hover td{background:#1e293b55}
-.badge{background:#1d4ed8;color:#bfdbfe;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
-.mini-pill{display:inline-block;background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:2px 8px;border-radius:6px;font-size:11.5px;margin:2px 3px 2px 0}
-.pill{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:8px;font-size:12px;text-decoration:none;font-weight:600}
-.pill.on{background:#065f46;border-color:#10b981;color:#d1fae5}
-.user-tag{background:#312e81;color:#c7d2fe;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600}
-.logout{background:#dc2626;color:#fff;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:600;text-decoration:none}
-.logout:hover{background:#b91c1c}
-code{color:#93c5fd;font-size:12px}
-</style></head><body>
+<style>${COMMON_DASHBOARD_CSS}</style></head><body>
 <header>
   <h1>🤖 IT Jobs India Bot — Analytics <small style="font-size:12px;color:#34d399">(D1 Live)</small></h1>
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <div class="hdr-right">
     <span class="user-tag">👤 ${escHtml(session.username)} (${escHtml(session.label)})</span>
     <span>🕒 ${timestamp}</span>
     <a href="/jobs-history${keySuffix}" class="pill">📋 Jobs History</a>
@@ -1418,41 +1435,10 @@ code{color:#93c5fd;font-size:12px}
         const historyHtml = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IT Jobs Bot — Jobs History</title>
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#0f172a;color:#f1f5f9;font-family:'Segoe UI',sans-serif}
-header{background:linear-gradient(90deg,#1e3a5f,#1e1b4b);padding:18px 28px;
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #1e293b}
-header h1{font-size:19px;font-weight:700}header span{font-size:12.5px;color:#94a3b8}
-.container{max-width:1180px;margin:0 auto;padding:24px 18px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:24px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;text-align:center}
-.card .num{font-size:32px;font-weight:800;color:#38bdf8}
-.card .lbl{font-size:13px;color:#94a3b8;margin-top:4px}
-.filters{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px 18px;margin-bottom:24px;
-  display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-select,button.go{padding:8px 12px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f1f5f9;font-size:13.5px}
-button.go{background:#2563eb;border-color:#2563eb;cursor:pointer;font-weight:600}
-section{margin-bottom:30px}
-h2{font-size:16px;font-weight:600;color:#cbd5e1;margin-bottom:12px;border-left:3px solid #3b82f6;padding-left:10px}
-.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid #1e293b}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{background:#1e293b;color:#94a3b8;padding:10px 14px;text-align:left;font-weight:600}
-td{padding:10px 14px;border-top:1px solid #1e293b;vertical-align:top}
-tr:hover td{background:#1e293b55}
-.pill{background:#0f172a;border:1px solid #334155;color:#cbd5e1;padding:6px 12px;border-radius:8px;font-size:12px;text-decoration:none;font-weight:600}
-.user-tag{background:#312e81;color:#c7d2fe;padding:4px 10px;border-radius:14px;font-size:12px;font-weight:600}
-.logout{background:#dc2626;color:#fff;padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:600;text-decoration:none}
-.btn-link{display:inline-block;background:#1d4ed8;color:#fff;padding:4px 10px;border-radius:6px;font-size:12px;text-decoration:none;margin-bottom:4px}
-.btn-link:hover{background:#2563eb}
-.tag{padding:3px 9px;border-radius:16px;font-size:11.5px;font-weight:600;white-space:nowrap}
-.tag.new{background:#065f46;color:#a7f3d0}
-.tag.rep{background:#78350f;color:#fde68a}
-.errbox{background:#1e293b;border:1px solid #475569;border-radius:10px;padding:24px;text-align:center;color:#94a3b8}
-</style></head><body>
+<style>${COMMON_DASHBOARD_CSS}</style></head><body>
 <header>
   <h1>📋 IT Jobs India Bot — Date-wise Jobs History</h1>
-  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <div class="hdr-right">
     <span class="user-tag">👤 ${escHtml(session.username)} (${escHtml(session.label)})</span>
     <span>🕒 ${timestamp}</span>
     <a href="/stats${keySuffix}" class="pill">📊 User Stats</a>
