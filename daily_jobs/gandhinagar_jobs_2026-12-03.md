@@ -67,7 +67,7 @@
 
 🔹 Open Positions:
 
-* Odoo Project Trainees (0% Freshers / 0 Years)
+* Odoo Project Trainees (Freshers / 0 Years)
 
 🌟 Opportunity to:
 
@@ -113,7 +113,7 @@
 |---|---|---|---|---|
 | 1 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
 | 2 | Bosc tech labs private limited | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
-| 3 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainees (0% Freshers / 0 Years) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
-| 4 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship / Fresher | https://www.techavidus.com/career |
+| 3 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainees (Freshers / 0 Years) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 4 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship / Fresher [Official Career Page] | https://www.techavidus.com/career |
 
 *Generated on 03 December 2026 | Verified Links Only*

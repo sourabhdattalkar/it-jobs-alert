@@ -514,8 +514,9 @@ Below are {len(items)} live records fetched today from Official Company Career P
 STRICT RULES (DO NOT VIOLATE):
 1. Include a job ONLY if its fetched text EXPLICITLY confirms an active IT / Software / AI / Data / Web / Mobile / QA / UI-UX role that accepts:
    Trainee, Intern, Internship, Fresher, Junior, Entry level, OR experience starting from 0 (e.g. "0-6 Months", "0-1 Year", "0-2 Years", "0+ Years", "Fresher").
-2. EXCLUDE any job whose description asks for 1+ years, 2+ years, 3+ years minimum experience, OR non-IT roles (sales/telecalling/HR/business development).
-3. NEVER guess or invent a job title from a company's general About text! If a company career page doesn't list an explicit fresher/trainee opening in its text, SKIP it.
+   NEVER add "/ 0-1 Years" if the page actually says "1 to 4 years" or "at least 1 year" — SKIP that job!
+2. EXCLUDE any job whose description asks for 1+ years, 2+ years, 3+ years minimum experience (even if titled "Senior/Junior"), OR non-IT roles (sales, SDR, BDR, BDE, business development, telecalling, HR/recruitment, client service, industrial/manufacturing engineering).
+3. NEVER guess or invent a job title, salary, or email from memory! Use "email" ONLY if that exact email address appears verbatim in the fetched text above; otherwise leave "email" as "".
 4. Use ONLY exact URLs from "VERIFIED LIVE URL" or "RELEVANT LINKS ON PAGE".
 5. Return ONLY a valid JSON array (no markdown fences, no extra prose). If none qualify, return [].
 
@@ -583,6 +584,28 @@ def is_location_allowed_for_scope(scope_key: str, location_text: str) -> bool:
     return True
 
 
+NON_IT_ROLE_RE = re.compile(
+    r"\b(sales|sdr|bdr|bde|business\s+development|client\s+service|recruiter|talent\s+acquisition|"
+    r"telecall\w*|tele\s*sales|telesales|industrial\s+engineer\w*|accountant|hr\s+intern|hr\s+executive|"
+    r"counselor|counsellor)\b",
+    re.I,
+)
+
+
+def is_role_and_exp_valid(role_text: str) -> bool:
+    """Reject obvious non-IT/sales/recruitment titles and min 1+ yr experience roles."""
+    txt = (role_text or "").strip()
+    if not txt:
+        return True
+    if NON_IT_ROLE_RE.search(txt):
+        return False
+    if re.search(r"\b(?:senior|sr\.?)\s*/?\s*junior\b", txt, re.I) and re.search(r"\b[1-9]\s*(?:to|-|\+)\s*\d*\s*year", txt, re.I):
+        return False
+    if re.search(r"\(\s*[1-9]\s*(?:to|-|\+)\s*\d*\s*(?:year|yr)s?", txt, re.I) and not re.search(r"\b(?:0|fresher)\b", txt, re.I):
+        return False
+    return True
+
+
 def parse_existing_job_blocks(filepath: str, scope_key: str = "") -> list[dict]:
     """Read existing job blocks from today's markdown file so hourly runs merge instead of overwriting."""
     if not os.path.exists(filepath):
@@ -604,7 +627,10 @@ def parse_existing_job_blocks(filepath: str, scope_key: str = "") -> list[dict]:
         if not comp_m:
             continue
         loc_text = loc_m.group(1).strip() if loc_m else ""
+        role_text = role_m.group(1).strip() if role_m else "Fresher"
         if scope_key and not is_location_allowed_for_scope(scope_key, f"{loc_text} {comp_m.group(1)}"):
+            continue
+        if scope_key and not is_role_and_exp_valid(role_text):
             continue
         comp_display = comp_m.group(1).split("(")[0].strip()
         existing.append({
@@ -767,14 +793,32 @@ def extract_jobs_from_items(client: genai.Client, scope: dict, items: list[dict]
     max_jobs = scope.get("max_jobs", MAX_JOBS_PER_CITY)
     for i in range(0, len(items), CHUNK_SIZE):
         chunk = items[i : i + CHUNK_SIZE]
+        chunk_urls = {it["url"].strip() for it in chunk if it.get("url")}
+        chunk_emails = set()
+        for it in chunk:
+            c = it.get("content") or ""
+            chunk_urls.update(re.findall(r"->\s*(https?://\S+)", c))
+            chunk_urls.update(re.findall(r"VERIFIED LIVE URL:\s*(https?://\S+)", c))
+            chunk_emails.update(e.lower() for e in re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", c))
+
         print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} items)...")
         chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
         for job in chunk_jobs:
             comp_key = normalize_company_key(job.get("company", ""))
+            apply_url = (job.get("apply_url") or "").strip()
+            role_combo = f"{job.get('headline', '')} {' '.join(job.get('positions') or [])}"
             if not is_location_allowed_for_scope(scope["key"], f"{job.get('location', '')} {job.get('tagline', '')}"):
                 print(f"   ⏭️ Filtered city mismatch for {scope['key']}: {job.get('company')} ({job.get('location', '')})")
                 continue
-            if comp_key and comp_key not in seen_companies and job.get("apply_url"):
+            if not is_role_and_exp_valid(role_combo):
+                print(f"   ⏭️ Filtered non-IT/exp mismatch for {scope['key']}: {job.get('company')} ({role_combo[:80]})")
+                continue
+            if not apply_url or (chunk_urls and apply_url not in chunk_urls):
+                print(f"   ⏭️ Filtered unverified URL for {scope['key']}: {job.get('company')} ({apply_url})")
+                continue
+            if job.get("email") and job["email"].strip().lower() not in chunk_emails:
+                job["email"] = ""
+            if comp_key and comp_key not in seen_companies:
                 seen_companies.add(comp_key)
                 verified_jobs.append(job)
         if len(verified_jobs) >= max_jobs:
