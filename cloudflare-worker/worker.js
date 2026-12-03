@@ -1070,6 +1070,18 @@ async function ensureStudentTable(env) {
       PRIMARY KEY (email, slug)
     )`
   ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS topic_lessons (
+      role_slug TEXT NOT NULL,
+      topic_id TEXT NOT NULL,
+      phase_num INTEGER NOT NULL DEFAULT 1,
+      title TEXT NOT NULL,
+      summary TEXT NOT NULL DEFAULT '',
+      content_json TEXT NOT NULL,
+      updated_at_ist TEXT NOT NULL,
+      PRIMARY KEY (role_slug, topic_id)
+    )`
+  ).run();
 }
 
 async function getStudentSession(request, env) {
@@ -1393,7 +1405,47 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .acct-table{inline-size:100%;border-collapse:collapse;font-size:13px}
 .acct-table th,.acct-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:start;white-space:nowrap}
 .acct-table th{background:var(--surface-alt);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.acct-table tr:last-child td{border-bottom:0}`;
+.acct-table tr:last-child td{border-bottom:0}
+.topic-card.has-lesson{position:relative;border:1.5px solid var(--border);transition:border-color .15s,background .15s,transform .15s}
+.topic-card.has-lesson input.rm-chk{position:relative;z-index:1}
+.topic-card.has-lesson .topic-card-body{display:grid;gap:5px;min-inline-size:0;flex:1}
+.topic-card.has-lesson a.card-link{color:var(--text);text-decoration:none;font-weight:700;overflow-wrap:anywhere}
+.topic-card.has-lesson a.card-link::after{content:"";position:absolute;inset:0}
+.topic-card.has-lesson a.card-link:focus-visible{outline:none}
+.topic-card.has-lesson:has(a.card-link:focus-visible){outline:2.5px solid var(--accent);outline-offset:2px}
+.topic-card.has-lesson:has(a.card-link:hover){border-color:var(--accent);transform:translateY(-1px)}
+.lesson-cta{font-size:.78rem;font-weight:800;color:var(--accent)}
+.topic-card:has(:checked) .lesson-cta{color:var(--ok-fg)}
+.lesson-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-block:14px 4px}
+.lesson-tab{display:inline-flex;align-items:center;gap:6px;min-block-size:2.35rem;padding:.45rem .95rem;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem;font-weight:700;text-decoration:none}
+.lesson-tab:hover{border-color:var(--accent)}
+.lesson-tab[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.lesson-prose{display:grid;gap:1.15rem}
+.lesson-prose h1,.lesson-prose h2,.lesson-prose h3{text-wrap:balance;line-height:1.25}
+.lesson-prose p,.lesson-prose li{max-inline-size:66ch;line-height:1.68;font-size:.98rem;text-wrap:pretty;overflow-wrap:break-word}
+.lesson-sec{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(1rem,2.5vw,1.5rem);display:grid;gap:.8rem}
+.lesson-sec h2{font-size:clamp(1.08rem,.95rem + .5vw,1.3rem);color:var(--text)}
+.lesson-list{padding-inline-start:1.25rem;display:grid;gap:.55rem}
+.lesson-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+.lesson-table{inline-size:100%;border-collapse:collapse;font-size:.9rem;line-height:1.5}
+.lesson-table th,.lesson-table td{padding:.65rem .85rem;border-bottom:1px solid var(--border);text-align:start;vertical-align:top;overflow-wrap:break-word}
+.lesson-table th{background:var(--surface-alt);font-weight:800;color:var(--accent);text-wrap:balance}
+.lesson-table tr:last-child td{border-bottom:0}
+.tier-card{border:1px solid var(--border);border-radius:16px;overflow:clip;background:var(--surface)}
+.tier-head{padding:.8rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--surface-alt)}
+.tier-head h3{font-size:1.05rem;font-weight:800;margin:0}
+.tier-body{padding:1.05rem 1.15rem;display:grid;gap:.8rem}
+.code-box{background:#0b1220;color:#e2e8f0;border:1px solid #24334d;border-radius:12px;padding:.9rem 1rem;
+  font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.86rem;line-height:1.58;overflow-x:auto;white-space:pre;tab-size:4}
+.out-box{background:var(--surface-alt);border:1px dashed var(--border);border-inline-start:3.5px solid #10b981;
+  border-radius:10px;padding:.75rem .95rem;font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.84rem;line-height:1.5;overflow-x:auto;white-space:pre-wrap;color:var(--text)}
+.scenario-card{border:1.5px solid var(--brand);border-radius:18px;padding:clamp(1rem,2.6vw,1.5rem);
+  background:linear-gradient(155deg,var(--brand-soft),var(--surface));display:grid;gap:.85rem}
+.quiz-prep-item{background:var(--surface-alt);border:1px solid var(--border);border-inline-start:3.5px solid var(--coral);
+  border-radius:12px;padding:.85rem 1rem;display:grid;gap:.35rem}
+.lesson-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1rem 1.2rem;margin-block-start:1rem}`;
 
 const ACCOUNT_MENU_SCRIPT = `<script>
 (function(){
@@ -2786,13 +2838,14 @@ ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
-function renderRoadmapDetailHtml(student, row, checkedList) {
+function renderRoadmapDetailHtml(student, row, checkedList, lessonIds = [], doneBanner = "") {
   const wmUri = buildWatermarkDataUri(student);
   let tools = [];
   let content = { goal: "", phases: [] };
   try { tools = JSON.parse(row.tools_json || "[]"); } catch {}
   try { content = JSON.parse(row.content_json || "{}"); } catch {}
   const checkedSet = new Set(Array.isArray(checkedList) ? checkedList : []);
+  const lessonSet = new Set(Array.isArray(lessonIds) ? lessonIds : []);
   const lvlCls = levelBadgeClass(row.level);
   const lvlIcon = lvlCls === "beg" ? "🟢" : lvlCls === "int" ? "🟡" : "🔴";
 
@@ -2808,6 +2861,15 @@ function renderRoadmapDetailHtml(student, row, checkedList) {
       }
       const id = `p${pIdx}_t${itemIndex++}`;
       const isChecked = checkedSet.has(id) ? " checked" : "";
+      if (lessonSet.has(id)) {
+        return `<article class="topic-card has-lesson" id="topic-${escHtml(id)}">
+          <input type="checkbox" class="rm-chk" value="${escHtml(id)}"${isChecked} aria-label="Mark completed: ${escHtml(s)}">
+          <div class="topic-card-body">
+            <a class="card-link" href="/roadmaps/learn?role=${encodeURIComponent(row.slug)}&amp;topic=${encodeURIComponent(id)}">${escHtml(s)}</a>
+            <span class="lesson-cta">${isChecked ? "✅ Studied · Reopen Deep Lesson →" : "📖 Open Deep Lesson (3 Examples + Scenario) →"}</span>
+          </div>
+        </article>`;
+      }
       return `<label class="topic-card"><input type="checkbox" class="rm-chk" value="${escHtml(id)}"${isChecked}><span>${escHtml(s)}</span></label>`;
     }).join("");
 
@@ -2851,6 +2913,7 @@ function renderRoadmapDetailHtml(student, row, checkedList) {
 ${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: "/roadmaps", brandLabel: "← All Roadmaps", brandSub: row.title })}
 
 <main class="wrap protected-zone" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(14px,3vw,20px)">
+  ${doneBanner ? `<div class="alert ok" role="status">${escHtml(doneBanner)}</div>` : ""}
   <section class="bento-hero" aria-labelledby="rm-title">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:12px">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
@@ -2899,6 +2962,10 @@ ${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: "/roadmaps",
     const pct = Math.min(100, Math.round((checked.length / total) * 100));
     prog.value = checked.length;
     progTxt.textContent = checked.length + " / " + total + " (" + pct + "%)";
+    boxes.forEach((b) => {
+      const cta = b.closest(".has-lesson")?.querySelector(".lesson-cta");
+      if (cta) cta.textContent = b.checked ? "✅ Studied · Reopen Deep Lesson →" : "📖 Open Deep Lesson (3 Examples + Scenario) →";
+    });
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       fetch("/student/roadmap-progress", {
@@ -2918,6 +2985,192 @@ ${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: "/roadmaps",
   });
 })();
 </script>
+${ANTI_COPY_SHIELD_SCRIPT}
+${ACCOUNT_MENU_SCRIPT}
+</body></html>`;
+}
+
+function renderTopicLessonHtml(student, roadmapRow, lessonRow, requestedPage, isCompleted, { prevTopic = null, nextTopic = null } = {}) {
+  const wmUri = buildWatermarkDataUri(student);
+  let lesson = { estimated_mins: 20, pages: [] };
+  try { lesson = JSON.parse(lessonRow.content_json || "{}"); } catch {}
+  const pages = Array.isArray(lesson.pages) && lesson.pages.length ? lesson.pages : [{ tab: "Lesson", heading: lessonRow.title }];
+  const pageIdx = Math.max(0, Math.min(pages.length - 1, (Number(requestedPage) || 1) - 1));
+  const curPage = pages[pageIdx];
+  const roleUrl = `/roadmaps?role=${encodeURIComponent(roadmapRow.slug)}`;
+  const learnBase = `/roadmaps/learn?role=${encodeURIComponent(roadmapRow.slug)}&topic=${encodeURIComponent(lessonRow.topic_id)}`;
+
+  const tabsHtml = pages.map((pg, idx) => {
+    const pNum = idx + 1;
+    return `<a class="lesson-tab" href="${learnBase}&amp;page=${pNum}"${idx === pageIdx ? ' aria-current="page"' : ""}>${escHtml(pg.tab || `Page ${pNum}`)}</a>`;
+  }).join("");
+
+  const parts = [];
+
+  if (curPage.definition || curPage.why_important) {
+    parts.push(`<section class="lesson-sec" aria-labelledby="def-heading">
+      <h2 id="def-heading">📘 Core Concept &amp; Definition</h2>
+      ${curPage.definition ? `<p>${escHtml(curPage.definition)}</p>` : ""}
+      ${curPage.why_important ? `<div class="alert ok" style="margin:0"><strong>💼 Why Industry Cares:</strong> ${escHtml(curPage.why_important)}</div>` : ""}
+    </section>`);
+  }
+
+  if (Array.isArray(curPage.sections)) {
+    for (const sec of curPage.sections) {
+      const bulletsHtml = Array.isArray(sec.bullets) && sec.bullets.length
+        ? `<ul class="lesson-list">${sec.bullets.map((b) => `<li>${escHtml(b)}</li>`).join("")}</ul>`
+        : "";
+      let tableHtml = "";
+      if (sec.table && Array.isArray(sec.table.headers) && Array.isArray(sec.table.rows)) {
+        tableHtml = `<div class="lesson-table-wrap"><table class="lesson-table">
+          <thead><tr>${sec.table.headers.map((h) => `<th>${escHtml(h)}</th>`).join("")}</tr></thead>
+          <tbody>${sec.table.rows.map((r) => `<tr>${r.map((c) => `<td>${escHtml(c)}</td>`).join("")}</tr>`).join("")}</tbody>
+        </table></div>`;
+      }
+      const codeHtml = sec.code ? `<pre class="code-box"><code>${escHtml(sec.code)}</code></pre>` : "";
+      const outHtml = sec.output ? `<div class="out-box"><strong>Expected Output:</strong>\n${escHtml(sec.output)}</div>` : "";
+      parts.push(`<section class="lesson-sec">
+        <h2>${escHtml(sec.title || "Deep Dive")}</h2>
+        ${sec.body ? `<p>${escHtml(sec.body)}</p>` : ""}
+        ${bulletsHtml}
+        ${tableHtml}
+        ${codeHtml}
+        ${outHtml}
+      </section>`);
+    }
+  }
+
+  if (Array.isArray(curPage.pitfalls) && curPage.pitfalls.length) {
+    parts.push(`<section class="lesson-sec">
+      <h2>⚠️ Common Mistakes &amp; Bugs Beginners Hit</h2>
+      <div style="display:grid;gap:10px">
+        ${curPage.pitfalls.map((p) => `<div class="quiz-prep-item">
+          <strong>❌ Trap: ${escHtml(p.trap)}</strong>
+          <p style="color:var(--muted)"><strong>✅ Clean Fix:</strong> ${escHtml(p.fix)}</p>
+        </div>`).join("")}
+      </div>
+    </section>`);
+  }
+
+  if (Array.isArray(curPage.tiers) && curPage.tiers.length) {
+    for (const t of curPage.tiers) {
+      const lvl = String(t.level || "Beginner");
+      const badgeCls = lvl === "Beginner" ? "beg" : lvl === "Intermediate" ? "int" : "adv";
+      const badgeIcon = lvl === "Beginner" ? "🟢" : lvl === "Intermediate" ? "🟡" : "🔴";
+      parts.push(`<article class="tier-card">
+        <div class="tier-head">
+          <h3>${badgeIcon} ${escHtml(lvl)} Level: ${escHtml(t.title || "")}</h3>
+          <span class="lvl-pill ${badgeCls}">${escHtml(lvl)} Tier</span>
+        </div>
+        <div class="tier-body">
+          ${t.goal ? `<p><strong>Goal:</strong> ${escHtml(t.goal)}</p>` : ""}
+          ${t.code ? `<pre class="code-box"><code>${escHtml(t.code)}</code></pre>` : ""}
+          ${t.output ? `<div class="out-box"><strong>Output:</strong>\n${escHtml(t.output)}</div>` : ""}
+          ${t.explanation ? `<p style="color:var(--muted)"><strong>Line-by-Line Takeaway:</strong> ${escHtml(t.explanation)}</p>` : ""}
+        </div>
+      </article>`);
+    }
+  }
+
+  if (curPage.scenario) {
+    const sc = curPage.scenario;
+    const walkHtml = Array.isArray(sc.walkthrough) && sc.walkthrough.length
+      ? `<ul class="lesson-list">${sc.walkthrough.map((w) => `<li>${escHtml(w)}</li>`).join("")}</ul>`
+      : "";
+    parts.push(`<section class="scenario-card" aria-labelledby="sc-heading">
+      <div>
+        <span class="pill-badge" style="margin-bottom:6px">🏢 Real-World Production Scenario</span>
+        <h2 id="sc-heading" style="font-size:clamp(1.12rem,1rem + .5vw,1.35rem)">${escHtml(sc.title || "Industry Case Study")}</h2>
+      </div>
+      ${sc.company_context ? `<p><strong>Context:</strong> ${escHtml(sc.company_context)}</p>` : ""}
+      ${sc.problem ? `<p><strong>Problem Statement:</strong> ${escHtml(sc.problem)}</p>` : ""}
+      ${sc.code ? `<pre class="code-box"><code>${escHtml(sc.code)}</code></pre>` : ""}
+      ${sc.output ? `<div class="out-box"><strong>Production Output / Terminal Result:</strong>\n${escHtml(sc.output)}</div>` : ""}
+      ${walkHtml}
+    </section>`);
+  }
+
+  if (Array.isArray(curPage.exam_points) && curPage.exam_points.length) {
+    parts.push(`<section class="lesson-sec" aria-labelledby="mcq-prep-heading">
+      <h2 id="mcq-prep-heading">🎯 MCQ &amp; Technical Interview Goldmine</h2>
+      <p style="color:var(--muted)">Future Phase 3 MCQs and Interview questions from this topic are built directly from these concepts:</p>
+      <div style="display:grid;gap:10px">
+        ${curPage.exam_points.map((ep, i) => `<div class="quiz-prep-item">
+          <strong>${i + 1}. ${escHtml(ep.concept)}</strong>
+          <p><strong>⚡ Common MCQ Trap:</strong> ${escHtml(ep.mcq_trap)}</p>
+          <p style="color:var(--muted)"><strong>💬 Interview Answer:</strong> ${escHtml(ep.interview_answer)}</p>
+        </div>`).join("")}
+      </div>
+    </section>`);
+  }
+
+  const prevPageBtn = pageIdx > 0
+    ? `<a class="btn-secondary" href="${learnBase}&amp;page=${pageIdx}">← Previous Page</a>`
+    : `<a class="btn-secondary" href="${roleUrl}#topic-${escHtml(lessonRow.topic_id)}">← Back to Roadmap</a>`;
+  const nextPageBtn = pageIdx < pages.length - 1
+    ? `<a class="nav-pill cta" style="padding:11px 20px;font-size:14px" href="${learnBase}&amp;page=${pageIdx + 2}">Next Page (${pageIdx + 2}/${pages.length}) →</a>`
+    : "";
+
+  const isLastPage = pageIdx === pages.length - 1;
+  const completeFormHtml = `
+    <form method="POST" action="/student/roadmap-lesson-complete" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <input type="hidden" name="role_slug" value="${escHtml(roadmapRow.slug)}">
+      <input type="hidden" name="topic_id" value="${escHtml(lessonRow.topic_id)}">
+      <button type="submit" name="next_topic" value="" class="btn-primary" style="inline-size:auto;padding:11px 20px">
+        ${isCompleted ? "✅ Saved in Roadmap (Back to Roadmap)" : "✅ Mark Topic Complete &amp; Return to Roadmap"}
+      </button>
+      ${nextTopic ? `<button type="submit" name="next_topic" value="${escHtml(nextTopic)}" class="btn-secondary" style="border-color:var(--brand);color:var(--accent)">Complete &amp; Next Topic →</button>` : ""}
+    </form>`;
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>${escHtml(lessonRow.title)} – Lesson Page ${pageIdx + 1}/${pages.length} | IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body>
+<div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
+<div class="print-lock-msg">🔒 Protected Study Material — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
+
+${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: roleUrl, brandLabel: `← ${roadmapRow.title}`, brandSub: `Phase ${lessonRow.phase_num} Study` })}
+
+<main class="wrap protected-zone" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(14px,3vw,20px)">
+  <article class="lesson-prose">
+    <section class="bento-hero" style="margin-block-end:0" aria-labelledby="lesson-title">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px">
+        <span class="pill-badge" style="margin:0">${isCompleted ? "✅ Completed in Roadmap" : `📖 Phase ${lessonRow.phase_num} Deep Study · Page ${pageIdx + 1} of ${pages.length}`}</span>
+        <span class="lvl-pill beg">⏱️ ~${Number(lesson.estimated_mins || 20)} min read · Interactive Labs</span>
+      </div>
+      <h1 id="lesson-title" style="font-size:clamp(1.25rem,1rem + 1.2vw,1.8rem);font-weight:800;margin-block-end:6px">${escHtml(lessonRow.title)}</h1>
+      ${lessonRow.summary ? `<p style="color:var(--muted)">${escHtml(lessonRow.summary)}</p>` : ""}
+      <nav class="lesson-tabs" aria-label="Lesson pages">${tabsHtml}</nav>
+    </section>
+
+    <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-inline:4px">
+      <h2 style="font-size:clamp(1.05rem,.95rem + .45vw,1.28rem);font-weight:800">${escHtml(curPage.heading || curPage.tab || "")}</h2>
+      <span style="font-size:.82rem;color:var(--muted);font-weight:700">Page ${pageIdx + 1} / ${pages.length}</span>
+    </div>
+
+    ${parts.join("\n")}
+
+    <nav class="lesson-foot" aria-label="Lesson navigation and completion">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        ${prevPageBtn}
+        ${nextPageBtn}
+      </div>
+      ${isLastPage ? completeFormHtml : (prevTopic ? `<a class="btn-secondary" href="/roadmaps/learn?role=${encodeURIComponent(roadmapRow.slug)}&amp;topic=${encodeURIComponent(prevTopic)}">← Prev Topic</a>` : "")}
+    </nav>
+    ${!isLastPage ? `<div class="lesson-foot" style="background:var(--surface-alt);padding:.85rem 1.1rem">
+      <span style="font-size:.86rem;color:var(--muted);font-weight:600">Already mastered this topic?</span>
+      ${completeFormHtml}
+    </div>` : ""}
+  </article>
+</main>
+
+<div id="copy-toast" class="copy-toast" hidden role="status">🔒 Protected Study Material — Copying &amp; PDF Export Disabled</div>
+<footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
+
 ${ANTI_COPY_SHIELD_SCRIPT}
 ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
@@ -3864,9 +4117,17 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           const progRow = await env.DB.prepare("SELECT checked_json FROM roadmap_progress WHERE email = ? AND slug = ?")
             .bind(student.email, roleSlug)
             .first();
+          const lessonRows = (
+            await env.DB.prepare("SELECT topic_id FROM topic_lessons WHERE role_slug = ?")
+              .bind(roleSlug)
+              .all()
+          ).results || [];
+          const lessonIds = lessonRows.map((x) => x.topic_id);
           let checked = [];
           try { checked = JSON.parse(progRow?.checked_json || "[]"); } catch {}
-          return studentHtmlResponse(renderRoadmapDetailHtml(student, row, checked));
+          const doneTopic = (url.searchParams.get("done") || "").trim();
+          const doneBanner = doneTopic ? "✅ Lesson completed and automatically checked off on your roadmap!" : "";
+          return studentHtmlResponse(renderRoadmapDetailHtml(student, row, checked, lessonIds, doneBanner));
         }
 
         const allRows = (
@@ -3884,6 +4145,98 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           try { progressMap[pr.slug] = JSON.parse(pr.checked_json || "[]"); } catch {}
         }
         return studentHtmlResponse(renderRoadmapsHubHtml(student, allRows, progressMap));
+      }
+
+      if (request.method === "GET" && url.pathname === "/roadmaps/learn") {
+        const student = await getStudentSession(request, env);
+        if (!student || !student.telegram_chat_id) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        if (!env.DB) return studentHtmlResponse("<h2>Database not configured</h2>", 500);
+        await ensureStudentTable(env);
+
+        const roleSlug = (url.searchParams.get("role") || "").trim().toLowerCase();
+        const topicId = (url.searchParams.get("topic") || "").trim();
+        const pageNum = Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1);
+        if (!roleSlug || !topicId) {
+          return new Response(null, { status: 302, headers: { Location: "/roadmaps" } });
+        }
+        const roadmapRow = await env.DB.prepare("SELECT slug, title FROM roadmaps WHERE slug = ?")
+          .bind(roleSlug)
+          .first();
+        const lessonRow = await env.DB.prepare(
+          "SELECT role_slug, topic_id, phase_num, title, summary, content_json FROM topic_lessons WHERE role_slug = ? AND topic_id = ?"
+        )
+          .bind(roleSlug, topicId)
+          .first();
+        if (!roadmapRow || !lessonRow) {
+          return new Response(null, { status: 302, headers: { Location: roadmapRow ? `/roadmaps?role=${encodeURIComponent(roleSlug)}` : "/roadmaps" } });
+        }
+
+        const siblingRows = (
+          await env.DB.prepare("SELECT topic_id FROM topic_lessons WHERE role_slug = ? ORDER BY phase_num ASC, topic_id ASC")
+            .bind(roleSlug)
+            .all()
+        ).results || [];
+        const siblings = siblingRows.map((r) => r.topic_id);
+        const curIdx = siblings.indexOf(topicId);
+        const prevTopic = curIdx > 0 ? siblings[curIdx - 1] : null;
+        const nextTopic = curIdx >= 0 && curIdx < siblings.length - 1 ? siblings[curIdx + 1] : null;
+
+        const progRow = await env.DB.prepare("SELECT checked_json FROM roadmap_progress WHERE email = ? AND slug = ?")
+          .bind(student.email, roleSlug)
+          .first();
+        let checked = [];
+        try { checked = JSON.parse(progRow?.checked_json || "[]"); } catch {}
+        const isCompleted = Array.isArray(checked) && checked.includes(topicId);
+
+        return studentHtmlResponse(
+          renderTopicLessonHtml(student, roadmapRow, lessonRow, pageNum, isCompleted, { prevTopic, nextTopic })
+        );
+      }
+
+      if (request.method === "POST" && url.pathname === "/student/roadmap-lesson-complete") {
+        const student = await getStudentSession(request, env);
+        if (!student || !student.telegram_chat_id) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        if (!env.DB) return new Response("Database missing", { status: 500 });
+        await ensureStudentTable(env);
+
+        const form = await request.formData();
+        const roleSlug = String(form.get("role_slug") || "").trim().toLowerCase().slice(0, 80);
+        const topicId = String(form.get("topic_id") || "").trim().slice(0, 24);
+        const nextTopic = String(form.get("next_topic") || "").trim().slice(0, 24);
+        if (!roleSlug || !topicId) {
+          return new Response(null, { status: 302, headers: { Location: "/roadmaps" } });
+        }
+
+        const progRow = await env.DB.prepare("SELECT checked_json FROM roadmap_progress WHERE email = ? AND slug = ?")
+          .bind(student.email, roleSlug)
+          .first();
+        let checked = [];
+        try { checked = JSON.parse(progRow?.checked_json || "[]"); } catch {}
+        if (!Array.isArray(checked)) checked = [];
+        if (!checked.includes(topicId)) checked.push(topicId);
+
+        const { timestamp } = getISTDate();
+        await env.DB.prepare(
+          `INSERT INTO roadmap_progress (email, slug, checked_json, updated_at_ist) VALUES (?, ?, ?, ?)
+           ON CONFLICT(email, slug) DO UPDATE SET checked_json = excluded.checked_json, updated_at_ist = excluded.updated_at_ist`
+        )
+          .bind(student.email, roleSlug, JSON.stringify(checked.slice(0, 300)), timestamp)
+          .run();
+
+        if (nextTopic) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: `/roadmaps/learn?role=${encodeURIComponent(roleSlug)}&topic=${encodeURIComponent(nextTopic)}` },
+          });
+        }
+        return new Response(null, {
+          status: 302,
+          headers: { Location: `/roadmaps?role=${encodeURIComponent(roleSlug)}&done=${encodeURIComponent(topicId)}#topic-${encodeURIComponent(topicId)}` },
+        });
       }
 
       if (request.method === "POST" && url.pathname === "/student/roadmap-progress") {

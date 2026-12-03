@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-03 (11:52 PM IST)  
+**Last Updated:** 2026-12-04 (12:43 AM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `9ac5c114-9745-4595-b3e6-0a5135e4cfe5` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps + Account Dropdown Menu live)  
+**Active Deployment:** Cloudflare Worker Version `1b213986-4b1d-4688-b8b1-e2f1e45d0ea2` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps + Interactive Study Material Pilot live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -100,7 +100,9 @@
 - [ ] Interactive mobile-friendly quiz UI with instant scoring, answer explanations, and weak-topic feedback linked back to Roadmaps.
 
 ### Phase 4 — Study Material & Interview Cheat Sheets
-- [ ] Add `study_materials` table in D1 for concise trainer-curated + cached topic notes and top interview Q&A displayed in anti-copy webpage format.
+- [x] **Pilot Live (`1b213986`) — Python Developer Phase 1 (`p0_t0`–`p0_t4`):** Added `topic_lessons` D1 table, clickable topic study cards inside `/roadmaps?role=python-developer`, multi-page lesson viewer (`/roadmaps/learn?role=...&topic=...&page=1..3`), and auto-completion (`POST /student/roadmap-lesson-complete`) that ticks the roadmap checkbox automatically on save.
+  - Each topic includes **3 paginated pages**: (1) Theory, Internals & Common Traps, (2) 3-Tier Code Labs (Beginner, Intermediate, Advanced), (3) Real-World Production Scenario + MCQ & Interview Goldmine — protected by anti-copy + personal SVG watermark.
+- [ ] Expand deep 3-page study material to remaining Python phases and other career tracks (`python-developer` Phase 2–8, Data Analyst, AI Engineer, etc.).
 
 ### Phase 5 — Monetization (Basic ₹100/mo & Premium ₹500) + Razorpay
 - [ ] Switch Razorpay from **Test Mode (`rzp_test_...`)** to **Live Mode (`rzp_live_...`)** after KYC approval (supporting `T+2` consolidated bank settlements without personal 20/day UPI limits).
