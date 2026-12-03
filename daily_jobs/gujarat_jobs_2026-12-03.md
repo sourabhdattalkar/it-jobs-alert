@@ -32,26 +32,52 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
-🔥 Full Stack Engineer (Angular, .Net Core, MSSQL)
+🔥 Associate Industrial Engineer Role for Early Career Professionals
 
-🏢 Company: Adrta Technologies Private Limited (Entry Level | Ahmedabad)
-📍 Location: Ahmedabad, Gujarat
-💼 Type: Entry Level [Official Career Page / LinkedIn]
+🏢 Company: Analog Devices (Semiconductor & Data Analytics | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Entry Level [LinkedIn]
 ⏳ Duration: Full Time
 
 🔹 Open Positions:
 
-* Full Stack Engineer (0–3 Years)
+* Associate Industrial Engineer (0–2 Years)
 
 🌟 Opportunity to:
 
-* Work on global SaaS & on-premise life sciences platforms
-* Cross-functional team collaboration
-* Career growth in .NET Core and Angular development
+* Continuous learning opportunities
+* Beneficial employee programs
+* Global collaborative environment
 
 ⚡ Apply Now – Limited Seats!
 
-📩 Apply Here: https://in.linkedin.com/jobs/view/full-stack-engineer-angular-net-core-mssql-at-adrta-technologies-private-limited-4494280464
+📩 Apply Here: https://in.linkedin.com/jobs/view/associate-industrial-engineer-at-analog-devices-4451257319
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Social Multimedia Executive Opening for Fresh Graduates
+
+🏢 Company: Improwised Technologies (Cloud & Platform Engineering | Rajkot)
+📍 Location: Rajkot, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Social Multimedia Executive (Fresher)
+
+🌟 Opportunity to:
+
+* Generous Paid Maternity Leaves
+* Leadership and Mentorship Support
+* Fast-Paced Career Path
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.improwised.com/careers/
+📧 Direct Email: hr@improwised.com
 
 ---
 
@@ -626,6 +652,82 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 Paid Internship for AI-Native Engineering
+
+🏢 Company: Sutriva Labs Private Limited (Artificial Intelligence | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Intern – AI-Native Engineering (Freshers / Students)
+
+🌟 Opportunity to:
+
+* Paid Internship
+* Work with AI Tools & APIs
+* Mentorship from Engineering Team
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/intern-%E2%80%93-ai-native-engineering-at-sutriva-labs-private-limited-4495457769
+📧 Direct Email: admin@sutriva.ai
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Software Craftsperson Intern opening starting January 2027
+
+🏢 Company: Incubyte (Software Craftsperson Intern | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat, India
+💼 Type: Internship [LinkedIn Jobs]
+⏳ Duration: 6 Months
+
+🔹 Open Positions:
+
+* Software Craftsperson Intern (Freshers / 2026 or 2027 Graduation)
+
+🌟 Opportunity to:
+
+* Stipend of 25k/month
+* Full-time conversion opportunity (6-8 LPA based on performance)
+* Dedicated learning budget and conference sponsorship
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/software-craftsperson-intern-at-incubyte-4496261657
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Full Stack Engineer (Angular, .Net Core, MSSQL) accepting entry level applications
+
+🏢 Company: Adrta Technologies Private Limited (Full Stack Engineer | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat, India
+💼 Type: Entry Level [LinkedIn Jobs]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Full Stack Engineer (0–3 Years)
+
+🌟 Opportunity to:
+
+* Work with global life sciences SaaS products
+* Collaborative cross-functional development team
+* Opportunity to build scalable web applications
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/full-stack-engineer-angular-net-core-mssql-at-adrta-technologies-private-limited-4494280464
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 Intern - Robotics & Embedded Systems
 
 🏢 Company: BitGreen Technolabz Private Limited (Intern - Robotics & Embedded Systems | Gandhinagar)
@@ -702,36 +804,66 @@
 
 ---
 
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 SEO Intern Fresher Opening
+
+🏢 Company: TechAvidus (Software Development | Gandhinagar (Kudasan))
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Trainee / Internship / Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* SEO Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Inspiring and flexible work environment
+* Continuous learning and growth
+* Work with global startups and enterprise teams
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.techavidus.com/career
+
+---
+
 ## 📊 Quick Summary
 
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
 | 1 | Codizious Technologies | Full Stack Developer Intern (Internship / Fresher) | Internship [Official Career Page] | https://www.codizious.com/career-at-codizious |
-| 2 | Adrta Technologies Private Limited | Full Stack Engineer (0–3 Years) | Entry Level [Official Career Page / LinkedIn] | https://in.linkedin.com/jobs/view/full-stack-engineer-angular-net-core-mssql-at-adrta-technologies-private-limited-4494280464 |
-| 3 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Year Experience) | Fresher [Official Career Page] | https://www.hiddenbrains.com/careers.html |
-| 4 | Verve Systems | AI/ML Trainee Developer (0 Years) | Trainee [Official Career Page] | https://www.vervesys.com/company/current-openings/technology/ |
-| 5 | Jansoft Global | Software Developer (Freshers to 2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802 |
-| 6 | SNB Innovations | Full Stack Development Intern (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/full-stack-development-intern-at-snb-innovations-4496658458 |
-| 7 | Maxgen technologies Pvt. Ltd. | Software Testing Intern (Freshers) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/software-tersting-internship-in-ahmeadabad-at-maxgen-technologies-pvt-ltd-4497616171 |
-| 8 | Bytes Technolab | Trainee AI/ML Developer (0 Years / Fresher) | Trainee [Official Career Page] | https://www.bytestechnolab.com/culture-career/ |
-| 9 | Arth-I-Soft Pvt. Ltd. | Concept Artist/Game Artist/Digital Artist (0 to 6 months) | Trainee / Fresher [Official Career Page] | https://www.arthisoft.com/career/ |
-| 10 | AIS Technolabs Pvt Ltd | Client Service Trainee - Alliance (1 year / Fresher) | Trainee [Official Career Page] | https://www.aistechnolabs.com/job/client-service-trainee-alliance |
-| 11 | Hir Infotech | AI Research & Development Intern (Fresher) | Internship [Official Career Page] | https://hirinfotech.com/career/ |
-| 12 | Concetto Labs | ASP.Net Developer (Interns) | Internship / Entry Level [Official Career Page] | https://www.concettolabs.com/careers |
-| 13 | Solvative | Digital Marketing Intern (Fresher) | Internship [Official Career Page] | https://solvative.breezy.hr/p/8c3f45e5b3d5-digital-marketing-intern |
-| 14 | Qurious Click | Fresher / Jr. Flutter Developer (Fresher) | Fresher / Entry Level [Official Career Page] | https://quriousclick.com/careers |
-| 15 | Metizsoft Solutions | Digital Marketing Intern (Fresher) | Internship [Official Career Page] | https://metizsoft.com/careers |
-| 16 | HorizonCore Infosoft Private Limited | Senior/Junior PHP Developer (1 to 4 years of experience / 0 - 1 years) | Entry Level [Official Career Page] | https://www.horizoncore.com/current-openings/ |
-| 17 | Pixlogix Infotech | UI/UX Designer (0 to 1 Year of Experience) | Entry Level [Official Career Page] | https://www.pixlogix.com/career/ |
-| 18 | Rushkar Technology Pvt.Ltd | Fresher / Internship (Fresher) | Internship [Official Career Page] | https://rushkar.com/careers.aspx |
-| 19 | Technostacks Infotech Pvt. Ltd. | ERP Sales Trainee (Freshers / Final-Semester Students) | Trainee [Official Career Page] | https://technostacks.com/career/erp-sales-trainee-ahmedabad/ |
-| 20 | iGex Solutions | Flutter Developer (0 - 1 year(s)) | Entry Level [Official Career Page] | https://www.igexsolutions.com/career/ |
-| 21 | Synoverge Technologies Pvt. Ltd. | D365 Functional Consultant (Finance Fresher) (0-1 years) | Fresher [Official Career Page] | https://www.synoverge.com/career/d365-functional-consultant-financefresher/ |
-| 22 | Nextsavy Technologies | Graphic Designer (Internship) (Fresher) | Internship [Official Career Page] | https://www.nextsavy.com/careers/graphic-designer-internship/ |
-| 23 | Arihant AI | Sales & Business Development Intern (0-6 Months / 1 Year) | Internship [Official Career Page] | https://arihantai.com/jobs |
-| 24 | Shaligram Infotech | Junior SDR (0–1 Year / Freshers) | Fresher [Official Career Page] | https://www.shaligram.io/career/ |
-| 25 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 26 | Bosc tech labs private limited | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
-| 27 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainees (0% Freshers / 0 Years) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 2 | Analog Devices | Associate Industrial Engineer (0–2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/associate-industrial-engineer-at-analog-devices-4451257319 |
+| 3 | Improwised Technologies | Social Multimedia Executive (Fresher) | Fresher [Official Career Page] | https://www.improwised.com/careers/ |
+| 4 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Year Experience) | Fresher [Official Career Page] | https://www.hiddenbrains.com/careers.html |
+| 5 | Verve Systems | AI/ML Trainee Developer (0 Years) | Trainee [Official Career Page] | https://www.vervesys.com/company/current-openings/technology/ |
+| 6 | Jansoft Global | Software Developer (Freshers to 2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802 |
+| 7 | SNB Innovations | Full Stack Development Intern (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/full-stack-development-intern-at-snb-innovations-4496658458 |
+| 8 | Maxgen technologies Pvt. Ltd. | Software Testing Intern (Freshers) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/software-tersting-internship-in-ahmeadabad-at-maxgen-technologies-pvt-ltd-4497616171 |
+| 9 | Bytes Technolab | Trainee AI/ML Developer (0 Years / Fresher) | Trainee [Official Career Page] | https://www.bytestechnolab.com/culture-career/ |
+| 10 | Arth-I-Soft Pvt. Ltd. | Concept Artist/Game Artist/Digital Artist (0 to 6 months) | Trainee / Fresher [Official Career Page] | https://www.arthisoft.com/career/ |
+| 11 | AIS Technolabs Pvt Ltd | Client Service Trainee - Alliance (1 year / Fresher) | Trainee [Official Career Page] | https://www.aistechnolabs.com/job/client-service-trainee-alliance |
+| 12 | Hir Infotech | AI Research & Development Intern (Fresher) | Internship [Official Career Page] | https://hirinfotech.com/career/ |
+| 13 | Concetto Labs | ASP.Net Developer (Interns) | Internship / Entry Level [Official Career Page] | https://www.concettolabs.com/careers |
+| 14 | Solvative | Digital Marketing Intern (Fresher) | Internship [Official Career Page] | https://solvative.breezy.hr/p/8c3f45e5b3d5-digital-marketing-intern |
+| 15 | Qurious Click | Fresher / Jr. Flutter Developer (Fresher) | Fresher / Entry Level [Official Career Page] | https://quriousclick.com/careers |
+| 16 | Metizsoft Solutions | Digital Marketing Intern (Fresher) | Internship [Official Career Page] | https://metizsoft.com/careers |
+| 17 | HorizonCore Infosoft Private Limited | Senior/Junior PHP Developer (1 to 4 years of experience / 0 - 1 years) | Entry Level [Official Career Page] | https://www.horizoncore.com/current-openings/ |
+| 18 | Pixlogix Infotech | UI/UX Designer (0 to 1 Year of Experience) | Entry Level [Official Career Page] | https://www.pixlogix.com/career/ |
+| 19 | Rushkar Technology Pvt.Ltd | Fresher / Internship (Fresher) | Internship [Official Career Page] | https://rushkar.com/careers.aspx |
+| 20 | Technostacks Infotech Pvt. Ltd. | ERP Sales Trainee (Freshers / Final-Semester Students) | Trainee [Official Career Page] | https://technostacks.com/career/erp-sales-trainee-ahmedabad/ |
+| 21 | iGex Solutions | Flutter Developer (0 - 1 year(s)) | Entry Level [Official Career Page] | https://www.igexsolutions.com/career/ |
+| 22 | Synoverge Technologies Pvt. Ltd. | D365 Functional Consultant (Finance Fresher) (0-1 years) | Fresher [Official Career Page] | https://www.synoverge.com/career/d365-functional-consultant-financefresher/ |
+| 23 | Nextsavy Technologies | Graphic Designer (Internship) (Fresher) | Internship [Official Career Page] | https://www.nextsavy.com/careers/graphic-designer-internship/ |
+| 24 | Arihant AI | Sales & Business Development Intern (0-6 Months / 1 Year) | Internship [Official Career Page] | https://arihantai.com/jobs |
+| 25 | Shaligram Infotech | Junior SDR (0–1 Year / Freshers) | Fresher [Official Career Page] | https://www.shaligram.io/career/ |
+| 26 | Sutriva Labs Private Limited | Intern – AI-Native Engineering (Freshers / Students) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-%E2%80%93-ai-native-engineering-at-sutriva-labs-private-limited-4495457769 |
+| 27 | Incubyte | Software Craftsperson Intern (Freshers / 2026 or 2027 Graduation) | Internship [LinkedIn Jobs] | https://in.linkedin.com/jobs/view/software-craftsperson-intern-at-incubyte-4496261657 |
+| 28 | Adrta Technologies Private Limited | Full Stack Engineer (0–3 Years) | Entry Level [LinkedIn Jobs] | https://in.linkedin.com/jobs/view/full-stack-engineer-angular-net-core-mssql-at-adrta-technologies-private-limited-4494280464 |
+| 29 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 30 | Bosc tech labs private limited | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 31 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainees (0% Freshers / 0 Years) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 32 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship / Fresher [Official Career Page] | https://www.techavidus.com/career |
 
 *Generated on 03 December 2026 | Verified Links Only*

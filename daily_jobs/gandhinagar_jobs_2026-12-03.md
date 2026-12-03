@@ -82,12 +82,38 @@
 
 ---
 
+### 🚨 IT JOBS GANDHINAGAR | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 SEO Intern Fresher Opening
+
+🏢 Company: TechAvidus (Software Development | Gandhinagar (Kudasan))
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Trainee / Internship / Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* SEO Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Inspiring and flexible work environment
+* Continuous learning and growth
+* Work with global startups and enterprise teams
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.techavidus.com/career
+
+---
+
 ## 📊 Quick Summary
 
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
 | 1 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
 | 2 | Bosc tech labs private limited | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
-| 3 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainees (0% Freshers / 0 Years) | Trainee | https://ipredictitsolutions.com/jobs |
+| 3 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainees (0% Freshers / 0 Years) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 4 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship / Fresher | https://www.techavidus.com/career |
 
 *Generated on 03 December 2026 | Verified Links Only*

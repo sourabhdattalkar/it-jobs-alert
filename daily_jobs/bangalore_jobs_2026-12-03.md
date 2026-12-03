@@ -1,5 +1,5 @@
 # 🚨 IT JOBS BANGALORE – Daily Alert | 03 December 2026
-> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop)  
+> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  
 > 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only
 
 ---
@@ -179,16 +179,68 @@
 
 ---
 
+### 🚨 IT JOBS BANGALORE | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 SDE 1 Full-Stack Developer for Early-Stage Mobility Startup
+
+🏢 Company: RYNO MOBILITY TECH PVT LTD (SDE 1 (Full-Stack Developer) | Bengaluru)
+📍 Location: Bengaluru, Karnataka, India
+💼 Type: Entry Level [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* SDE 1 (Full-Stack Developer) (0-2 Years)
+
+🌟 Opportunity to:
+
+* Provident fund, ESI, and gratuity as applicable
+* Medical insurance
+* Direct work with founding team to shape product from scratch
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/sde-1-full-stack-developer-4495470233
+
+---
+
+### 🚨 IT JOBS BANGALORE | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Backend Engineer (SDE-1) opening for 0-1.5 years experience
+
+🏢 Company: Uplers (Backend Engineer (SDE-1) | Bengaluru)
+📍 Location: Bengaluru, Karnataka, India
+💼 Type: Entry Level [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Backend Engineer (SDE-1) (0–1.5 Years)
+
+🌟 Opportunity to:
+
+* Work alongside senior engineers and founding team
+* End-to-end feature ownership
+* Fast-paced startup environment
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/backend-engineer-sde-1-at-uplers-4497048943
+
+---
+
 ## 📊 Quick Summary
 
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
-| 1 | Infineon Technologies | Young Graduate Trainee (0-2 Years) | Entry Level | https://in.linkedin.com/jobs/view/young-graduate-trainee-at-infineon-technologies-4495278659 |
-| 2 | TalentRabbit | Associate Software Engineer (Fresh Engineering Graduates / Entry Level) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-at-talentrabbit-4495401306 |
-| 3 | TechTez | Dotnet Developer (0-3 Years) | Entry Level | https://in.linkedin.com/jobs/view/dotnet-developer-at-techtez-4495929342 |
-| 4 | teravu.ai | Founder's Associate, Product & Engineering (Fresher / No prior job experience needed) | Fresher | https://in.linkedin.com/jobs/view/founder-s-associate-product-engineering-fresher-at-teravu-ai-4494547884 |
-| 5 | agilon health | Associate Software Engineer (0–2 Years) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-at-agilon-health-4496202768 |
-| 6 | WSP in India | AI Engineer – Advisory (0–3 Years) | Entry Level | https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-advisory-at-wsp-in-india-4493840295 |
-| 7 | Arm | Associate Software Engineer - Flow Development (Fresher / Entry Level) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-flow-development-at-arm-4496202782 |
+| 1 | Infineon Technologies | Young Graduate Trainee (0-2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/young-graduate-trainee-at-infineon-technologies-4495278659 |
+| 2 | TalentRabbit | Associate Software Engineer (Fresh Engineering Graduates / Entry Level) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/associate-software-engineer-at-talentrabbit-4495401306 |
+| 3 | TechTez | Dotnet Developer (0-3 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/dotnet-developer-at-techtez-4495929342 |
+| 4 | teravu.ai | Founder's Associate, Product & Engineering (Fresher / No prior job experience needed) | Fresher [LinkedIn] | https://in.linkedin.com/jobs/view/founder-s-associate-product-engineering-fresher-at-teravu-ai-4494547884 |
+| 5 | agilon health | Associate Software Engineer (0–2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/associate-software-engineer-at-agilon-health-4496202768 |
+| 6 | WSP in India | AI Engineer – Advisory (0–3 Years) | Entry Level [LinkedIn Jobs] | https://in.linkedin.com/jobs/view/ai-engineer-%E2%80%93-advisory-at-wsp-in-india-4493840295 |
+| 7 | Arm | Associate Software Engineer - Flow Development (Fresher / Entry Level) | Entry Level [LinkedIn Jobs] | https://in.linkedin.com/jobs/view/associate-software-engineer-flow-development-at-arm-4496202782 |
+| 8 | RYNO MOBILITY TECH PVT LTD | SDE 1 (Full-Stack Developer) (0-2 Years) | Entry Level | https://in.linkedin.com/jobs/view/sde-1-full-stack-developer-4495470233 |
+| 9 | Uplers | Backend Engineer (SDE-1) (0–1.5 Years) | Entry Level | https://in.linkedin.com/jobs/view/backend-engineer-sde-1-at-uplers-4497048943 |
 
 *Generated on 03 December 2026 | Verified Links Only*

@@ -1,5 +1,5 @@
 # 🚨 IT JOBS MUMBAI – Daily Alert | 03 December 2026
-> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop)  
+> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  
 > 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only
 
 ---
@@ -104,13 +104,39 @@
 
 ---
 
+### 🚨 IT JOBS MUMBAI | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Software Developer Internship at Aalteon for freshers and students
+
+🏢 Company: Aalteon (Software Developer Intern | Mumbai)
+📍 Location: Mumbai, Maharashtra
+💼 Type: Internship [Unstop]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Software Developer Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Gain hands-on software development experience
+* Work in an office environment in Mumbai
+* Mentorship from experienced professionals
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://unstop.com/internships/software-developer-internship-aalteon-1824352
+
+---
+
 ## 📊 Quick Summary
 
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
-| 1 | Adoraxe | Web Scraping Fresher / Intern (0 Years / Fresher) | Trainee | https://in.linkedin.com/jobs/view/web-scraping-fresher-intern-at-adoraxe-4494519458 |
-| 2 | Procter & Gamble | Data Engineer (Fresh graduate or early-career) | Entry Level | https://in.linkedin.com/jobs/view/data-engineer-at-procter-gamble-4495180439 |
-| 3 | TalentRabbit | Associate Software Engineer (Fresh Engineering Graduates) | Entry Level | https://in.linkedin.com/jobs/view/associate-software-engineer-at-talentrabbit-4495184973 |
-| 4 | Avendus | Technology - Intern (Student / Recent Graduate) | Internship | https://in.linkedin.com/jobs/view/technology-intern-at-avendus-4497296077 |
+| 1 | Adoraxe | Web Scraping Fresher / Intern (0 Years / Fresher) | Trainee [LinkedIn] | https://in.linkedin.com/jobs/view/web-scraping-fresher-intern-at-adoraxe-4494519458 |
+| 2 | Procter & Gamble | Data Engineer (Fresh graduate or early-career) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/data-engineer-at-procter-gamble-4495180439 |
+| 3 | TalentRabbit | Associate Software Engineer (Fresh Engineering Graduates) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/associate-software-engineer-at-talentrabbit-4495184973 |
+| 4 | Avendus | Technology - Intern (Student / Recent Graduate) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/technology-intern-at-avendus-4497296077 |
+| 5 | Aalteon | Software Developer Intern (Fresher) | Internship | https://unstop.com/internships/software-developer-internship-aalteon-1824352 |
 
 *Generated on 03 December 2026 | Verified Links Only*
