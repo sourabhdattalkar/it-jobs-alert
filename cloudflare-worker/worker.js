@@ -1750,6 +1750,9 @@ function renderStudentDashboardHtml(student, savedMsg = "") {
       </div>
 
       <div id="preview-panel" hidden style="margin-block-start:20px;padding-top:16px;border-top:1px solid var(--border)">
+        <div class="alert warn no-print" style="margin-bottom:12px" role="note">
+          📥 <strong>Important — Save Your PDF Now:</strong> Please download and save your ATS Resume PDF on your device before closing or refreshing this page. To respect your privacy, we never store your uploaded resume files or generated resume content on our servers.
+        </div>
         <div class="no-print" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
           <h3 style="font-size:16px">📄 ATS Resume Live Preview (Switch Any Format)</h3>
           <div class="btn-row" style="margin:0">
