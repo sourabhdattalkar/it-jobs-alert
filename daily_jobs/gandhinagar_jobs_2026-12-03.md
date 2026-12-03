@@ -56,11 +56,38 @@
 
 ---
 
+### 🚨 IT JOBS GANDHINAGAR | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 0% Freshers / Odoo Project Trainees
+
+🏢 Company: iPredict IT Solutions Pvt. Ltd. (IT Software Development | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Trainee [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Odoo Project Trainees (0% Freshers / 0 Years)
+
+🌟 Opportunity to:
+
+* Hands-on training in Python and Web modules
+* Work on HTML, JS, JQuery, JSON, Python, Odoo, SQL, and PostgreSQL
+* Direct project experience
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://ipredictitsolutions.com/jobs
+📧 Direct Email: info@ipredictitsolutions.com
+
+---
+
 ## 📊 Quick Summary
 
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
 | 1 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 2 | Bosc tech labs private limited | Creative Social Media & Content Creation Intern (Fresher) | Internship | https://bosctechlabs.com/careers/ |
+| 2 | Bosc tech labs private limited | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 3 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainees (0% Freshers / 0 Years) | Trainee | https://ipredictitsolutions.com/jobs |
 
 *Generated on 03 December 2026 | Verified Links Only*
