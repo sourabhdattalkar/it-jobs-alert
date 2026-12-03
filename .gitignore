@@ -13,3 +13,7 @@ daily_jobs/whatsapp_*.txt
 node_modules/
 open_stats.bat
 data/companies_raw.csv
+.dev.vars
+**/.dev.vars
+*.dev.vars
+*client_secret*.json

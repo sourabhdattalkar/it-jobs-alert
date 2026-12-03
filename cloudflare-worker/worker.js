@@ -884,8 +884,14 @@ code{color:#93c5fd;font-size:12px}
   th,td{padding:8px 10px;font-size:12.5px}
 }`;
 
-function renderLoginHtml(nextPath = "/stats", errorMsg = "") {
-  const safeNext = nextPath.startsWith("/") ? nextPath : "/stats";
+function getAdminPortalPath(env) {
+  const raw = String(env.ADMIN_PORTAL_PATH || "").trim();
+  if (!raw) return "";
+  return raw.startsWith("/") ? raw : `/${raw}`;
+}
+
+function renderLoginHtml(actionPath = "", nextPath = "/stats", errorMsg = "") {
+  const safeNext = nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/stats";
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>IT Jobs India Bot – Partner & Admin Login</title>
@@ -914,7 +920,7 @@ button:hover{opacity:.92}
   <h1>IT Jobs India Analytics Portal</h1>
   <p class="sub">Sign in with your assigned Partner or Admin credentials to view live user stats &amp; daily job archives.</p>
   ${errorMsg ? `<div class="err">${escHtml(errorMsg)}</div>` : ""}
-  <form method="POST" action="/login">
+  <form method="POST" action="${escHtml(actionPath)}">
     <input type="hidden" name="next" value="${escHtml(safeNext)}">
     <label for="u">Username</label>
     <input type="text" id="u" name="username" placeholder="Enter username" autocomplete="username" required>
@@ -922,7 +928,7 @@ button:hover{opacity:.92}
     <input type="password" id="p" name="password" placeholder="Enter password" autocomplete="current-password" required>
     <button type="submit">🔓 Sign In</button>
   </form>
-  <div class="note">🔒 Private Partner &amp; Admin Portal · Accounts are provisioned by admin only.<br>🎓 Are you a student? <a href="/student" style="color:#60a5fa;text-decoration:none;font-weight:600">Sign up with Gmail →</a></div>
+  <div class="note">🔒 Private Partner &amp; Admin Portal · Restricted Access.</div>
 </div>
 </body></html>`;
 }
@@ -1004,86 +1010,114 @@ async function getStudentSession(request, env) {
 const STUDENT_PORTAL_CSS = `
 :root{
   color-scheme:light dark;
-  --bg:#f8fafc;--surface:#ffffff;--surface-alt:#f1f5f9;--border:#e2e8f0;
-  --text:#0f172a;--muted:#475569;--brand:#1d4ed8;--brand-hover:#1e40af;
-  --brand-text:#ffffff;--accent:#2563eb;--ok-bg:#dcfce7;--ok-fg:#166534;
-  --warn-bg:#fef3c7;--warn-fg:#92400e;--err-bg:#fee2e2;--err-fg:#991b1b;
+  --bg:#f4f7fb;--surface:#ffffff;--surface-alt:#f8fafc;--border:#e2e8f0;
+  --text:#121224;--muted:#475569;--brand:#275df5;--brand-hover:#1d4ed8;
+  --brand-soft:#eff6ff;--brand-text:#ffffff;--accent:#275df5;--coral:#f05537;
+  --ok-bg:#dcfce7;--ok-fg:#166534;--warn-bg:#fef3c7;--warn-fg:#92400e;--err-bg:#fee2e2;--err-fg:#991b1b;
+  --hero-grad:radial-gradient(circle at 12% 10%, rgba(39,93,245,.11), transparent 52%), radial-gradient(circle at 88% 12%, rgba(240,85,55,.09), transparent 46%);
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --bg:#0b1120;--surface:#111c33;--surface-alt:#0f172a;--border:#263449;
+    --bg:#090f1e;--surface:#111b31;--surface-alt:#0d1629;--border:#24334d;
     --text:#f1f5f9;--muted:#94a3b8;--brand:#3b82f6;--brand-hover:#60a5fa;
-    --brand-text:#ffffff;--accent:#60a5fa;--ok-bg:#064e3b;--ok-fg:#a7f3d0;
-    --warn-bg:#451a03;--warn-fg:#fde68a;--err-bg:#450a0a;--err-fg:#fecaca;
+    --brand-soft:#172554;--brand-text:#ffffff;--accent:#60a5fa;--coral:#fb7185;
+    --ok-bg:#064e3b;--ok-fg:#a7f3d0;--warn-bg:#451a03;--warn-fg:#fde68a;--err-bg:#450a0a;--err-fg:#fecaca;
+    --hero-grad:radial-gradient(circle at 12% 10%, rgba(59,130,246,.16), transparent 52%), radial-gradient(circle at 88% 12%, rgba(251,113,133,.10), transparent 46%);
   }
 }
 @supports(color:light-dark(white,black)){
   :root{
-    --bg:light-dark(#f8fafc,#0b1120);
-    --surface:light-dark(#ffffff,#111c33);
-    --surface-alt:light-dark(#f1f5f9,#0f172a);
-    --border:light-dark(#e2e8f0,#263449);
-    --text:light-dark(#0f172a,#f1f5f9);
+    --bg:light-dark(#f4f7fb,#090f1e);
+    --surface:light-dark(#ffffff,#111b31);
+    --surface-alt:light-dark(#f8fafc,#0d1629);
+    --border:light-dark(#e2e8f0,#24334d);
+    --text:light-dark(#121224,#f1f5f9);
     --muted:light-dark(#475569,#94a3b8);
-    --brand:light-dark(#1d4ed8,#3b82f6);
-    --brand-hover:light-dark(#1e40af,#60a5fa);
-    --accent:light-dark(#2563eb,#60a5fa);
+    --brand:light-dark(#275df5,#3b82f6);
+    --brand-hover:light-dark(#1d4ed8,#60a5fa);
+    --brand-soft:light-dark(#eff6ff,#172554);
+    --accent:light-dark(#275df5,#60a5fa);
   }
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{min-height:100%;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--text);
+html,body{min-block-size:100dvh;inline-size:100%;max-inline-size:100%;overflow-x:hidden;background:var(--bg);color:var(--text);
   font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.5;accent-color:var(--brand)}
-.topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
-  padding:14px clamp(14px,4vw,28px);background:var(--surface);border-bottom:1px solid var(--border)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:clamp(15px,3vw,18px);color:var(--text);text-decoration:none}
-.nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.nav-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;
+.topbar{position:sticky;inset-block-start:0;z-index:20;display:flex;align-items:safe center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  padding-block:12px;padding-inline:clamp(14px,4vw,32px);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:clamp(1rem,0.9rem + 0.6vw,1.25rem);color:var(--text);text-decoration:none}
+.brand-mark{display:inline-grid;place-items:center;inline-size:32px;block-size:32px;border-radius:9px;background:var(--brand);color:#fff;font-size:17px}
+.nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-wrap:balance}
+.nav-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
   border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:13px;font-weight:600;text-decoration:none}
+.nav-pill.cta{background:var(--brand);border-color:var(--brand);color:#fff}
 .nav-pill:hover{border-color:var(--accent)}
-.wrap{max-width:960px;width:100%;margin:0 auto;padding:clamp(18px,4vw,34px) clamp(14px,3vw,20px)}
-.auth-shell{max-width:480px;margin:clamp(6px,2vw,24px) auto 28px;background:var(--surface);
-  border:1px solid var(--border);border-radius:18px;padding:clamp(22px,4.5vw,32px);box-shadow:0 16px 40px rgba(2,6,23,.14)}
-.pill-badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;
-  background:var(--ok-bg);color:var(--ok-fg);margin-bottom:12px}
-.auth-shell h1{font-size:clamp(20px,4.4vw,25px);font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
-.sub{color:var(--muted);font-size:14px;margin-bottom:18px}
-.alert{border-radius:10px;padding:11px 13px;font-size:13px;margin-bottom:16px;border:1px solid transparent}
+.hero-band{background-image:var(--hero-grad);padding-block:clamp(22px,4vw,46px);padding-inline:clamp(14px,3.5vw,24px);border-bottom:1px solid var(--border)}
+.wrap{max-inline-size:1120px;inline-size:100%;margin-inline:auto}
+.hero-grid{display:grid;grid-template-columns:1fr;gap:clamp(20px,4vw,38px);align-items:start}
+@media(min-width:860px){.hero-grid{grid-template-columns:minmax(0,1.18fr) minmax(0,0.88fr)}}
+.hero-copy{min-inline-size:0;padding-block-start:clamp(2px,1vw,10px)}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;font-size:12.5px;font-weight:700;
+  background:var(--brand-soft);color:var(--accent);border:1px solid var(--border);margin-block-end:14px}
+.hero-copy h1{font-size:clamp(1.6rem,1.1rem + 2.2vw,2.5rem);font-weight:800;line-height:1.18;letter-spacing:-.02em;margin-block-end:12px}
+.hero-copy h1 span{color:var(--brand)}
+.hero-lead{font-size:clamp(.95rem,.9rem + .25vw,1.08rem);color:var(--muted);max-inline-size:54ch;margin-block-end:20px}
+.hub-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;box-shadow:0 8px 24px rgba(15,23,42,.06);margin-block-end:18px}
+.hub-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-block-end:10px}
+.pill-row{display:flex;flex-wrap:wrap;flex-wrap:balance;gap:8px}
+.hub-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+  background:var(--surface-alt);border:1px solid var(--border);color:var(--text)}
+.trust-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.trust-stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 12px}
+.trust-stat strong{display:block;font-size:clamp(1rem,.9rem + .5vw,1.3rem);color:var(--brand);font-weight:800}
+.trust-stat span{font-size:12px;color:var(--muted)}
+.auth-shell{min-inline-size:0;background:var(--surface);border:1px solid var(--border);border-radius:20px;
+  padding:clamp(20px,4vw,30px);box-shadow:0 18px 46px rgba(15,23,42,.12)}
+.pill-badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;background:var(--ok-bg);color:var(--ok-fg);margin-block-end:10px}
+.auth-shell h2{font-size:clamp(1.2rem,1rem + .8vw,1.45rem);font-weight:800;margin-block-end:5px}
+.sub{color:var(--muted);font-size:13.5px;margin-block-end:16px}
+.alert{border-radius:10px;padding:11px 13px;font-size:13px;margin-block-end:14px;border:1px solid transparent}
 .alert.err{background:var(--err-bg);color:var(--err-fg);border-color:currentColor}
 .alert.warn{background:var(--warn-bg);color:var(--warn-fg);border-color:currentColor}
 .alert.ok{background:var(--ok-bg);color:var(--ok-fg);border-color:currentColor}
-.field{margin-bottom:14px}
-label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)}
-input[type=email],input[type=text],select{width:100%;padding:12px 13px;border-radius:10px;border:1px solid var(--border);
+.field{margin-block-end:14px}
+label{display:block;font-size:13px;font-weight:600;margin-block-end:6px;color:var(--text)}
+input[type=email],input[type=text],select{inline-size:100%;padding:12px 13px;border-radius:10px;border:1px solid var(--border);
   background:var(--surface-alt);color:var(--text);font-size:15px}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
-.privacy-aside{font-size:12px;color:var(--muted);margin-top:6px}
-.btn-google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;
-  border-radius:11px;border:1px solid var(--border);background:#ffffff;color:#1f2937;
-  font-size:15.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.08);transition:.15s}
+.privacy-aside{font-size:12px;color:var(--muted);margin-block-start:6px}
+.btn-google{inline-size:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;
+  border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;
+  font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.08);transition:.15s}
 .btn-google:hover{background:#f8fafc;border-color:#94a3b8}
 .btn-google:focus-visible,.btn-primary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.btn-primary{width:100%;padding:12px 16px;border-radius:10px;border:none;background:var(--brand);
+.unlock-list{list-style:none;margin-block-start:16px;padding-block-start:14px;border-top:1px solid var(--border);display:grid;gap:7px;font-size:13px;color:var(--muted)}
+.unlock-list li strong{color:var(--text)}
+.btn-primary{inline-size:100%;padding:12px 16px;border-radius:999px;border:none;background:var(--brand);
   color:var(--brand-text);font-size:14.5px;font-weight:700;cursor:pointer}
 .btn-primary:hover{background:var(--brand-hover)}
-.btn-danger{padding:8px 14px;border-radius:8px;border:1px solid #ef4444;background:transparent;
-  color:#ef4444;font-size:13px;font-weight:600;cursor:pointer}
+.btn-danger{padding:8px 14px;border-radius:8px;border:1px solid #ef4444;background:transparent;color:#ef4444;font-size:13px;font-weight:600;cursor:pointer}
 .btn-danger:hover{background:#ef4444;color:#fff}
-details.setup{margin-top:16px;border:1px dashed var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-alt)}
+details.setup{margin-block-start:14px;border:1px dashed var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-alt)}
 details.setup summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent)}
 details.setup p,details.setup code{font-size:12px;color:var(--muted);word-break:break-all}
-.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin-top:20px}
-.perk{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px}
-.perk h2{font-size:14.5px;font-weight:700;margin-bottom:4px}
-.perk p{font-size:12.5px;color:var(--muted)}
-.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-top:18px}
+.sec-block{padding-block:clamp(22px,4vw,36px);padding-inline:clamp(14px,3.5vw,24px)}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block-end:16px}
+.sec-head h2{font-size:clamp(1.1rem,1rem + .6vw,1.35rem);font-weight:800}
+.sec-head span{font-size:13px;color:var(--muted)}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
+.perk{grid-row:span 2;display:grid;grid-template-rows:auto 1fr;grid-template-rows:subgrid;gap:6px;
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(15,23,42,.04)}
+.perk h3{font-size:15px;font-weight:700}
+.perk p{font-size:13px;color:var(--muted)}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-block-start:18px}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
-.panel h2{font-size:16px;font-weight:700;margin-bottom:10px}
-.profile-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);background:var(--surface-alt);
+.panel h2{font-size:16px;font-weight:700;margin-block-end:10px}
+.profile-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-block-end:14px}
+.avatar{inline-size:52px;block-size:52px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);background:var(--surface-alt);
   display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--accent)}
 .meta-list{list-style:none;display:grid;gap:8px;font-size:13.5px;color:var(--muted)}
 .meta-list strong{color:var(--text)}
-.footer-note{text-align:center;margin-top:28px;font-size:12px;color:var(--muted)}`;
+.footer-note{text-align:center;padding:20px 14px 28px;font-size:12px;color:var(--muted);border-top:1px solid var(--border)}`;
 
 function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupHint = false }) {
   const callbackUri = `${origin}/student/auth/callback`;
@@ -1104,78 +1138,122 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Student Portal – Sign Up with Gmail | IT Jobs India</title>
+<title>IT Jobs India – Fresher Career Hub &amp; Student Gmail Sign Up</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body>
 <header class="topbar">
-  <a class="brand" href="/student">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Student Portal</span></a>
-  <nav class="nav-actions" aria-label="Portal Navigation">
-    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Telegram Bot</a>
-    <a class="nav-pill" href="/">🔐 Partner Login</a>
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">💼</span><span>IT Jobs India</span></a>
+  <nav class="nav-actions" aria-label="Student Navigation">
+    <a class="nav-pill" href="#prep-modules">Prep Suite</a>
+    <a class="nav-pill cta" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Telegram Job Bot</a>
   </nav>
 </header>
 
-<main class="wrap">
-  <section class="auth-shell" aria-labelledby="signup-title">
-    <span class="pill-badge">Free Launch · 1 Account per Gmail</span>
-    <h1 id="signup-title">Sign up with your Gmail</h1>
-    <p class="sub">Access verified IT fresher roadmaps, practice MCQs, and your monthly ATS resume credit with one verified student account.</p>
+<section class="hero-band">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <div class="eyebrow">✅ 0–2 Yrs Fresher &amp; Trainee Portal · Live Verified Daily</div>
+      <h1>Find your first <span>IT job</span> &amp; build a recruiter-ready profile</h1>
+      <p class="hero-lead">Verified fresher openings across Gujarat &amp; top Indian tech hubs — pulled live from company career pages, LinkedIn, and Unstop with zero fake links.</p>
 
-    ${noticeMsg ? `<div class="alert ${isOkNotice ? "ok" : "err"}" role="status">${escHtml(noticeMsg)}</div>` : ""}
-    ${!oauthConfigured && !noticeMsg ? `<div class="alert warn" role="status">⚙️ Google OAuth keys are not added to Worker secrets yet — previewing student sign-up UI.</div>` : ""}
-
-    <form method="GET" action="/student/auth/google">
-      <div class="field">
-        <label for="gmail-hint">Your Gmail Address (optional quick-select)</label>
-        <input type="email" id="gmail-hint" name="login_hint" placeholder="studentname@gmail.com"
-          autocomplete="username" spellcheck="false" enterkeyhint="done" inputmode="email">
-        <aside class="privacy-aside">🔒 Used only to verify 1 account per student, save progress, and prevent duplicate credit abuse. Never shared or sold.</aside>
+      <div class="hub-box">
+        <div class="hub-title">7 Daily Verified Tech Hubs</div>
+        <div class="pill-row">
+          <span class="hub-pill">📍 Ahmedabad</span>
+          <span class="hub-pill">🏛️ Gandhinagar</span>
+          <span class="hub-pill">🗺️ All Gujarat</span>
+          <span class="hub-pill">💻 Pune</span>
+          <span class="hub-pill">🚀 Bangalore</span>
+          <span class="hub-pill">🌐 Hyderabad</span>
+          <span class="hub-pill">🏙️ Mumbai</span>
+        </div>
       </div>
-      <button type="submit" class="btn-google">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
-        </svg>
-        <span>Continue with Google (Gmail)</span>
-      </button>
-    </form>
 
-    ${(!oauthConfigured || setupHint) ? `
-    <details class="setup"${setupHint ? " open" : ""}>
-      <summary>Admin Setup: Connect Google Cloud OAuth (2 mins)</summary>
-      <div style="margin-top:8px;display:grid;gap:6px">
-        <p>1. In Google Cloud Console → Credentials → Create OAuth 2.0 Client ID (Web app).</p>
-        <p>2. Add Authorized Redirect URI:<br><code>${escHtml(callbackUri)}</code></p>
-        <p>3. Run in <code>cloudflare-worker/</code>:<br>
-          <code>npx wrangler secret put GOOGLE_CLIENT_ID</code><br>
-          <code>npx wrangler secret put GOOGLE_CLIENT_SECRET</code>
-        </p>
+      <div class="trust-strip" aria-label="Platform highlights">
+        <div class="trust-stat"><strong>149+</strong><span>Verified Gujarat Companies</span></div>
+        <div class="trust-stat"><strong>0–2 Yrs</strong><span>Strict Fresher Filter</span></div>
+        <div class="trust-stat"><strong>Free</strong><span>Student Launch Access</span></div>
       </div>
-    </details>` : ""}
-  </section>
+    </div>
+
+    <section class="auth-shell" aria-labelledby="signup-title">
+      <span class="pill-badge">Student Account · 1 Gmail = 1 Profile</span>
+      <h2 id="signup-title">Sign up with your Gmail</h2>
+      <p class="sub">Save preferred job cities, track roadmaps, and unlock your monthly ATS resume credit.</p>
+
+      ${noticeMsg ? `<div class="alert ${isOkNotice ? "ok" : "err"}" role="status">${escHtml(noticeMsg)}</div>` : ""}
+      ${!oauthConfigured && !noticeMsg ? `<div class="alert warn" role="status">⚙️ Google OAuth keys are pending in Worker secrets — UI preview active.</div>` : ""}
+
+      <form method="GET" action="/student/auth/google">
+        <div class="field">
+          <label for="gmail-hint">Your Gmail Address (optional quick-select)</label>
+          <input type="email" id="gmail-hint" name="login_hint" placeholder="studentname@gmail.com"
+            autocomplete="username" spellcheck="false" enterkeyhint="done" inputmode="email">
+          <aside class="privacy-aside">🔒 Verified via Google OAuth only. Prevents duplicate accounts and protects your free credits.</aside>
+        </div>
+        <button type="submit" class="btn-google">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Continue with Google (Gmail)</span>
+        </button>
+      </form>
+
+      <ul class="unlock-list">
+        <li>✅ <strong>Daily Alerts:</strong> Direct company &amp; LinkedIn Apply links</li>
+        <li>✅ <strong>Role Roadmaps:</strong> AI/ML, Python, Full Stack, QA paths</li>
+        <li>✅ <strong>ATS Resume Check:</strong> 1 free tailored check per month</li>
+      </ul>
+
+      ${(!oauthConfigured || setupHint) ? `
+      <details class="setup"${setupHint ? " open" : ""}>
+        <summary>Admin Setup: Connect Google Cloud OAuth</summary>
+        <div style="margin-top:8px;display:grid;gap:6px">
+          <p>Authorized Redirect URI:<br><code>${escHtml(callbackUri)}</code></p>
+          <p>Run: <code>npx wrangler secret put GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_CLIENT_SECRET</code></p>
+        </div>
+      </details>` : ""}
+    </section>
+  </div>
+</section>
+
+<main class="wrap sec-block" id="prep-modules">
+  <div class="sec-head">
+    <h2>Popular Fresher Roles &amp; Prep Suite</h2>
+    <span>Built for 2025–2027 IT graduates &amp; trainees</span>
+  </div>
+  <div class="pill-row" style="margin-block-end:22px">
+    <span class="hub-pill">🤖 AI / ML Trainee</span>
+    <span class="hub-pill">🐍 Python Developer</span>
+    <span class="hub-pill">⚛️ Full Stack / React</span>
+    <span class="hub-pill">📱 Flutter Developer</span>
+    <span class="hub-pill">🧪 QA / Software Testing</span>
+    <span class="hub-pill">🎨 UI / UX Designer</span>
+  </div>
 
   <section aria-label="Included Student Modules" class="perks">
     <article class="perk">
-      <h2>🗺️ Role Roadmaps (Phase 1)</h2>
-      <p>Step-by-step skill paths matched to today's fresher openings.</p>
+      <h3>🗺️ Role Roadmaps (Phase 1)</h3>
+      <p>Step-by-step skill paths matched directly to today's active fresher openings.</p>
     </article>
     <article class="perk">
-      <h2>📄 ATS Resume Builder (Phase 2)</h2>
-      <p>1 free tailored ATS-friendly PDF check per month for verified Gmail users.</p>
+      <h3>📄 ATS Resume Builder (Phase 2)</h3>
+      <p>1 free tailored ATS-friendly PDF resume check per month for verified Gmail users.</p>
     </article>
     <article class="perk">
-      <h2>📝 MCQ Mock Tests (Phase 3)</h2>
-      <p>Python, AI/ML, Web &amp; SQL practice quizzes with weak-topic feedback.</p>
+      <h3>📝 MCQ Mock Tests (Phase 3)</h3>
+      <p>Python, AI/ML, Web &amp; SQL practice quizzes with instant score and weak-topic insights.</p>
     </article>
     <article class="perk">
-      <h2>📚 Study Cheat Sheets (Phase 4)</h2>
-      <p>Concise interview prep notes curated for 0–2 yr IT applicants.</p>
+      <h3>📚 Study Cheat Sheets (Phase 4)</h3>
+      <p>Concise interview Q&amp;A notes curated specifically for 0–2 yr IT interviews.</p>
     </article>
   </section>
-  <p class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</p>
 </main>
+<footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
 </body></html>`;
 }
 
@@ -1425,8 +1503,10 @@ export default {
         return new Response("OK");
       }
 
-      // ── GET / — Partner & Admin Login Portal (NO Sign Up) ──────────────────
-      if (request.method === "GET" && url.pathname === "/") {
+      const adminPortalPath = getAdminPortalPath(env);
+
+      // ── GET & POST ${adminPortalPath} — Secret Partner & Admin Login ───────
+      if (adminPortalPath && request.method === "GET" && url.pathname === adminPortalPath) {
         const session = await getAuthSession(request, url, env);
         const nextUrl = url.searchParams.get("next") || "/stats";
         const safeNext = nextUrl.startsWith("/") && !nextUrl.startsWith("//") ? nextUrl : "/stats";
@@ -1437,14 +1517,13 @@ export default {
           });
         }
         const errMsg = url.searchParams.get("err") ? "Invalid username or password. Please try again." : "";
-        return new Response(renderLoginHtml(safeNext, errMsg), {
+        return new Response(renderLoginHtml(adminPortalPath, safeNext, errMsg), {
           status: 200,
           headers: { "Content-Type": "text/html;charset=UTF-8" },
         });
       }
 
-      // ── POST /login — Verify username + password & set signed cookie ───────
-      if (request.method === "POST" && url.pathname === "/login") {
+      if (adminPortalPath && request.method === "POST" && url.pathname === adminPortalPath) {
         const form = await request.formData();
         const uname = String(form.get("username") || "").trim().toLowerCase();
         const pwd = String(form.get("password") || "");
@@ -1466,7 +1545,7 @@ export default {
         }
 
         if (!userRecord || !env.ADMIN_KEY) {
-          return new Response(renderLoginHtml(safeNext, "Invalid username or password. Access denied."), {
+          return new Response(renderLoginHtml(adminPortalPath, safeNext, "Invalid username or password. Access denied."), {
             status: 401,
             headers: { "Content-Type": "text/html;charset=UTF-8" },
           });
@@ -1480,7 +1559,7 @@ export default {
           status: 302,
           headers: {
             Location: safeNext,
-            "Set-Cookie": `itjobs_sess=${sessToken}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=86400`,
+            "Set-Cookie": `itjobs_sess=${sessToken}; ${buildCookieAttr(url, 86400)}`,
           },
         });
       }
@@ -1490,20 +1569,17 @@ export default {
         return new Response(null, {
           status: 302,
           headers: {
-            Location: "/",
-            "Set-Cookie": "itjobs_sess=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0",
+            Location: adminPortalPath || "/",
+            "Set-Cookie": `itjobs_sess=; ${buildCookieAttr(url, 0)}`,
           },
         });
       }
 
-      // ── /stats — Optimized, Uncluttered & Filterable Dashboard ───────────────
+      // ── /stats — Protected Dashboard (404 unless authenticated) ───────────
       if (request.method === "GET" && url.pathname === "/stats") {
         const session = await getAuthSession(request, url, env);
         if (!session) {
-          return new Response(renderLoginHtml("/stats"), {
-            status: 200,
-            headers: { "Content-Type": "text/html;charset=UTF-8" },
-          });
+          return new Response("Not Found", { status: 404 });
         }
 
         if (!env.DB && !env.BOT_KV) {
@@ -1717,14 +1793,11 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
       }
       // ────────────────────────────────────────────────────────────────────────
 
-      // ── /jobs-history (and /job-history) — protected date-wise jobs archive ──
+      // ── /jobs-history (and /job-history) — protected (404 unless authenticated)
       if (request.method === "GET" && (url.pathname === "/jobs-history" || url.pathname === "/job-history")) {
         const session = await getAuthSession(request, url, env);
         if (!session) {
-          return new Response(renderLoginHtml("/jobs-history"), {
-            status: 200,
-            headers: { "Content-Type": "text/html;charset=UTF-8" },
-          });
+          return new Response("Not Found", { status: 404 });
         }
 
         const keySuffix = authNavSuffix(session);
@@ -1807,8 +1880,8 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         return new Response(historyHtml, { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
       }
 
-      // ── Student Portal & Gmail OAuth Routes (/student, /portal) ────────────
-      if (request.method === "GET" && (url.pathname === "/student" || url.pathname === "/portal")) {
+      // ── Student Homepage & Gmail OAuth Routes (/, /student, /portal) ────────
+      if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/student" || url.pathname === "/portal")) {
         const student = await getStudentSession(request, env);
         if (student) {
           const savedMsg = url.searchParams.get("saved") ? "Profile preferences saved." : "";
@@ -1972,7 +2045,7 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         return new Response(null, {
           status: 302,
           headers: {
-            Location: "/student",
+            Location: "/",
             "Set-Cookie": `itjobs_student=; ${buildCookieAttr(url, 0)}`,
           },
         });
@@ -1997,7 +2070,7 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
       }
       // ────────────────────────────────────────────────────────────────────────
 
-      return new Response("IT Jobs India Bot Worker is running.", { status: 200 });
+      return new Response("Not Found", { status: 404 });
     } catch (err) {
       console.error(JSON.stringify({
         message: "unhandled worker error",

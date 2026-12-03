@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-03 (4:00 PM IST)  
+**Last Updated:** 2026-12-03 (6:50 PM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `3e20796c-c359-42be-878c-34afd2cc4fbf` | GitHub `main` (`ab584e6`)  
+**Active Deployment:** Cloudflare Worker Version `dae53efc-d203-4504-908c-060a325b0d6c` | GitHub `main` (`a35d1c6` + web portal live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -75,17 +75,20 @@
 
 ## 3. 📋 Remaining Roadmap (Future Development Phases)
 
-### Phase 1 — Student Portal, Google + Telegram Linking & Role Roadmaps (Free Launch)
-- [ ] Configure Google Cloud Console OAuth (`Client ID` + `Client Secret`) for **Continue with Google (Gmail)** on `/portal` / `/student`.
-- [ ] Build `/portal` flow in Telegram bot so each student gets a magic link that permanently pairs their **Gmail + Telegram Chat ID** in D1 (1 student = 1 verified account; prevents multi-account abuse).
+### Phase 1 — Student Homepage, Gmail + 1-Tap Telegram Deep Link & ATS-Friendly Resume + Score % (First Web Feature)
+- [x] **Live Deployed (`dae53efc`):** Naukri-inspired Student Homepage on `/` (`/student`, `/portal`) with **Continue with Google (Gmail)** OAuth (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` set in Cloudflare Secrets), `student_accounts` table in remote D1, and Partner/Admin login moved to secret Cloudflare Worker var `ADMIN_PORTAL_PATH` (unauthenticated `/stats`, `/jobs-history`, `/login` return `404`).
+- [ ] Test real Gmail sign-in end-to-end on the live URL (`/`).
+- [ ] Add **1-Tap Telegram Deep Link** inside Student Dashboard (`https://t.me/TrendingITjobsbot?start=link_<token>`) → clicking opens Telegram & pressing **Start** passes verified `telegram_chat_id` back to D1 (`1 Gmail = 1 Telegram ID`; kept optional for non-Telegram students). *(Also supports `/portal` from Telegram → Web).*
+- [ ] **FIRST Core Student Feature — ATS-Friendly Resume Builder & ATS Score Checker (1/Month Cap):**
+  - Track monthly `ats_credits` and cycle reset dates per student in D1.
+  - Student uploads **PDF or Word (`.docx`)** resume + **optional Job Description (JD)** (`JD NOT compulsory`).
+  - If JD is given → tailor resume to JD keywords; if **NO JD** is given → AI analyzes the uploaded resume automatically (role/skills/formatting) and upgrades it into an ATS-friendly resume without hallucinating experience.
+  - Provide **ATS Friendly Check + ATS Percentage Score (`%`)** breakdown + clean downloadable ATS PDF (parseability validation adapted from `https://github.com/ai-job-search-dev/ai-job-search`, `~₹0.38–₹0.65` AI cost per tailored resume on `gemini-3.5-flash-lite`).
+
+### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature)
 - [ ] Add `roadmaps` table in D1:
   - Profile-matched lookup: reuse cached roadmap instantly (`₹0` AI cost) when profile matches; generate once via Gemini from JD & cache in D1 when a new profile appears.
   - Render as interactive **anti-copy webpage** (`user-select: none`, disabled context menu/shortcuts, student username/email watermark) — **no PDF export for roadmaps**.
-
-### Phase 2 — ATS-Friendly Resume Builder (1/Month Cap)
-- [ ] Track monthly `ats_credits` and cycle reset dates per student in D1.
-- [ ] Allow student to upload existing resume (PDF text extracted in browser / Worker) + select target job JD.
-- [ ] Adapt anti-hallucination JD-to-CV tailoring & `pypdf`/parseability validation ideas from `https://github.com/ai-job-search-dev/ai-job-search` into our Python/Gemini pipeline (`~₹0.38–₹0.65` AI cost per tailored resume on `gemini-3.5-flash-lite`), producing clean ATS-friendly downloadable PDF.
 
 ### Phase 3 — MCQ Practice & Mock Exam Portal
 - [ ] Add `mcq_questions` and `mcq_attempts` tables in D1.
