@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-03 (4:00 PM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `3e20796c-c359-42be-878c-34afd2cc4fbf` | GitHub `main` (`532870e`)  
+**Active Deployment:** Cloudflare Worker Version `3e20796c-c359-42be-878c-34afd2cc4fbf` | GitHub `main` (`ab584e6`)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -28,7 +28,26 @@
   2. LinkedIn Public Jobs API (`f_E=1,2` Entry Level & Internship, `f_TPR=r604800` Past 7 Days + full Job Description verification + `429` retry delay)
   3. Unstop Public API (Freshers / Internships with `min_experience <= 0`)
 - [x] Strict NO-GUESSING JSON extraction prompt (excludes 1+/2+ yr roles and generic company descriptions without real fresher openings).
-- [x] Automated daily GitHub Actions run (`cron: "30 3 * * *"` UTC = 9:00 AM IST) generating all 7 regional files (`2026-12-03` files verified live on GitHub).
+- [x] **7 Scheduled GitHub Actions Workflows per day** (all `workflow_dispatch` enabled for manual runs):
+
+  | Time (IST) | Workflow | What it scans |
+  |---|---|---|
+  | 9:00 AM | `daily_jobs.yml` | Regular multi-source scan, all 7 regions |
+  | 10:00 AM | `csv_batch_1.yml` | CSV Master Directory Batch 1/5 (AHM + GNR) |
+  | 11:00 AM | `csv_batch_2.yml` | Batch 2/5 |
+  | 12:00 PM | `csv_batch_3.yml` | Batch 3/5 |
+  | 1:00 PM | `csv_batch_4.yml` | Batch 4/5 |
+  | 2:00 PM | `csv_batch_5.yml` | Batch 5/5 |
+  | 3:00 PM | `daily_jobs.yml` | Regular multi-source scan (2nd run) |
+
+- [x] **CSV Master Company Directory:** [scripts/discover_companies.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/discover_companies.py) converted the student-collected company list into [data/companies_csv_master.json](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/data/companies_csv_master.json): **149 HTTP-200 verified career pages** (135 Ahmedabad, 14 Gandhinagar) split into 5 balanced batches. Raw file `data/companies_raw.csv` (student names / HR phones) is **gitignored**.
+- [x] **Merge instead of overwrite:** Every run merges new jobs into today's file (`merge_and_save_jobs()`), so hourly batches keep adding without losing earlier jobs.
+- [x] **Ahmedabad vs Gandhinagar Separation:** `is_location_allowed_for_scope()` blocks Gandhinagar-only jobs from Ahmedabad file and vice versa (highway names like `Sarkhej - Gandhinagar Hwy` handled); same company never appears in both twin-city files on the same day.
+- [x] **All Gujarat Roll-up:** `sync_all_gujarat_rollup()` makes `gujarat_jobs_*.md` = Surat / Vadodara / Rajkot / rest-of-Gujarat **+ all Ahmedabad + all Gandhinagar** jobs (deduplicated, cap 30). Dedicated Surat / Vadodara / Rajkot company list + LinkedIn & Unstop city searches.
+- [x] **Anti-Fake Guards (added after 2026-12-03 live audit of all 32 URLs):**
+  - `is_role_and_exp_valid()` rejects non-IT roles (Sales, SDR, BDR, BDE, Client Service, Recruiter, Industrial Engineer) and `1+ years` minimum-experience roles in code, not just in the prompt.
+  - Apply URL must exist in the live fetched records; any email not found verbatim on the live page is blanked automatically.
+  - Audit removed 6 wrong entries (HorizonCore `1–4 yrs` PHP, Technostacks / Arihant / Shaligram sales, AIS client service, Analog Devices industrial) and 3 unverified emails.
 
 ### C. Database & Web Analytics Portal
 - [x] Migrated stats & feedback from KV (`1k writes/day` limit) to **Cloudflare D1** (`it-jobs-bot-db`, `100k writes/day` & `5M reads/day` free); historical KV stats migrated seamlessly.
@@ -50,6 +69,7 @@
 - [ ] **Today Jobs vs Yesterday Jobs Toggle (All 7 Cities)**
   - Planned bot enhancement: add Main Menu switch (`Today's Jobs` / `Yesterday's Jobs`) and 1-tap toggle inside job cards reading the previous date's file from GitHub `daily_jobs/`.
   - *Status:* Discussed & designed; **held back intentionally** until user tests current system and confirms bot changes.
+- [ ] **Paid-quality filter decision (owner to confirm):** Whether to also exclude Digital Marketing / SEO / Social Media internships, unpaid internships (e.g. Hir Infotech "Skills-Building (Unpaid)"), and IT-training-academy listings before launching paid plans.
 
 ---
 

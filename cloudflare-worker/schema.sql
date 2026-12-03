@@ -43,3 +43,17 @@ CREATE TABLE IF NOT EXISTS portal_users (
   label TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS student_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  google_sub TEXT UNIQUE,
+  email TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT NOT NULL DEFAULT '',
+  telegram_chat_id TEXT NOT NULL DEFAULT '',
+  target_city TEXT NOT NULL DEFAULT 'ahm',
+  plan TEXT NOT NULL DEFAULT 'free',
+  ats_credits_left INTEGER NOT NULL DEFAULT 1,
+  created_at_ist TEXT NOT NULL,
+  last_login_ist TEXT NOT NULL
+);

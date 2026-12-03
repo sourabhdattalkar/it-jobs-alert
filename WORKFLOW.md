@@ -29,11 +29,14 @@ Build a **24/7, zero-fixed-server-cost career ecosystem** for IT freshers, train
 
 ```mermaid
 flowchart TD
-    subgraph S1["1. Daily Job Discovery (GitHub Actions · 9:00 AM IST) [LIVE]"]
-        GHA["daily_jobs.yml Cron / Manual"] --> PY["scripts/search_jobs.py"]
+    subgraph S1["1. Daily Job Discovery (GitHub Actions · 7 runs/day) [LIVE]"]
+        GHA["daily_jobs.yml (9 AM + 3 PM IST)"] --> PY["scripts/search_jobs.py"]
+        CSVW["csv_batch_1..5.yml (10 AM - 2 PM IST, hourly)"] -->|"--csv-batch N"| PY
+        CSVM["data/companies_csv_master.json (149 verified AHM/GNR companies)"] --> CSVW
         PY --> SRC["Sources: Company Career Pages + LinkedIn (f_E=1,2) + Unstop API"]
         SRC --> GEM1["Gemini Free Tier (gemini-3.5-flash-lite) Strict No-Guess Extractor"]
-        GEM1 --> MD["daily_jobs/*.md (7 Regions Committed to GitHub main)"]
+        GEM1 --> GUARD["Python Guards: City Separation + Non-IT/Exp Filter + Grounded URL/Email"]
+        GUARD --> MD["daily_jobs/*.md (Merged per run, 7 Regions, All Gujarat Roll-up)"]
     end
 
     subgraph S2["2. Serverless Core — Cloudflare Worker (worker.js) [LIVE + EXPANDING]"]
@@ -73,7 +76,9 @@ flowchart TD
 
 | Layer / Module | Status | How It Works |
 |---|---|---|
-| **Daily Multi-Source Job Pipeline** | ✅ **LIVE** | Runs at 9:00 AM IST via `.github/workflows/daily_jobs.yml`. Fetches HTTP-200 company career pages (+ trainee/intern subpages), LinkedIn Entry/Intern jobs (`f_E=1,2` + full JD), and Unstop API. `gemini-3.5-flash-lite` extracts explicit 0–2 yr openings in chunks and commits 7 city `.md` files to GitHub `main`. |
+| **Daily Multi-Source Job Pipeline** | ✅ **LIVE** | `.github/workflows/daily_jobs.yml` runs at **9:00 AM & 3:00 PM IST**. Fetches HTTP-200 company career pages (+ trainee/intern subpages), LinkedIn Entry/Intern jobs (`f_E=1,2` + full JD), and Unstop API. `gemini-3.5-flash-lite` extracts explicit 0–2 yr openings in chunks, Python guards re-check city / role / experience / URL / email, and results are **merged** into today's 7 city `.md` files on GitHub `main`. |
+| **CSV Master Directory Batches** | ✅ **LIVE** | `csv_batch_1.yml` … `csv_batch_5.yml` run hourly **10 AM – 2 PM IST**, each scanning ~30 of the 149 student-collected Ahmedabad/Gandhinagar companies (`python scripts/search_jobs.py --csv-batch N`). Companies already listed today are skipped. |
+| **City Separation & All Gujarat Roll-up** | ✅ **LIVE** | Ahmedabad and Gandhinagar never share a company on the same day. `gujarat_jobs_*.md` = Surat/Vadodara/Rajkot + all Ahmedabad + all Gandhinagar (dedup, cap 30), re-synced at the end of every run. |
 | **24/7 Telegram Funnel Bot** | ✅ **LIVE** | Served via Webhook on Cloudflare Workers (`POST /`, `POST /webhook`). Displays 7-city menu, `Prev/Next` cards, official `Apply Now` URLs, `protect_content: true` anti-copy/forward, and multi-step `/feedback` (state in `BOT_KV`, records in D1). *No `/stats` or WhatsApp buttons visible to students.* |
 | **Partner & Owner Portal (`/`, `/stats`, `/jobs-history`)** | ✅ **LIVE** | Private login portal on `/` (no public Sign Up) backed by `portal_users` (PBKDF2-SHA256 + HMAC-SHA256 cookie). Owners see full analytics, feedback, and student contacts; Brand Partners (`admin2026`, `disha.2026`) see date/search-filtered `/stats` (masked IDs, no feedback phone numbers) + date-wise `/jobs-history`. |
 | **Student Login & Telegram-Gmail Linking (`/portal`)** | 📋 **Phase 1** | Separate from Partner/Admin login: Telegram `/portal` generates a one-time magic link tied to verified `telegram_chat_id`. Student signs in via **Google (Gmail) OAuth 2.0** → D1 `student_accounts` permanently links `1 Gmail + 1 Telegram Chat ID` (prevents multi-account abuse). Launched free during initial trust-building window. |
@@ -92,8 +97,11 @@ flowchart TD
 | [cloudflare-worker/worker.js](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/cloudflare-worker/worker.js) | Main 24/7 Telegram webhook bot, auth portal, `/stats`, and `/jobs-history` UI |
 | [cloudflare-worker/wrangler.jsonc](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/cloudflare-worker/wrangler.jsonc) | Worker configuration (`BOT_KV`, `DB`, env vars, observability) |
 | [cloudflare-worker/schema.sql](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/cloudflare-worker/schema.sql) | Cloudflare D1 schema (`users`, `daily_stats`, `daily_users`, `daily_actions`, `feedback`, `portal_users`) |
-| [scripts/search_jobs.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/search_jobs.py) | Multi-source daily job scraper + Gemini fresher extractor across 7 regions |
-| [.github/workflows/daily_jobs.yml](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/.github/workflows/daily_jobs.yml) | Daily 9:00 AM IST automated GitHub Actions cron + manual trigger |
+| [scripts/search_jobs.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/search_jobs.py) | Multi-source daily job scraper + Gemini fresher extractor across 7 regions, `--csv-batch 1..5` mode, city/role/URL guards, All Gujarat roll-up |
+| [scripts/discover_companies.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/discover_companies.py) | One-time converter: `data/companies_raw.csv` → verified `data/companies_csv_master.json` (AHM/GNR filter, HTTP-200 career page check, 5 batches) |
+| [data/companies_csv_master.json](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/data/companies_csv_master.json) | 149 verified company career pages used by CSV batches (`data/companies_raw.csv` is gitignored — contains student/HR personal data) |
+| [.github/workflows/daily_jobs.yml](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/.github/workflows/daily_jobs.yml) | Regular scan at 9:00 AM & 3:00 PM IST + manual trigger |
+| `.github/workflows/csv_batch_1.yml` … `csv_batch_5.yml` | CSV directory batches at 10 AM, 11 AM, 12 PM, 1 PM, 2 PM IST + manual trigger |
 | [requirements.txt](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/requirements.txt) | Python dependencies (`google-genai`, `requests`, `python-dateutil`) |
 | [scripts/admin_stats.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/admin_stats.py) | Laptop CLI viewer for `/admin/stats` or local JSON stats |
 | [scripts/post_jobs.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/post_jobs.py) | WhatsApp `.txt` exporter & legacy Telegram poster |
@@ -107,9 +115,9 @@ flowchart TD
 ## 4. Operational & Deployment Workflow
 
 1. **Daily Job Updates (Zero Manual Work):**
-   - `.github/workflows/daily_jobs.yml` runs automatically once per morning (`cron: "30 3 * * *"` UTC = 9:00 AM IST), executes `python scripts/search_jobs.py`, and pushes updated `daily_jobs/*.md` files to `main`.
+   - `daily_jobs.yml` runs at **9:00 AM IST** (`30 3 * * *` UTC) and **3:00 PM IST** (`30 9 * * *` UTC); `csv_batch_1..5.yml` run at **10 AM, 11 AM, 12 PM, 1 PM, 2 PM IST** (`30 4..8 * * *` UTC). Each run merges new jobs into today's `daily_jobs/*.md` and pushes to `main` (`git pull --rebase` before push).
    - Cloudflare Worker automatically serves the newest files within ~60 seconds (no Worker redeploy required).
-   - Manual trigger anytime via GitHub UI → Actions → **🚨 Daily IT Jobs Ahmedabad Alert** → **Run workflow**.
+   - Manual trigger anytime via GitHub UI → Actions → pick workflow → **Run workflow**. When testing manually, run batches **one after another** (not in parallel) to avoid git push conflicts and Gemini `429` limits.
 
 2. **Updating Bot / Web Portal Code:**
    - Edit `cloudflare-worker/worker.js` locally.

@@ -922,8 +922,343 @@ button:hover{opacity:.92}
     <input type="password" id="p" name="password" placeholder="Enter password" autocomplete="current-password" required>
     <button type="submit">🔓 Sign In</button>
   </form>
-  <div class="note">🔒 Private Partner &amp; Admin Portal · Accounts are provisioned by admin only.</div>
+  <div class="note">🔒 Private Partner &amp; Admin Portal · Accounts are provisioned by admin only.<br>🎓 Are you a student? <a href="/student" style="color:#60a5fa;text-decoration:none;font-weight:600">Sign up with Gmail →</a></div>
 </div>
+</body></html>`;
+}
+
+// ── Student Portal Helpers & Views (Phase 1 Web View) ────────────────────────
+function getStudentSecret(env) {
+  return env.STUDENT_SESSION_SECRET || env.ADMIN_KEY || "";
+}
+
+function buildCookieAttr(url, maxAge) {
+  const sec = url.protocol === "https:" ? "; Secure" : "";
+  return `Path=/; HttpOnly${sec}; SameSite=Lax; Max-Age=${maxAge}`;
+}
+
+function studentHtmlResponse(html, status = 200, extraHeaders = {}) {
+  return new Response(html, {
+    status,
+    headers: {
+      "Content-Type": "text/html;charset=UTF-8",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "geolocation=(), camera=(), microphone=(), accelerometer=()",
+      "X-Content-Type-Options": "nosniff",
+      ...extraHeaders,
+    },
+  });
+}
+
+async function ensureStudentTable(env) {
+  if (!env.DB) return;
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS student_accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      google_sub TEXT UNIQUE,
+      email TEXT NOT NULL UNIQUE,
+      full_name TEXT NOT NULL DEFAULT '',
+      avatar_url TEXT NOT NULL DEFAULT '',
+      telegram_chat_id TEXT NOT NULL DEFAULT '',
+      target_city TEXT NOT NULL DEFAULT 'ahm',
+      plan TEXT NOT NULL DEFAULT 'free',
+      ats_credits_left INTEGER NOT NULL DEFAULT 1,
+      created_at_ist TEXT NOT NULL,
+      last_login_ist TEXT NOT NULL
+    )`
+  ).run();
+}
+
+async function getStudentSession(request, env) {
+  const secret = getStudentSecret(env);
+  const raw = getCookie(request, "itjobs_student");
+  if (!secret || !raw) return null;
+  const payload = await verifySessionToken(raw, secret);
+  if (!payload || !payload.email) return null;
+  if (env.DB) {
+    try {
+      await ensureStudentTable(env);
+      const row = await env.DB.prepare(
+        "SELECT id, google_sub, email, full_name, avatar_url, telegram_chat_id, target_city, plan, ats_credits_left, created_at_ist, last_login_ist FROM student_accounts WHERE email = ?"
+      )
+        .bind(payload.email)
+        .first();
+      if (row) return row;
+    } catch {
+      return null;
+    }
+  }
+  return {
+    email: payload.email,
+    full_name: payload.name || "Student",
+    avatar_url: "",
+    telegram_chat_id: "",
+    target_city: "ahm",
+    plan: "free",
+    ats_credits_left: 1,
+    created_at_ist: "",
+    last_login_ist: "",
+  };
+}
+
+const STUDENT_PORTAL_CSS = `
+:root{
+  color-scheme:light dark;
+  --bg:#f8fafc;--surface:#ffffff;--surface-alt:#f1f5f9;--border:#e2e8f0;
+  --text:#0f172a;--muted:#475569;--brand:#1d4ed8;--brand-hover:#1e40af;
+  --brand-text:#ffffff;--accent:#2563eb;--ok-bg:#dcfce7;--ok-fg:#166534;
+  --warn-bg:#fef3c7;--warn-fg:#92400e;--err-bg:#fee2e2;--err-fg:#991b1b;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#0b1120;--surface:#111c33;--surface-alt:#0f172a;--border:#263449;
+    --text:#f1f5f9;--muted:#94a3b8;--brand:#3b82f6;--brand-hover:#60a5fa;
+    --brand-text:#ffffff;--accent:#60a5fa;--ok-bg:#064e3b;--ok-fg:#a7f3d0;
+    --warn-bg:#451a03;--warn-fg:#fde68a;--err-bg:#450a0a;--err-fg:#fecaca;
+  }
+}
+@supports(color:light-dark(white,black)){
+  :root{
+    --bg:light-dark(#f8fafc,#0b1120);
+    --surface:light-dark(#ffffff,#111c33);
+    --surface-alt:light-dark(#f1f5f9,#0f172a);
+    --border:light-dark(#e2e8f0,#263449);
+    --text:light-dark(#0f172a,#f1f5f9);
+    --muted:light-dark(#475569,#94a3b8);
+    --brand:light-dark(#1d4ed8,#3b82f6);
+    --brand-hover:light-dark(#1e40af,#60a5fa);
+    --accent:light-dark(#2563eb,#60a5fa);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--text);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.5;accent-color:var(--brand)}
+.topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  padding:14px clamp(14px,4vw,28px);background:var(--surface);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:clamp(15px,3vw,18px);color:var(--text);text-decoration:none}
+.nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nav-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:13px;font-weight:600;text-decoration:none}
+.nav-pill:hover{border-color:var(--accent)}
+.wrap{max-width:960px;width:100%;margin:0 auto;padding:clamp(18px,4vw,34px) clamp(14px,3vw,20px)}
+.auth-shell{max-width:480px;margin:clamp(6px,2vw,24px) auto 28px;background:var(--surface);
+  border:1px solid var(--border);border-radius:18px;padding:clamp(22px,4.5vw,32px);box-shadow:0 16px 40px rgba(2,6,23,.14)}
+.pill-badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;
+  background:var(--ok-bg);color:var(--ok-fg);margin-bottom:12px}
+.auth-shell h1{font-size:clamp(20px,4.4vw,25px);font-weight:800;letter-spacing:-.01em;margin-bottom:6px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+.alert{border-radius:10px;padding:11px 13px;font-size:13px;margin-bottom:16px;border:1px solid transparent}
+.alert.err{background:var(--err-bg);color:var(--err-fg);border-color:currentColor}
+.alert.warn{background:var(--warn-bg);color:var(--warn-fg);border-color:currentColor}
+.alert.ok{background:var(--ok-bg);color:var(--ok-fg);border-color:currentColor}
+.field{margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--text)}
+input[type=email],input[type=text],select{width:100%;padding:12px 13px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface-alt);color:var(--text);font-size:15px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.privacy-aside{font-size:12px;color:var(--muted);margin-top:6px}
+.btn-google{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;
+  border-radius:11px;border:1px solid var(--border);background:#ffffff;color:#1f2937;
+  font-size:15.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(15,23,42,.08);transition:.15s}
+.btn-google:hover{background:#f8fafc;border-color:#94a3b8}
+.btn-google:focus-visible,.btn-primary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn-primary{width:100%;padding:12px 16px;border-radius:10px;border:none;background:var(--brand);
+  color:var(--brand-text);font-size:14.5px;font-weight:700;cursor:pointer}
+.btn-primary:hover{background:var(--brand-hover)}
+.btn-danger{padding:8px 14px;border-radius:8px;border:1px solid #ef4444;background:transparent;
+  color:#ef4444;font-size:13px;font-weight:600;cursor:pointer}
+.btn-danger:hover{background:#ef4444;color:#fff}
+details.setup{margin-top:16px;border:1px dashed var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-alt)}
+details.setup summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent)}
+details.setup p,details.setup code{font-size:12px;color:var(--muted);word-break:break-all}
+.perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin-top:20px}
+.perk{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:15px}
+.perk h2{font-size:14.5px;font-weight:700;margin-bottom:4px}
+.perk p{font-size:12.5px;color:var(--muted)}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-top:18px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
+.panel h2{font-size:16px;font-weight:700;margin-bottom:10px}
+.profile-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);background:var(--surface-alt);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--accent)}
+.meta-list{list-style:none;display:grid;gap:8px;font-size:13.5px;color:var(--muted)}
+.meta-list strong{color:var(--text)}
+.footer-note{text-align:center;margin-top:28px;font-size:12px;color:var(--muted)}`;
+
+function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupHint = false }) {
+  const callbackUri = `${origin}/student/auth/callback`;
+  const errorMap = {
+    oauth_not_configured: "Google Sign-In is waiting for GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET configuration on this Worker.",
+    state_mismatch: "Sign-in session expired or could not be verified. Please click Continue with Google again.",
+    cancelled: "Google sign-in was cancelled. You can retry anytime below.",
+    token_failed: "Could not complete Google token verification. Please retry.",
+    unverified_email: "Only verified Google / Gmail email addresses can register.",
+    account_deleted: "Your student account and saved profile have been permanently deleted.",
+    db_missing: "Student database binding is not configured yet.",
+  };
+  const noticeMsg = errorMap[errorCode] || "";
+  const isOkNotice = errorCode === "account_deleted";
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Student Portal – Sign Up with Gmail | IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body>
+<header class="topbar">
+  <a class="brand" href="/student">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Student Portal</span></a>
+  <nav class="nav-actions" aria-label="Portal Navigation">
+    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Telegram Bot</a>
+    <a class="nav-pill" href="/">🔐 Partner Login</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="auth-shell" aria-labelledby="signup-title">
+    <span class="pill-badge">Free Launch · 1 Account per Gmail</span>
+    <h1 id="signup-title">Sign up with your Gmail</h1>
+    <p class="sub">Access verified IT fresher roadmaps, practice MCQs, and your monthly ATS resume credit with one verified student account.</p>
+
+    ${noticeMsg ? `<div class="alert ${isOkNotice ? "ok" : "err"}" role="status">${escHtml(noticeMsg)}</div>` : ""}
+    ${!oauthConfigured && !noticeMsg ? `<div class="alert warn" role="status">⚙️ Google OAuth keys are not added to Worker secrets yet — previewing student sign-up UI.</div>` : ""}
+
+    <form method="GET" action="/student/auth/google">
+      <div class="field">
+        <label for="gmail-hint">Your Gmail Address (optional quick-select)</label>
+        <input type="email" id="gmail-hint" name="login_hint" placeholder="studentname@gmail.com"
+          autocomplete="username" spellcheck="false" enterkeyhint="done" inputmode="email">
+        <aside class="privacy-aside">🔒 Used only to verify 1 account per student, save progress, and prevent duplicate credit abuse. Never shared or sold.</aside>
+      </div>
+      <button type="submit" class="btn-google">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+        </svg>
+        <span>Continue with Google (Gmail)</span>
+      </button>
+    </form>
+
+    ${(!oauthConfigured || setupHint) ? `
+    <details class="setup"${setupHint ? " open" : ""}>
+      <summary>Admin Setup: Connect Google Cloud OAuth (2 mins)</summary>
+      <div style="margin-top:8px;display:grid;gap:6px">
+        <p>1. In Google Cloud Console → Credentials → Create OAuth 2.0 Client ID (Web app).</p>
+        <p>2. Add Authorized Redirect URI:<br><code>${escHtml(callbackUri)}</code></p>
+        <p>3. Run in <code>cloudflare-worker/</code>:<br>
+          <code>npx wrangler secret put GOOGLE_CLIENT_ID</code><br>
+          <code>npx wrangler secret put GOOGLE_CLIENT_SECRET</code>
+        </p>
+      </div>
+    </details>` : ""}
+  </section>
+
+  <section aria-label="Included Student Modules" class="perks">
+    <article class="perk">
+      <h2>🗺️ Role Roadmaps (Phase 1)</h2>
+      <p>Step-by-step skill paths matched to today's fresher openings.</p>
+    </article>
+    <article class="perk">
+      <h2>📄 ATS Resume Builder (Phase 2)</h2>
+      <p>1 free tailored ATS-friendly PDF check per month for verified Gmail users.</p>
+    </article>
+    <article class="perk">
+      <h2>📝 MCQ Mock Tests (Phase 3)</h2>
+      <p>Python, AI/ML, Web &amp; SQL practice quizzes with weak-topic feedback.</p>
+    </article>
+    <article class="perk">
+      <h2>📚 Study Cheat Sheets (Phase 4)</h2>
+      <p>Concise interview prep notes curated for 0–2 yr IT applicants.</p>
+    </article>
+  </section>
+  <p class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</p>
+</main>
+</body></html>`;
+}
+
+function renderStudentDashboardHtml(student, savedMsg = "") {
+  const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
+  const avatarHtml = student.avatar_url
+    ? `<img class="avatar" src="${escHtml(student.avatar_url)}" alt="">`
+    : `<div class="avatar" aria-hidden="true">${escHtml(initial)}</div>`;
+  const cityOptions = Object.entries(SCOPES)
+    .map(([k, v]) => `<option value="${escHtml(k)}"${student.target_city === k ? " selected" : ""}>${escHtml(v.label)}</option>`)
+    .join("");
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Student Workspace – ${escHtml(student.full_name || student.email)}</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body>
+<header class="topbar">
+  <a class="brand" href="/student">🎓 IT Jobs India <span style="font-weight:500;color:var(--muted)">· Student Workspace</span></a>
+  <nav class="nav-actions" aria-label="Student Account">
+    <span class="nav-pill">✅ ${escHtml(student.email)}</span>
+    <a class="nav-pill" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Open Telegram Bot</a>
+    <a class="nav-pill" href="/student/logout">Sign out</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  ${savedMsg ? `<div class="alert ok" role="status">${escHtml(savedMsg)}</div>` : ""}
+
+  <section class="panel" aria-labelledby="welcome-heading">
+    <div class="profile-row">
+      ${avatarHtml}
+      <div>
+        <h1 id="welcome-heading" style="font-size:clamp(18px,3.8vw,22px)">Welcome, ${escHtml(student.full_name || "Student")}!</h1>
+        <p style="font-size:13.5px;color:var(--muted)">Verified Gmail account active · Free Launch Tier</p>
+      </div>
+    </div>
+    <ul class="meta-list">
+      <li><strong>Gmail:</strong> ${escHtml(student.email)}</li>
+      <li><strong>Telegram Link:</strong> ${student.telegram_chat_id ? `✅ Linked (<code>${escHtml(student.telegram_chat_id)}</code>)` : "⏳ Pending (will link via /portal in Telegram when bot opens)"}</li>
+      <li><strong>ATS Resume Credits:</strong> ${Number(student.ats_credits_left ?? 1)} available this month (Phase 2)</li>
+    </ul>
+  </section>
+
+  <div class="dash-grid">
+    <section class="panel" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Your Preferences</h2>
+      <form method="POST" action="/student/profile">
+        <div class="field">
+          <label for="full-name">Full Name</label>
+          <input type="text" id="full-name" name="full_name" value="${escHtml(student.full_name || "")}"
+            autocomplete="name" enterkeyhint="next" required>
+        </div>
+        <div class="field">
+          <label for="target-city">Preferred Job City</label>
+          <select id="target-city" name="target_city">${cityOptions}</select>
+        </div>
+        <button type="submit" class="btn-primary">Save Profile</button>
+      </form>
+    </section>
+
+    <section class="panel" aria-labelledby="next-heading">
+      <h2 id="next-heading">Upcoming Student Modules</h2>
+      <ul class="meta-list">
+        <li>🗺️ <strong>Phase 1:</strong> Role Roadmaps — Building next</li>
+        <li>📄 <strong>Phase 2:</strong> ATS Resume Builder (1/month)</li>
+        <li>📝 <strong>Phase 3:</strong> MCQ Practice Tests</li>
+        <li>📚 <strong>Phase 4:</strong> Interview Study Material</li>
+      </ul>
+      <details class="setup" style="margin-top:16px">
+        <summary style="color:#ef4444">Account &amp; Privacy Controls</summary>
+        <p style="margin:8px 0">You can permanently erase your student account from our database at any time.</p>
+        <form method="POST" action="/student/delete">
+          <button type="submit" class="btn-danger">Delete My Account</button>
+        </form>
+      </details>
+    </section>
+  </div>
+  <p class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</p>
+</main>
 </body></html>`;
 }
 
@@ -1470,6 +1805,195 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
 </body></html>`;
 
         return new Response(historyHtml, { status: 200, headers: { "Content-Type": "text/html;charset=UTF-8" } });
+      }
+
+      // ── Student Portal & Gmail OAuth Routes (/student, /portal) ────────────
+      if (request.method === "GET" && (url.pathname === "/student" || url.pathname === "/portal")) {
+        const student = await getStudentSession(request, env);
+        if (student) {
+          const savedMsg = url.searchParams.get("saved") ? "Profile preferences saved." : "";
+          return studentHtmlResponse(renderStudentDashboardHtml(student, savedMsg));
+        }
+        const oauthConfigured = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+        const errCode = url.searchParams.get("err") || "";
+        const setupHint = url.searchParams.get("setup") === "1";
+        return studentHtmlResponse(renderStudentAuthHtml(url.origin, { oauthConfigured, errorCode: errCode, setupHint }));
+      }
+
+      if (request.method === "GET" && url.pathname === "/student/auth/google") {
+        const clientId = env.GOOGLE_CLIENT_ID || "";
+        const clientSecret = env.GOOGLE_CLIENT_SECRET || "";
+        const secret = getStudentSecret(env);
+        if (!clientId || !clientSecret || !secret) {
+          return new Response(null, { status: 302, headers: { Location: "/student?err=oauth_not_configured&setup=1" } });
+        }
+
+        const nonce = crypto.randomUUID();
+        const tgCode = (url.searchParams.get("tg") || "").trim();
+        const loginHint = (url.searchParams.get("login_hint") || "").trim();
+        const stateToken = await signSessionToken(
+          { n: nonce, tg: tgCode, exp: Date.now() + 10 * 60 * 1000 },
+          secret
+        );
+
+        const redirectUri = env.GOOGLE_REDIRECT_URI || `${url.origin}/student/auth/callback`;
+        const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+        authUrl.searchParams.set("client_id", clientId);
+        authUrl.searchParams.set("redirect_uri", redirectUri);
+        authUrl.searchParams.set("response_type", "code");
+        authUrl.searchParams.set("scope", "openid email profile");
+        authUrl.searchParams.set("state", stateToken);
+        authUrl.searchParams.set("prompt", "select_account");
+        if (loginHint && loginHint.includes("@")) {
+          authUrl.searchParams.set("login_hint", loginHint);
+        }
+
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: authUrl.toString(),
+            "Set-Cookie": `itjobs_oauth_state=${stateToken}; ${buildCookieAttr(url, 600)}`,
+          },
+        });
+      }
+
+      if (request.method === "GET" && url.pathname === "/student/auth/callback") {
+        const oauthErr = url.searchParams.get("error");
+        if (oauthErr) {
+          return new Response(null, { status: 302, headers: { Location: "/student?err=cancelled" } });
+        }
+
+        const secret = getStudentSecret(env);
+        const stateParam = url.searchParams.get("state") || "";
+        const stateCookie = getCookie(request, "itjobs_oauth_state");
+        const code = url.searchParams.get("code") || "";
+
+        const clearStateCookie = `itjobs_oauth_state=; ${buildCookieAttr(url, 0)}`;
+        if (!secret || !stateParam || !stateCookie || !(await verifyToken(stateParam, stateCookie))) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: "/student?err=state_mismatch", "Set-Cookie": clearStateCookie },
+          });
+        }
+        const parsedState = await verifySessionToken(stateParam, secret);
+        if (!parsedState || !code) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: "/student?err=state_mismatch", "Set-Cookie": clearStateCookie },
+          });
+        }
+
+        const redirectUri = env.GOOGLE_REDIRECT_URI || `${url.origin}/student/auth/callback`;
+        const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            code,
+            client_id: env.GOOGLE_CLIENT_ID || "",
+            client_secret: env.GOOGLE_CLIENT_SECRET || "",
+            redirect_uri: redirectUri,
+            grant_type: "authorization_code",
+          }),
+        });
+        if (!tokenRes.ok) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: "/student?err=token_failed", "Set-Cookie": clearStateCookie },
+          });
+        }
+        const tokenJson = await tokenRes.json();
+        const userRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+          headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+        });
+        if (!userRes.ok) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: "/student?err=token_failed", "Set-Cookie": clearStateCookie },
+          });
+        }
+        const profile = await userRes.json();
+        const email = String(profile.email || "").trim().toLowerCase();
+        if (!email || !profile.email_verified) {
+          return new Response(null, {
+            status: 302,
+            headers: { Location: "/student?err=unverified_email", "Set-Cookie": clearStateCookie },
+          });
+        }
+
+        const fullName = String(profile.name || email.split("@")[0]).trim();
+        const avatarUrl = String(profile.picture || "").trim();
+        const googleSub = String(profile.sub || "").trim();
+        const { timestamp } = getISTDate();
+
+        if (env.DB) {
+          await ensureStudentTable(env);
+          await env.DB.prepare(
+            `INSERT INTO student_accounts (google_sub, email, full_name, avatar_url, telegram_chat_id, target_city, plan, ats_credits_left, created_at_ist, last_login_ist)
+             VALUES (?, ?, ?, ?, '', 'ahm', 'free', 1, ?, ?)
+             ON CONFLICT(email) DO UPDATE SET
+               google_sub = COALESCE(NULLIF(excluded.google_sub, ''), student_accounts.google_sub),
+               full_name = CASE WHEN student_accounts.full_name = '' THEN excluded.full_name ELSE student_accounts.full_name END,
+               avatar_url = excluded.avatar_url,
+               last_login_ist = excluded.last_login_ist`
+          )
+            .bind(googleSub, email, fullName, avatarUrl, timestamp, timestamp)
+            .run();
+        }
+
+        const stuSess = await signSessionToken(
+          { email, name: fullName, exp: Date.now() + 7 * 24 * 60 * 60 * 1000 },
+          secret
+        );
+        const headers = new Headers({ Location: "/student" });
+        headers.append("Set-Cookie", clearStateCookie);
+        headers.append("Set-Cookie", `itjobs_student=${stuSess}; ${buildCookieAttr(url, 7 * 24 * 60 * 60)}`);
+        return new Response(null, { status: 302, headers });
+      }
+
+      if (request.method === "POST" && url.pathname === "/student/profile") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/student" } });
+        }
+        const form = await request.formData();
+        const fullName = String(form.get("full_name") || "").trim().slice(0, 80) || student.full_name;
+        const rawCity = String(form.get("target_city") || "ahm").trim();
+        const targetCity = SCOPES[rawCity] ? rawCity : "ahm";
+        if (env.DB) {
+          await ensureStudentTable(env);
+          await env.DB.prepare("UPDATE student_accounts SET full_name = ?, target_city = ? WHERE email = ?")
+            .bind(fullName, targetCity, student.email)
+            .run();
+        }
+        return new Response(null, { status: 302, headers: { Location: "/student?saved=1" } });
+      }
+
+      if (request.method === "GET" && url.pathname === "/student/logout") {
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: "/student",
+            "Set-Cookie": `itjobs_student=; ${buildCookieAttr(url, 0)}`,
+          },
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/student/delete") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/student" } });
+        }
+        if (env.DB) {
+          await ensureStudentTable(env);
+          await env.DB.prepare("DELETE FROM student_accounts WHERE email = ?").bind(student.email).run();
+        }
+        return new Response(null, {
+          status: 302,
+          headers: {
+            Location: "/student?err=account_deleted",
+            "Set-Cookie": `itjobs_student=; ${buildCookieAttr(url, 0)}`,
+          },
+        });
       }
       // ────────────────────────────────────────────────────────────────────────
 
