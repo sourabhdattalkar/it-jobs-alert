@@ -48,6 +48,7 @@ MAX_RETRIES = 2
 CHUNK_SIZE = 6
 MAX_ITEMS_PER_SCOPE = 12  # max 2 Gemini calls per city -> fast & free-tier safe
 MAX_JOBS_PER_CITY = 7
+MAX_JOBS_ALL_GUJARAT = 30
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -87,13 +88,13 @@ GUJARAT_COMPANIES = [
     ("Webito Infotech", "Surat", "https://webitoinfotech.com/career/"),
     ("Narola Infotech", "Surat", "https://www.narolainfotech.com/careers/"),
     ("Differenz System", "Surat", "https://www.differenzsystem.com/careers"),
+    ("Casepoint", "Surat", "https://www.casepoint.com/careers/"),
     ("Crest Infosystems", "Surat", "https://www.crestinfosystems.com/careers/"),
-    ("Codizious Technologies", "Rajkot", "https://www.codizious.com/career"),
-    ("Neno Tech", "Gandhinagar (GIFT City)", "https://nenotech.in/careers/"),
-    ("eSparkBiz", "Ahmedabad / Gujarat", "https://www.esparkinfo.com/careers.html"),
-    ("Hidden Brains", "Ahmedabad / Gujarat", "https://www.hiddenbrains.com/career.html"),
-    ("Verve Systems", "Ahmedabad / Gujarat", "https://www.vervesys.com/company/current-openings/technology/"),
-    ("Radixweb", "Ahmedabad / Gujarat", "https://radixweb.com/current-openings"),
+    ("Rishabh Software", "Vadodara", "https://www.rishabhsoft.com/careers"),
+    ("Helios Solutions", "Vadodara", "https://www.heliossolutions.co/careers/"),
+    ("Nivida Web Solutions", "Vadodara", "https://www.nividasoftware.com/career"),
+    ("Improwised Technologies", "Rajkot", "https://www.improwised.com/careers/"),
+    ("Codizious Technologies", "Rajkot", "https://www.codizious.com/career-at-codizious"),
 ]
 
 PUNE_COMPANIES = [
@@ -150,9 +151,18 @@ SCOPES = [
     {
         "key": "guj",
         "title": "IT JOBS GUJARAT",
-        "region": "All Gujarat (Surat, Vadodara, Rajkot, Gandhinagar, Ahmedabad)",
+        "region": "All Gujarat (Ahmedabad, Gandhinagar, Surat, Vadodara, Rajkot)",
         "linkedin_loc": "Gujarat, India",
+        "linkedin_locs": [
+            "Surat, Gujarat, India",
+            "Vadodara, Gujarat, India",
+            "Rajkot, Gujarat, India",
+            "Gujarat, India",
+        ],
+        "unstop_terms": ["surat", "vadodara", "rajkot", "gujarat"],
         "city_match": ["surat", "vadodara", "rajkot", "gandhinagar", "ahmedabad", "gujarat"],
+        "max_items": 18,
+        "max_jobs": MAX_JOBS_ALL_GUJARAT,
         "companies": GUJARAT_COMPANIES,
         "output_file": os.path.join(OUTPUT_DIR, f"gujarat_jobs_{TODAY}.md"),
     },
@@ -286,20 +296,28 @@ def fetch_company_page(entry: tuple) -> dict | None:
 
 def fetch_linkedin_jobs(scope: dict, max_details: int = 8) -> list[dict]:
     """Fetch recent Entry-Level + Internship IT jobs from LinkedIn public guest endpoint."""
-    queries = [
-        "software developer trainee fresher",
-        "python ai intern junior developer",
-    ]
+    locs = scope.get("linkedin_locs") or [scope["linkedin_loc"]]
+    if len(locs) > 1:
+        # Cycle through multiple state cities (e.g. Surat, Vadodara, Rajkot, Gujarat)
+        search_pairs = [("software developer intern fresher", loc) for loc in locs]
+        search_pairs.append(("python ai trainee junior developer", locs[-1]))
+        max_details = max(max_details, 14)
+    else:
+        search_pairs = [
+            ("software developer trainee fresher", locs[0]),
+            ("python ai intern junior developer", locs[0]),
+        ]
     raw_cards = []
     seen_ids = set()
+    seen_li_companies = set()
 
-    for qi, kw in enumerate(queries):
+    for qi, (kw, loc_query) in enumerate(search_pairs):
         if qi > 0:
-            time.sleep(2.0)
+            time.sleep(1.5)
         search_url = (
             "https://www.linkedin.com/jobs-guest/jobs/api/seeMoreJobPostings/search"
             f"?keywords={quote_plus(kw)}"
-            f"&location={quote_plus(scope['linkedin_loc'])}"
+            f"&location={quote_plus(loc_query)}"
             "&f_E=1%2C2&f_TPR=r604800"
         )
         try:
@@ -335,6 +353,10 @@ def fetch_linkedin_jobs(scope: dict, max_details: int = 8) -> list[dict]:
                 # Skip obvious senior titles right away
                 if re.search(r"\b(senior|sr\.?|lead|principal|staff|architect|manager|head|vp|director)\b", title, re.I):
                     continue
+                ckey = normalize_company_key(company)
+                if ckey in seen_li_companies:
+                    continue
+                seen_li_companies.add(ckey)
                 raw_cards.append({"id": jid, "title": title, "company": company, "loc": loc, "url": link_m.group(1)})
         except Exception as e:
             print(f"   ⚠️  LinkedIn search err: {str(e)[:60]}")
@@ -379,52 +401,56 @@ def fetch_linkedin_jobs(scope: dict, max_details: int = 8) -> list[dict]:
 def fetch_unstop_jobs(scope: dict) -> list[dict]:
     """Fetch fresher/internship IT roles from Unstop public API."""
     items_out = []
-    for opp_type in ("jobs", "internships"):
-        url = (
-            f"https://unstop.com/api/public/opportunity/search-result"
-            f"?opportunity={opp_type}&searchTerm={quote_plus('software developer ' + scope['city_match'][0])}&per_page=10"
-        )
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=10)
-            if r.status_code != 200:
-                continue
-            rows = r.json().get("data", {}).get("data", [])
-            for it in rows:
-                jd = it.get("jobDetail") or {}
-                min_exp = jd.get("min_experience")
-                if isinstance(min_exp, (int, float)) and min_exp > 0:
+    seen_urls = set()
+    terms = scope.get("unstop_terms") or [scope["city_match"][0]]
+    for term in terms:
+        for opp_type in ("jobs", "internships"):
+            url = (
+                f"https://unstop.com/api/public/opportunity/search-result"
+                f"?opportunity={opp_type}&searchTerm={quote_plus('software developer ' + term)}&per_page=10"
+            )
+            try:
+                r = requests.get(url, headers=HEADERS, timeout=10)
+                if r.status_code != 200:
                     continue
-                filters = [f.get("name", "").lower() for f in (it.get("filters") or [])]
-                if "experienced professionals" in filters and not any(x in filters for x in ("fresher", "college students", "graduates")):
-                    continue
-                title = (it.get("title") or "").strip()
-                if re.search(r"\b(senior|lead|manager|sales|hr|marketing|bde)\b", title, re.I):
-                    continue
-                locs = [str(x).lower() for x in (jd.get("locations") or [])]
-                loc_str = ", ".join(str(x) for x in (jd.get("locations") or [])) or str(it.get("region") or scope["region"])
-                if locs and not any(m in " ".join(locs) for m in scope["city_match"]):
-                    continue
-                org = ((it.get("organisation") or {}).get("name") or "").strip()
-                pub_url = "https://unstop.com/" + str(it.get("public_url") or "").lstrip("/")
-                if not (title and org):
-                    continue
-                items_out.append({
-                    "source": f"Unstop ({opp_type})",
-                    "name": org,
-                    "city": loc_str,
-                    "url": pub_url,
-                    "content": (
-                        f"JOB TITLE: {title}\n"
-                        f"COMPANY: {org}\n"
-                        f"LOCATION: {loc_str}\n"
-                        f"TYPE: {opp_type} ({jd.get('type', '')} / {jd.get('timing', '')})\n"
-                        f"MIN_EXP: {min_exp}\n"
-                        f"ELIGIBILITY: {', '.join(filters)}\n"
-                        f"VERIFIED LIVE URL: {pub_url}"
-                    ),
-                })
-        except Exception as e:
-            print(f"   ⚠️  Unstop err: {str(e)[:60]}")
+                rows = r.json().get("data", {}).get("data", [])
+                for it in rows:
+                    jd = it.get("jobDetail") or {}
+                    min_exp = jd.get("min_experience")
+                    if isinstance(min_exp, (int, float)) and min_exp > 0:
+                        continue
+                    filters = [f.get("name", "").lower() for f in (it.get("filters") or [])]
+                    if "experienced professionals" in filters and not any(x in filters for x in ("fresher", "college students", "graduates")):
+                        continue
+                    title = (it.get("title") or "").strip()
+                    if re.search(r"\b(senior|lead|manager|sales|hr|marketing|bde)\b", title, re.I):
+                        continue
+                    locs = [str(x).lower() for x in (jd.get("locations") or [])]
+                    loc_str = ", ".join(str(x) for x in (jd.get("locations") or [])) or str(it.get("region") or scope["region"])
+                    if locs and not any(m in " ".join(locs) for m in scope["city_match"]):
+                        continue
+                    org = ((it.get("organisation") or {}).get("name") or "").strip()
+                    pub_url = "https://unstop.com/" + str(it.get("public_url") or "").lstrip("/")
+                    if not (title and org) or pub_url in seen_urls:
+                        continue
+                    seen_urls.add(pub_url)
+                    items_out.append({
+                        "source": f"Unstop ({opp_type})",
+                        "name": org,
+                        "city": loc_str,
+                        "url": pub_url,
+                        "content": (
+                            f"JOB TITLE: {title}\n"
+                            f"COMPANY: {org}\n"
+                            f"LOCATION: {loc_str}\n"
+                            f"TYPE: {opp_type} ({jd.get('type', '')} / {jd.get('timing', '')})\n"
+                            f"MIN_EXP: {min_exp}\n"
+                            f"ELIGIBILITY: {', '.join(filters)}\n"
+                            f"VERIFIED LIVE URL: {pub_url}"
+                        ),
+                    })
+            except Exception as e:
+                print(f"   ⚠️  Unstop err: {str(e)[:60]}")
     print(f"   ✅ Unstop API → {len(items_out)} matching fresher/intern items ({scope['key']})")
     return items_out
 
@@ -468,7 +494,8 @@ def gather_all_sources(scope: dict) -> list[dict]:
     # Add light daily tie-breaker shuffle among equal scores
     rng = random.Random(f"{TODAY}-{scope['key']}")
     scored.sort(key=lambda x: (x[0], rng.random()), reverse=True)
-    return [r for _, r in scored[:MAX_ITEMS_PER_SCOPE]]
+    max_items = scope.get("max_items", MAX_ITEMS_PER_SCOPE)
+    return [r for _, r in scored[:max_items]]
 
 
 def build_chunk_prompt(scope: dict, items: list[dict]) -> str:
@@ -636,6 +663,33 @@ def build_job_block(scope: dict, j: dict) -> dict:
     }
 
 
+def write_scope_markdown(scope: dict, entries: list[dict]) -> int:
+    if not entries:
+        return 0
+    filepath = scope["output_file"]
+    header = (
+        f"# 🚨 {scope['title']} – Daily Alert | {TODAY_DISPLAY}\n"
+        f"> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  \n"
+        f"> 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only\n\n"
+        f"---\n\n"
+    )
+    table_rows = [
+        f"| {idx} | {e['company']} | {e['role']} | {e['type']} | {e['url']} |"
+        for idx, e in enumerate(entries, 1)
+    ]
+    table = (
+        "## 📊 Quick Summary\n\n"
+        "| # | Company | Role | Type | Apply Link |\n"
+        "|---|---|---|---|---|\n"
+        + "\n".join(table_rows)
+        + f"\n\n*Generated on {TODAY_DISPLAY} | Verified Links Only*\n"
+    )
+    full_content = header + "\n\n---\n\n".join(e["block"] for e in entries) + "\n\n---\n\n" + table
+    with open(filepath, "w", encoding="utf-8") as f:
+        f.write(full_content)
+    return len(entries)
+
+
 def merge_and_save_jobs(scope: dict, new_jobs: list[dict], cross_city_keys: set[str]) -> int:
     filepath = scope["output_file"]
     existing_entries = parse_existing_job_blocks(filepath, scope["key"])
@@ -661,33 +715,56 @@ def merge_and_save_jobs(scope: dict, new_jobs: list[dict], cross_city_keys: set[
     if not all_entries:
         return 0
 
-    header = (
-        f"# 🚨 {scope['title']} – Daily Alert | {TODAY_DISPLAY}\n"
-        f"> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  \n"
-        f"> 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only\n\n"
-        f"---\n\n"
-    )
-    table_rows = [
-        f"| {idx} | {e['company']} | {e['role']} | {e['type']} | {e['url']} |"
-        for idx, e in enumerate(all_entries, 1)
-    ]
-    table = (
-        "## 📊 Quick Summary\n\n"
-        "| # | Company | Role | Type | Apply Link |\n"
-        "|---|---|---|---|---|\n"
-        + "\n".join(table_rows)
-        + f"\n\n*Generated on {TODAY_DISPLAY} | Verified Links Only*\n"
-    )
-    full_content = header + "\n\n---\n\n".join(e["block"] for e in all_entries) + "\n\n---\n\n" + table
-    with open(filepath, "w", encoding="utf-8") as f:
-        f.write(full_content)
+    write_scope_markdown(scope, all_entries)
     print(f"✅ Merged +{len(added_entries)} new (total {len(all_entries)}) verified jobs → {filepath}")
     return len(added_entries)
+
+
+def sync_all_gujarat_rollup() -> int:
+    """Keep All Gujarat daily file synced as union of Surat/Vadodara/Rajkot + Ahmedabad + Gandhinagar."""
+    guj_scope = next((s for s in SCOPES if s["key"] == "guj"), None)
+    ahm_scope = next((s for s in SCOPES if s["key"] == "ahm"), None)
+    gnr_scope = next((s for s in SCOPES if s["key"] == "gnr"), None)
+    if not (guj_scope and ahm_scope and gnr_scope):
+        return 0
+
+    ahm_entries = parse_existing_job_blocks(ahm_scope["output_file"], "ahm")
+    gnr_entries = parse_existing_job_blocks(gnr_scope["output_file"], "gnr")
+    guj_entries = parse_existing_job_blocks(guj_scope["output_file"], "guj")
+
+    ahm_gnr_keys = {e["key"] for e in (ahm_entries + gnr_entries) if e.get("key")}
+    rest_guj_entries = [e for e in guj_entries if e.get("key") not in ahm_gnr_keys]
+
+    merged = []
+    seen_keys = set()
+    seen_urls = set()
+    for entry in rest_guj_entries + ahm_entries + gnr_entries:
+        k = entry.get("key", "")
+        u = entry.get("url", "")
+        if not k or not u or k in seen_keys or u in seen_urls:
+            continue
+        seen_keys.add(k)
+        seen_urls.add(u)
+        normalized_block = re.sub(
+            r"^###\s*🚨\s*IT JOBS\s+[A-Z]+",
+            f"### 🚨 {guj_scope['title']}",
+            entry["block"],
+            count=1,
+            flags=re.M,
+        )
+        merged.append({**entry, "block": normalized_block})
+
+    if not merged:
+        return 0
+    total = write_scope_markdown(guj_scope, merged)
+    print(f"🗺️  Synced All Gujarat roll-up ({len(rest_guj_entries)} Surat/Vadodara/Rajkot/other + {len(ahm_entries)} AHM + {len(gnr_entries)} GNR = {total} total) → {guj_scope['output_file']}")
+    return total
 
 
 def extract_jobs_from_items(client: genai.Client, scope: dict, items: list[dict], existing_keys: set[str]) -> list[dict]:
     verified_jobs = []
     seen_companies = set(existing_keys)
+    max_jobs = scope.get("max_jobs", MAX_JOBS_PER_CITY)
     for i in range(0, len(items), CHUNK_SIZE):
         chunk = items[i : i + CHUNK_SIZE]
         print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} items)...")
@@ -700,7 +777,7 @@ def extract_jobs_from_items(client: genai.Client, scope: dict, items: list[dict]
             if comp_key and comp_key not in seen_companies and job.get("apply_url"):
                 seen_companies.add(comp_key)
                 verified_jobs.append(job)
-        if len(verified_jobs) >= MAX_JOBS_PER_CITY:
+        if len(verified_jobs) >= max_jobs:
             break
         if i + CHUNK_SIZE < len(items):
             time.sleep(5)
@@ -731,7 +808,7 @@ def run_csv_batch(batch_num: int, dry_scrape: bool = False):
             continue
 
         # Skip companies already present in today's file or twin-city file
-        existing_keys = {e["key"] for e in parse_existing_job_blocks(scope["output_file"])} | get_sibling_company_keys(scope_key)
+        existing_keys = {e["key"] for e in parse_existing_job_blocks(scope["output_file"], scope_key)} | get_sibling_company_keys(scope_key)
         to_fetch = [
             (r["company"], r["city"], r["career_url"])
             for r in scoped_rows
@@ -768,6 +845,9 @@ def run_csv_batch(batch_num: int, dry_scrape: bool = False):
         else:
             print(f"ℹ️  No explicit 0–2 yr fresher roles confirmed by AI in Batch {batch_num} ({scope_key}).")
 
+    if not dry_scrape:
+        sync_all_gujarat_rollup()
+
 
 def run(selected_scopes: list[str] | None = None, dry_scrape: bool = False, csv_batch: int = 0):
     if not dry_scrape and not GEMINI_API_KEY:
@@ -802,13 +882,22 @@ def run(selected_scopes: list[str] | None = None, dry_scrape: bool = False, csv_
             print(f"⚠️  No live items fetched for {scope['title']}; skipping.")
             continue
 
-        existing_keys = {e["key"] for e in parse_existing_job_blocks(scope["output_file"])} | get_sibling_company_keys(scope["key"])
+        existing_keys = {e["key"] for e in parse_existing_job_blocks(scope["output_file"], scope["key"])} | get_sibling_company_keys(scope["key"])
+        if scope["key"] == "guj":
+            ahm_s = next(s for s in SCOPES if s["key"] == "ahm")
+            gnr_s = next(s for s in SCOPES if s["key"] == "gnr")
+            existing_keys |= {e["key"] for e in parse_existing_job_blocks(ahm_s["output_file"], "ahm")}
+            existing_keys |= {e["key"] for e in parse_existing_job_blocks(gnr_s["output_file"], "gnr")}
         verified_jobs = extract_jobs_from_items(client, scope, items, existing_keys)
         if not verified_jobs:
             print(f"⚠️  No new explicit fresher jobs extracted for {scope['title']} today; keeping existing file if any.")
             continue
 
-        merge_and_save_jobs(scope, verified_jobs[:MAX_JOBS_PER_CITY], get_sibling_company_keys(scope["key"]))
+        max_jobs = scope.get("max_jobs", MAX_JOBS_PER_CITY)
+        merge_and_save_jobs(scope, verified_jobs[:max_jobs], get_sibling_company_keys(scope["key"]))
+
+    if not dry_scrape and any(s["key"] in ("ahm", "gnr", "guj") for s in active_scopes):
+        sync_all_gujarat_rollup()
 
 
 if __name__ == "__main__":
