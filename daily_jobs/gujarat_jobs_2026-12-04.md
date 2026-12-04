@@ -533,6 +533,109 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 Flutter Developer Opportunity
+
+🏢 Company: iGex Solutions (Software & Mobile Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Flutter (0 - 1 year(s))
+
+🌟 Opportunity to:
+
+* Leave Encashment
+* Performance Appreciation Bonus
+* Annual Trip
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.igexsolutions.com/career/
+📧 Direct Email: hr@igexsolutions.in
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Digital Marketing Intern Role
+
+🏢 Company: Metizsoft Solutions (AI Products & Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Digital Marketing Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Comprehensive medical insurance
+* Annual learning budget
+* Generous leave 22 paid days
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://metizsoft.com/careers
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 UI/UX Designer and Fresher PHP Developer Openings
+
+🏢 Company: Pixlogix Infotech (Web & Software Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* UI/UX Designer (0 to 1 Year of Experience)
+* Fresher Php Developer (Fresher)
+
+🌟 Opportunity to:
+
+* 5 Working Days a Week
+* Work from Anywhere
+* Annual Trip
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.pixlogix.com/career/
+📧 Direct Email: hr@pixlogix.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Fresher / Internship Program
+
+🏢 Company: Rushkar Technology Pvt.Ltd (Software Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Fresher / Internship (0-6 Months training)
+
+🌟 Opportunity to:
+
+* Creativity
+* Team Spirit
+* Ambition
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://rushkar.com/careers.aspx
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 SEO Intern at TechAvidus
 
 🏢 Company: TechAvidus (Software Development | Gandhinagar)
@@ -658,9 +761,13 @@
 | 18 | Perception System Pvt. Ltd. | Fresher (0 Years) | Fresher [Official Career Page] | https://www.perceptionsystem.com/career/ |
 | 19 | iFlair Web Technologies Pvt Ltd | PHP Developer (Fresher) | Fresher [Official Career Page] | https://www.iflair.com/career/ |
 | 20 | Qurious Click | Fresher / Jr. Flutter Developer (Fresher / Junior) | Fresher [Official Career Page] | https://quriousclick.com/careers |
-| 21 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
-| 22 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 23 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
-| 24 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 21 | iGex Solutions | Flutter (0 - 1 year(s)) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://www.igexsolutions.com/career/ |
+| 22 | Metizsoft Solutions | Digital Marketing Intern (Fresher) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://metizsoft.com/careers |
+| 23 | Pixlogix Infotech | UI/UX Designer (0 to 1 Year of Experience) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://www.pixlogix.com/career/ |
+| 24 | Rushkar Technology Pvt.Ltd | Fresher / Internship (0-6 Months training) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://rushkar.com/careers.aspx |
+| 25 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 26 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 27 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 28 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
 
 *Generated on 04 December 2026 | Verified Links Only*
