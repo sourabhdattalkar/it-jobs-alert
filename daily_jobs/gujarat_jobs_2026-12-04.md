@@ -1,0 +1,333 @@
+# 🚨 IT JOBS GUJARAT – Daily Alert | 04 December 2026
+> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  
+> 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Web Developer, Flutter Developer, AI / ML Engineer & UI/UX Designer Openings
+
+🏢 Company: Codizious Technologies (Full Time / Internship | Rajkot)
+📍 Location: Rajkot, Gujarat
+💼 Type: Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time / Internship
+
+🔹 Open Positions:
+
+* Web Developer (Full Time / Internship)
+* Flutter Developer (Full Time / Internship)
+* AI / ML Engineer (Full Time / Internship)
+* UI/UX Designer (Full Time / Internship)
+* Full Stack Developer Intern (Internship)
+* Python Developer Intern (Internship)
+
+🌟 Opportunity to:
+
+* Competitive salary / Stipend
+* Live client work & live projects
+* PPO (Pre-Placement Offer)
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.codizious.com/career-at-codizious
+📧 Direct Email: hr@codizious.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Intern – AI-Native Engineering
+
+🏢 Company: Sutriva Labs Private Limited (Internship | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship / Fresher [LinkedIn]
+⏳ Duration: Full Time / Paid Internship
+
+🔹 Open Positions:
+
+* Intern – AI-Native Engineering (Freshers & Students)
+
+🌟 Opportunity to:
+
+* Paid internship
+* Full-time opportunities for fresh graduates
+* Build and test product features with AI tools
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/intern-%E2%80%93-ai-native-engineering-at-sutriva-labs-private-limited-4495457769
+📧 Direct Email: admin@sutriva.ai
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Software Tersting Internship in Ahmeadabad
+
+🏢 Company: Maxgen technologies Pvt. Ltd. (Internship | Surat)
+📍 Location: Surat, Gujarat
+💼 Type: Internship / Fresher [LinkedIn]
+⏳ Duration: Full Time / Internship
+
+🔹 Open Positions:
+
+* Software Testing Internship (Freshers)
+
+🌟 Opportunity to:
+
+* Flexible working hours
+* Live projects during program
+* Job placement after program
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/software-tersting-internship-in-ahmeadabad-at-maxgen-technologies-pvt-ltd-4497601712
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Summer Software Engineering Intern
+
+🏢 Company: ChirVaani Innovations (Internship | Bharuch)
+📍 Location: Bharuch, Gujarat
+💼 Type: Internship [LinkedIn]
+⏳ Duration: 6 Weeks / Summer Internship
+
+🔹 Open Positions:
+
+* Summer Software Engineering Intern (Current Students)
+
+🌟 Opportunity to:
+
+* Paid fixed-term summer internship
+* Company hardware (laptop) provided
+* Hands-on enterprise software & database experience
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/summer-intern-at-chirvaani-innovations-4495429523
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Social Multimedia Executive (Fresher) at Improwised Technologies
+
+🏢 Company: Improwised Technologies (Social Multimedia Executive | Rajkot)
+📍 Location: Rajkot, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Social Multimedia Executive (Fresher)
+
+🌟 Opportunity to:
+
+* Generous Maternity Leaves
+* Fast-Paced Career Path
+* Empowering Growth Through Mentorship
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.improwised.com/careers/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Internship Program for Tech Enthusiasts at Webito Infotech
+
+🏢 Company: Webito Infotech (Internship Program | Surat)
+📍 Location: Surat, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Internship Program (Student Intern / Fresher)
+
+🌟 Opportunity to:
+
+* 5 Days a Week
+* Flexible Timings
+* Work From Home Flexibility
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://webitoinfotech.com/internship
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 BUILD THE FUTURE - FRESHER
+
+🏢 Company: Hidden Brains (Full Time | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* BUILD THE FUTURE - FRESHER (0 Year Experience)
+
+🌟 Opportunity to:
+
+* Innovation and smart solutions
+* Mentorship and hands-on experience
+* People-first culture
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.hiddenbrains.com/careers.html
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 AI/ML Trainee Developer
+
+🏢 Company: Verve Systems (Trainee | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* AI/ML Trainee Developer (0 Years Experience)
+
+🌟 Opportunity to:
+
+* Innovative Projects
+* Collaborative Culture
+* Career Growth & Work-Life Balance
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.vervesys.com/company/current-openings/technology/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Software Craftsperson Internship at Incubyte
+
+🏢 Company: Incubyte (Internship | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [Unstop]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Software Craftsperson Internship (Fresher / Student)
+
+🌟 Opportunity to:
+
+* Mentorship and hands-on software craft training
+* Work on real-world engineering projects
+* Opportunity to transition to a full-time role
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://unstop.com/internships/software-craftsperson-internship-incubyte-1826189
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 SEO Intern at TechAvidus
+
+🏢 Company: TechAvidus (Software Development | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Trainee / Internship [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* SEO Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Inspiring and flexible work environment
+* Continuous learning and growth
+* Work on global client solutions
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.techavidus.com/career
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Intern - Robotics & Embedded Systems at BitGreen Technolabz
+
+🏢 Company: BitGreen Technolabz Private Limited (Robotics & Embedded Systems | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Internship [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Intern - Robotics & Embedded Systems (Internship)
+
+🌟 Opportunity to:
+
+* Stipend offered after performance review
+* Five-day working week
+* Hands-on experience with ROS, firmware, and IoT
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382
+📧 Direct Email: nirzari@bitgreentechnolabz.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Creative Social Media & Content Creation Intern at Bosc Tech Labs
+
+🏢 Company: Bosc Tech Labs (AI & Automation | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Creative Social Media & Content Creation Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Monthly stipend
+* Hands-on experience in social media growth and content creation
+* Freedom to experiment with creative ideas
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://bosctechlabs.com/careers/
+📧 Direct Email: divyaraj.sinh@bosctechlabs.com
+
+---
+
+## 📊 Quick Summary
+
+| # | Company | Role | Type | Apply Link |
+|---|---|---|---|---|
+| 1 | Codizious Technologies | Web Developer (Full Time / Internship) | Internship / Fresher / Entry Level [Official Career Page] | https://www.codizious.com/career-at-codizious |
+| 2 | Sutriva Labs Private Limited | Intern – AI-Native Engineering (Freshers & Students) | Internship / Fresher [LinkedIn] | https://in.linkedin.com/jobs/view/intern-%E2%80%93-ai-native-engineering-at-sutriva-labs-private-limited-4495457769 |
+| 3 | Maxgen technologies Pvt. Ltd. | Software Testing Internship (Freshers) | Internship / Fresher [LinkedIn] | https://in.linkedin.com/jobs/view/software-tersting-internship-in-ahmeadabad-at-maxgen-technologies-pvt-ltd-4497601712 |
+| 4 | ChirVaani Innovations | Summer Software Engineering Intern (Current Students) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/summer-intern-at-chirvaani-innovations-4495429523 |
+| 5 | Improwised Technologies | Social Multimedia Executive (Fresher) | Fresher [Official Career Page] | https://www.improwised.com/careers/ |
+| 6 | Webito Infotech | Internship Program (Student Intern / Fresher) | Internship [Official Career Page] | https://webitoinfotech.com/internship |
+| 7 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Year Experience) | Fresher [Official Career Page] | https://www.hiddenbrains.com/careers.html |
+| 8 | Verve Systems | AI/ML Trainee Developer (0 Years Experience) | Trainee [Official Career Page] | https://www.vervesys.com/company/current-openings/technology/ |
+| 9 | Incubyte | Software Craftsperson Internship (Fresher / Student) | Internship [Unstop] | https://unstop.com/internships/software-craftsperson-internship-incubyte-1826189 |
+| 10 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 11 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 12 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+
+*Generated on 04 December 2026 | Verified Links Only*
