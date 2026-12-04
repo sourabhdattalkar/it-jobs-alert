@@ -391,6 +391,148 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 AI, Machine Learning, NLP & Data Science Internships at Hir Infotech
+
+🏢 Company: Hir Infotech (AI & Data Solutions | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: 6 Months
+
+🔹 Open Positions:
+
+* AI Research & Development Intern (Intern)
+* AI Solutions Integration Intern (Intern)
+* AI Product Management Intern (Intern)
+* Machine Learning Engineering Intern (Intern)
+* Natural Language Processing (NLP) Intern (Intern)
+* Data Science & Analytics Intern (Intern)
+
+🌟 Opportunity to:
+
+* 5 Days Working
+* Sponsored certifications
+* Training Programs from Experts
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://hirinfotech.com/career/
+📧 Direct Email: inquiry@hirinfotech.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 ASP.Net, React, Laravel, Flutter Interns & Business Analyst Fresher Roles
+
+🏢 Company: Concetto Labs (Software & Mobile App Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship / Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* ASP.Net Developer (Intern)
+* React / Laravel Developer (Intern)
+* Flutter Developer (Intern)
+* Business Analyst Fresher (0-1 Years)
+
+🌟 Opportunity to:
+
+* Health Insurance From Your First Day!
+* Performance Appreciation Bonus
+* Quarterly Lunch Party
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.concettolabs.com/careers
+📧 Direct Email: career@concettolabs.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Fresher Tech Opportunities at Perception System
+
+🏢 Company: Perception System Pvt. Ltd. (IT Professional | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Fresher (0 Years)
+
+🌟 Opportunity to:
+
+* Days Working per Week
+* Performance Appreciation Bonus
+* Paid Vacations & Holidays
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.perceptionsystem.com/career/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Fresher Openings across PHP, UI/UX, Android, iOS and Full Stack
+
+🏢 Company: iFlair Web Technologies Pvt Ltd (Software Developer & QA | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* PHP Developer (Fresher)
+* UI/UX Designer (Fresher)
+* Wordpress Developer (Fresher)
+* Android Developer (Fresher)
+* iOS Developer (Fresher)
+* Full Stack Developer (Fresher)
+
+🌟 Opportunity to:
+
+* Flexible Working Hours
+* Professional Career Growth
+* Health Insurance
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.iflair.com/career/
+📧 Direct Email: careers@iflair.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Fresher/Junior Flutter Developer and Jr. UI/UX Designer Openings
+
+🏢 Company: Qurious Click (Mobile & Design | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Fresher / Jr. Flutter Developer (Fresher / Junior)
+* Jr. UI/UX Designer (Junior)
+
+🌟 Opportunity to:
+
+* On-Site Full-time Role
+* Learning and Growth
+* Collaborative Team Environment
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://quriousclick.com/careers
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 SEO Intern at TechAvidus
 
 🏢 Company: TechAvidus (Software Development | Gandhinagar)
@@ -511,9 +653,14 @@
 | 13 | Spectrics Solutions Pvt. Ltd. | Python/Django, Flutter/Dart, AI & ML, Full Stack MERN, React.js, Node.js, PHP/Laravel Intern (No prior experience needed / Fresher) | Internship [Official Career Page] | https://www.spectricssolutions.com/career-based-internship-ahmedabad/ |
 | 14 | Arth-I-Soft Pvt. Ltd. | Concept Artist/Game Artist/Digital Artist (0 to 6 months) | Trainee / Fresher / Entry Level [Official Career Page] | https://www.arthisoft.com/career/ |
 | 15 | ManekTech | Fresher Openings (0 Years / Fresher) | Fresher / Entry Level [Official Career Page] | https://www.manektech.com/fresher-openings/ |
-| 16 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
-| 17 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 18 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
-| 19 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 16 | Hir Infotech | AI Research & Development Intern (Intern) | Internship [Official Career Page] | https://hirinfotech.com/career/ |
+| 17 | Concetto Labs | ASP.Net Developer (Intern) | Internship / Fresher [Official Career Page] | https://www.concettolabs.com/careers |
+| 18 | Perception System Pvt. Ltd. | Fresher (0 Years) | Fresher [Official Career Page] | https://www.perceptionsystem.com/career/ |
+| 19 | iFlair Web Technologies Pvt Ltd | PHP Developer (Fresher) | Fresher [Official Career Page] | https://www.iflair.com/career/ |
+| 20 | Qurious Click | Fresher / Jr. Flutter Developer (Fresher / Junior) | Fresher [Official Career Page] | https://quriousclick.com/careers |
+| 21 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 22 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 23 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 24 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
 
 *Generated on 04 December 2026 | Verified Links Only*
