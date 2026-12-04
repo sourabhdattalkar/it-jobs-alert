@@ -238,6 +238,56 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 React-native Mobile App Developer Role
+
+🏢 Company: Graylemon (Entry Level | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Entry Level [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* React-native Mobile App Developer (Entry level)
+
+🌟 Opportunity to:
+
+* Flexible work-from-home
+* AI-native product exposure
+* Collaborative cross-functional environment
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/react-native-mobile-app-developer-at-graylemon-4495460610
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 QA/QC Developer (Software Development Engineer in Test)
+
+🏢 Company: QRYX Tech Private Limited (Entry Level | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Entry Level [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* QA/QC Developer (Software Development Engineer in Test) (1–2 years)
+
+🌟 Opportunity to:
+
+* Competitive compensation and performance-based growth
+* Learning and development support, including courses and certifications
+* Flexible working hours and paid time off
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/qa-qc-developer-software-development-engineer-in-test-at-qryx-tech-private-limited-4495483147
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 SEO Intern at TechAvidus
 
 🏢 Company: TechAvidus (Software Development | Gandhinagar)
@@ -326,8 +376,10 @@
 | 7 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Year Experience) | Fresher [Official Career Page] | https://www.hiddenbrains.com/careers.html |
 | 8 | Verve Systems | AI/ML Trainee Developer (0 Years Experience) | Trainee [Official Career Page] | https://www.vervesys.com/company/current-openings/technology/ |
 | 9 | Incubyte | Software Craftsperson Internship (Fresher / Student) | Internship [Unstop] | https://unstop.com/internships/software-craftsperson-internship-incubyte-1826189 |
-| 10 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
-| 11 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 12 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 10 | Graylemon | React-native Mobile App Developer (Entry level) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/react-native-mobile-app-developer-at-graylemon-4495460610 |
+| 11 | QRYX Tech Private Limited | QA/QC Developer (Software Development Engineer in Test) (1–2 years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/qa-qc-developer-software-development-engineer-in-test-at-qryx-tech-private-limited-4495483147 |
+| 12 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 13 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 14 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
 
 *Generated on 04 December 2026 | Verified Links Only*
