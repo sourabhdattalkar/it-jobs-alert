@@ -636,6 +636,82 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 D365 Functional Consultant (Finance Fresher)
+
+🏢 Company: Synoverge Technologies Pvt. Ltd. (ERP & Financial Consulting | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* D365 Functional Consultant (Finance Fresher) (0-1 years)
+
+🌟 Opportunity to:
+
+* Professional development
+* Mentorship from senior consultants
+* Industry-standard compensation
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.synoverge.com/career/d365-functional-consultant-financefresher/
+📧 Direct Email: career@synoverge.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Graphic Designer (Internship)
+
+🏢 Company: Nextsavy Technologies (UI/UX & Mobile App Design | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Graphic Designer (Internship) (Fresher)
+
+🌟 Opportunity to:
+
+* Comprehensive onboarding program
+* Mentorship and skill development
+* Collaborative team environment
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.nextsavy.com/careers/graphic-designer-internship/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Community Growth Executive
+
+🏢 Company: Intuz (AI, Cloud & Enterprise Software | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Community Growth Executive (0–12 Months)
+
+🌟 Opportunity to:
+
+* Transcendental work environment
+* Unmatched mentorship
+* Personal and professional growth benefits
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.intuz.com/careers/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 SEO Intern at TechAvidus
 
 🏢 Company: TechAvidus (Software Development | Gandhinagar)
@@ -765,9 +841,12 @@
 | 22 | Metizsoft Solutions | Digital Marketing Intern (Fresher) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://metizsoft.com/careers |
 | 23 | Pixlogix Infotech | UI/UX Designer (0 to 1 Year of Experience) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://www.pixlogix.com/career/ |
 | 24 | Rushkar Technology Pvt.Ltd | Fresher / Internship (0-6 Months training) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://rushkar.com/careers.aspx |
-| 25 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
-| 26 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 27 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
-| 28 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 25 | Synoverge Technologies Pvt. Ltd. | D365 Functional Consultant (Finance Fresher) (0-1 years) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://www.synoverge.com/career/d365-functional-consultant-financefresher/ |
+| 26 | Nextsavy Technologies | Graphic Designer (Internship) (Fresher) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://www.nextsavy.com/careers/graphic-designer-internship/ |
+| 27 | Intuz | Community Growth Executive (0–12 Months) | Trainee / Internship / Fresher / Entry Level [Official Career Page] | https://www.intuz.com/careers/ |
+| 28 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 29 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 30 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 31 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
 
 *Generated on 04 December 2026 | Verified Links Only*
