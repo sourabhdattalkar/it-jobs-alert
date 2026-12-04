@@ -288,6 +288,58 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 UI/UX & Product Design Internship (Web, Mobile & AI Systems)
+
+🏢 Company: Arihant AI (Internship | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: Full Time / 6 Months
+
+🔹 Open Positions:
+
+* UI/UX & Product Design Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Hands-on experience with enterprise engineering & AI
+* Mentorship from senior software architects
+* Potential PPO pathway
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://arihantai.com/jobs
+📧 Direct Email: careers@arihantai.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Career Based Internship in Ahmedabad 2026 — Job Ready IT Training
+
+🏢 Company: Spectrics Solutions Pvt. Ltd. (Career Based Internship | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: 2–3 Months
+
+🔹 Open Positions:
+
+* Python/Django, Flutter/Dart, AI & ML, Full Stack MERN, React.js, Node.js, PHP/Laravel Intern (No prior experience needed / Fresher)
+
+🌟 Opportunity to:
+
+* Real client project experience
+* Professional resume building & LinkedIn profile setup
+* Mock technical + HR interviews and job referrals to 50+ hiring companies
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.spectricssolutions.com/career-based-internship-ahmedabad/
+📧 Direct Email: info@spectricssolutions.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 SEO Intern at TechAvidus
 
 🏢 Company: TechAvidus (Software Development | Gandhinagar)
@@ -363,6 +415,32 @@
 
 ---
 
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Odoo Project Trainees (0% Freshers) Hiring for Python & Web Modules
+
+🏢 Company: iPredict IT Solutions Pvt. Ltd. (Odoo Project Trainee | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Trainee [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Odoo Project Trainee (0% Freshers / Trainee)
+
+🌟 Opportunity to:
+
+* Work on Python & Web modules
+* Hands-on experience with Odoo framework
+* Exposure to HTML, JS, JQuery, SQL & PostgreSQL
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://ipredictitsolutions.com/jobs
+📧 Direct Email: info@ipredictitsolutions.com
+
+---
+
 ## 📊 Quick Summary
 
 | # | Company | Role | Type | Apply Link |
@@ -378,8 +456,11 @@
 | 9 | Incubyte | Software Craftsperson Internship (Fresher / Student) | Internship [Unstop] | https://unstop.com/internships/software-craftsperson-internship-incubyte-1826189 |
 | 10 | Graylemon | React-native Mobile App Developer (Entry level) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/react-native-mobile-app-developer-at-graylemon-4495460610 |
 | 11 | QRYX Tech Private Limited | QA/QC Developer (Software Development Engineer in Test) (1–2 years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/qa-qc-developer-software-development-engineer-in-test-at-qryx-tech-private-limited-4495483147 |
-| 12 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
-| 13 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 14 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 12 | Arihant AI | UI/UX & Product Design Intern (Fresher) | Internship [Official Career Page] | https://arihantai.com/jobs |
+| 13 | Spectrics Solutions Pvt. Ltd. | Python/Django, Flutter/Dart, AI & ML, Full Stack MERN, React.js, Node.js, PHP/Laravel Intern (No prior experience needed / Fresher) | Internship [Official Career Page] | https://www.spectricssolutions.com/career-based-internship-ahmedabad/ |
+| 14 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 15 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 16 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 17 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
 
 *Generated on 04 December 2026 | Verified Links Only*

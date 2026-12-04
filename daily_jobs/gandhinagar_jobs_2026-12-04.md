@@ -81,12 +81,39 @@
 
 ---
 
+### 🚨 IT JOBS GANDHINAGAR | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Odoo Project Trainees (0% Freshers) Hiring for Python & Web Modules
+
+🏢 Company: iPredict IT Solutions Pvt. Ltd. (Odoo Project Trainee | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Trainee [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Odoo Project Trainee (0% Freshers / Trainee)
+
+🌟 Opportunity to:
+
+* Work on Python & Web modules
+* Hands-on experience with Odoo framework
+* Exposure to HTML, JS, JQuery, SQL & PostgreSQL
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://ipredictitsolutions.com/jobs
+📧 Direct Email: info@ipredictitsolutions.com
+
+---
+
 ## 📊 Quick Summary
 
 | # | Company | Role | Type | Apply Link |
 |---|---|---|---|---|
-| 1 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship | https://www.techavidus.com/career |
-| 2 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 3 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship | https://bosctechlabs.com/careers/ |
+| 1 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 2 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 3 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 4 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee | https://ipredictitsolutions.com/jobs |
 
 *Generated on 04 December 2026 | Verified Links Only*
