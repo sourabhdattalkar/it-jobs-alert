@@ -340,6 +340,57 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 Concept Artist/Game Artist/Digital Artist (0 to 6 months)
+
+🏢 Company: Arth-I-Soft Pvt. Ltd. (Software Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Concept Artist/Game Artist/Digital Artist (0 to 6 months)
+
+🌟 Opportunity to:
+
+* Professional Training and Development
+* Exposure to Latest Technologies
+* Long-term Career Growth
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.arthisoft.com/career/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Fresher Openings in IT & Software Development
+
+🏢 Company: ManekTech (Software Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Fresher Openings (0 Years / Fresher)
+
+🌟 Opportunity to:
+
+* Structured Mentorship & Onboarding
+* Real Projects from Day One
+* Clear Growth & Promotion Roadmap
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.manektech.com/fresher-openings/
+📧 Direct Email: jobs@manektech.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 SEO Intern at TechAvidus
 
 🏢 Company: TechAvidus (Software Development | Gandhinagar)
@@ -458,9 +509,11 @@
 | 11 | QRYX Tech Private Limited | QA/QC Developer (Software Development Engineer in Test) (1–2 years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/qa-qc-developer-software-development-engineer-in-test-at-qryx-tech-private-limited-4495483147 |
 | 12 | Arihant AI | UI/UX & Product Design Intern (Fresher) | Internship [Official Career Page] | https://arihantai.com/jobs |
 | 13 | Spectrics Solutions Pvt. Ltd. | Python/Django, Flutter/Dart, AI & ML, Full Stack MERN, React.js, Node.js, PHP/Laravel Intern (No prior experience needed / Fresher) | Internship [Official Career Page] | https://www.spectricssolutions.com/career-based-internship-ahmedabad/ |
-| 14 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
-| 15 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
-| 16 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
-| 17 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
+| 14 | Arth-I-Soft Pvt. Ltd. | Concept Artist/Game Artist/Digital Artist (0 to 6 months) | Trainee / Fresher / Entry Level [Official Career Page] | https://www.arthisoft.com/career/ |
+| 15 | ManekTech | Fresher Openings (0 Years / Fresher) | Fresher / Entry Level [Official Career Page] | https://www.manektech.com/fresher-openings/ |
+| 16 | TechAvidus | SEO Intern (Fresher) | Trainee / Internship [Official Career Page] | https://www.techavidus.com/career |
+| 17 | BitGreen Technolabz Private Limited | Intern - Robotics & Embedded Systems (Internship) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/intern-robotics-embedded-systems-at-bitgreen-technolabz-private-limited-4494516382 |
+| 18 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 19 | iPredict IT Solutions Pvt. Ltd. | Odoo Project Trainee (0% Freshers / Trainee) | Trainee [Official Career Page] | https://ipredictitsolutions.com/jobs |
 
 *Generated on 04 December 2026 | Verified Links Only*
