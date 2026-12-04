@@ -4174,10 +4174,19 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         }
 
         const siblingRows = (
-          await env.DB.prepare("SELECT topic_id FROM topic_lessons WHERE role_slug = ? ORDER BY phase_num ASC, topic_id ASC")
+          await env.DB.prepare("SELECT phase_num, topic_id FROM topic_lessons WHERE role_slug = ?")
             .bind(roleSlug)
             .all()
         ).results || [];
+        const topicOrderKey = (r) => {
+          const m = String(r.topic_id || "").match(/_[tc](\d+)$/);
+          return [Number(r.phase_num || 0), m ? Number(m[1]) : 99999];
+        };
+        siblingRows.sort((a, b) => {
+          const [pa, ia] = topicOrderKey(a);
+          const [pb, ib] = topicOrderKey(b);
+          return pa !== pb ? pa - pb : ia - ib;
+        });
         const siblings = siblingRows.map((r) => r.topic_id);
         const curIdx = siblings.indexOf(topicId);
         const prevTopic = curIdx > 0 ? siblings[curIdx - 1] : null;
