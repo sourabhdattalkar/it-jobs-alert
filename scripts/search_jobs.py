@@ -44,7 +44,7 @@ TODAY = datetime.now(IST).strftime("%Y-%m-%d")
 TODAY_DISPLAY = datetime.now(IST).strftime("%d %B %Y")
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "..", "daily_jobs")
 CSV_MASTER_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "companies_csv_master.json")
-MAX_RETRIES = 2
+MAX_RETRIES = 3
 CHUNK_SIZE = 6
 MAX_ITEMS_PER_SCOPE = 12  # max 2 Gemini calls per city -> fast & free-tier safe
 MAX_JOBS_PER_CITY = 7
@@ -560,9 +560,13 @@ def call_gemini_free_tier(client: genai.Client, prompt: str) -> list[dict]:
                 last_err = e
                 msg = str(e)
                 print(f"⚠️  {model_name} attempt {attempt} failed: {msg[:200]}")
-                if any(code in msg for code in ("429", "RESOURCE_EXHAUSTED", "404", "NOT_FOUND", "503", "504", "DEADLINE_EXCEEDED")):
+                # Permanent/quota errors skip straight to fallback model; 503/504/network retry with backoff
+                if any(code in msg for code in ("429", "RESOURCE_EXHAUSTED", "404", "NOT_FOUND", "400", "INVALID_ARGUMENT")):
                     break
-                time.sleep((2 ** attempt) + random.uniform(0.5, 1.5))
+                if attempt < MAX_RETRIES:
+                    wait_s = (2 ** attempt) + random.uniform(1.0, 2.5)
+                    print(f"   ⏳ Retrying {model_name} in {wait_s:.1f}s...")
+                    time.sleep(wait_s)
     raise RuntimeError(f"All Gemini models failed: {last_err}")
 
 
@@ -802,7 +806,11 @@ def extract_jobs_from_items(client: genai.Client, scope: dict, items: list[dict]
             chunk_emails.update(e.lower() for e in re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", c))
 
         print(f"\n🔹 Processing chunk {i // CHUNK_SIZE + 1} ({len(chunk)} items)...")
-        chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
+        try:
+            chunk_jobs = call_gemini_free_tier(client, build_chunk_prompt(scope, chunk))
+        except Exception as err:
+            print(f"⚠️  Skipping chunk {i // CHUNK_SIZE + 1} for {scope['key']} after retries failed: {err}")
+            continue
         for job in chunk_jobs:
             comp_key = normalize_company_key(job.get("company", ""))
             apply_url = (job.get("apply_url") or "").strip()
@@ -841,7 +849,7 @@ def run_csv_batch(batch_num: int, dry_scrape: bool = False):
 
     client = None if dry_scrape else genai.Client(
         api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=30000),
+        http_options=types.HttpOptions(timeout=60000),
     )
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -907,7 +915,7 @@ def run(selected_scopes: list[str] | None = None, dry_scrape: bool = False, csv_
 
     client = None if dry_scrape else genai.Client(
         api_key=GEMINI_API_KEY,
-        http_options=types.HttpOptions(timeout=30000),
+        http_options=types.HttpOptions(timeout=60000),
     )
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 

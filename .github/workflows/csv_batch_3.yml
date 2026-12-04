@@ -1,8 +1,8 @@
-name: 📦 CSV Directory Batch 3/5 (12:00 PM IST)
+name: 📦 CSV Directory Batch 3/5 (12:19 PM IST)
 
 on:
   schedule:
-    - cron: "30 6 * * *"
+    - cron: "49 6 * * *"
   workflow_dispatch:
 
 permissions:

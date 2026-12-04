@@ -1,10 +1,10 @@
 name: 🚨 Daily IT Jobs India Alert (9 AM & 3 PM IST)
 
 on:
-  # ── Runs twice daily: 9:00 AM IST (03:30 UTC) & 3:00 PM IST (09:30 UTC) ──
+  # ── Off-peak staggered cron minutes (~9:11 AM & 3:13 PM IST) to avoid GitHub :00/:30 queue spikes ──
   schedule:
-    - cron: "30 3 * * *"
-    - cron: "30 9 * * *"
+    - cron: "41 3 * * *"
+    - cron: "43 9 * * *"
 
   # ── Also allows manual trigger from GitHub UI ──
   workflow_dispatch:
