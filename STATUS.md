@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-05 (09:05 AM IST)  
+**Last Updated:** 2026-12-05 (09:26 AM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `c000ca30-d4ad-41cb-b917-d5baa300193c` | GitHub `main` (Workspace Sidebar UI + 2-Col ATS Studio + Mobile Pill Rail + Phase 1/2 + Full Python 8-Phase Study Material live)  
+**Active Deployment:** Cloudflare Worker Version `f8264327-2c8d-45c0-895f-1e91857d84d0` | GitHub `main` (Full-Width Pure White + Deep Navy Workspace, `/jobs` Per-Job Fit % + Tailor, `/interview-prep` Flashcards, Roadmaps & 120 Python Study Pages live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -87,7 +87,11 @@
 - [x] **Owner `+1` Credit Action (`POST /admin/student-credit`):** One-click credit top-up button next to each student inside Owner `/stats`.
 - [x] **Privacy-First PDF Download Notice (`cdfedc9`):** Warning banner above `Download Selectable ATS PDF` reminding students to save their PDF locally because zero resume text/files are stored on servers.
 - [x] **Topbar Account Dropdown Menu & `/account` Hub (`d1c20966`):** Replaced bare `Sign out` pill across `/`, `/roadmaps`, `/roadmaps?role=...`, and `/account` with an accessible Account Dropdown Menu (`👤 My Profile`, `💳 Credits & Usage` with live credit badge & `ats_history` log, `⚙️ Settings & Privacy` with full account erase across `student_accounts` + `ats_history` + `roadmap_progress`, and `🚪 Sign out`).
-- [x] **Workspace UI & Mobile Ergonomics Upgrade (`c000ca30`):** 100% original Cool Slate + Royal Cobalt (`#2563eb`) & Emerald (`#059669`) theme (`light`/`dark`), sticky left workspace sidebar collapsing cleanly to a horizontal mobile pill rail `<960px`, circular avatar completion ring, topbar Credit Wallet pill, 4-tile KPI strip, 2-column ATS Resume Studio + live radial score preview & breakdown bars, and pre-login interactive **See How ATS Optimization Works** demo card.
+- [x] **Workspace UI, Full-Width White/Navy Design & New Student Tools (`f8264327`):**
+  - Switched palette to crisp **Pure White (`#ffffff`) + Soft Ice Light (`#f8fafc`) + Deep Navy Blue (`#0f2952`)** with **100% edge-to-edge full-viewport workspace** (`268px` sticky sidebar + fluid main grid) across `/`, `/jobs`, `/roadmaps`, `/interview-prep`, and `/account`.
+  - **`GET /jobs` Live Fresher Jobs + Per-Job Resume Fit % Engine:** Pulls live curated openings across all 7 regions, scores every job card locally against student's resume (`XX% Fit`, matched/missing skills), and provides **1-click `Tailor Resume`** pre-filling `?jd=&company=` into ATS Studio + `Try Sample Resume`.
+  - **`GET /interview-prep` Active Recall Flashcards:** Serves curated HR/STAR & technical Q&A cards synced with D1 `topic_lessons`, revealable model answers, and local mastery tracking.
+  - **Pre-Login 3-Tab Showcase:** Interactive tabs (`Per-Job ATS Tailor`, `Live City Jobs & Fit %`, `17 Roadmaps & Interview Prep`) with live ATS score boost demo.
 
 ### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature — ✅ LIVE)
 - [x] **Live Deployed (`99bab2c8`):** `roadmaps` + `roadmap_progress` tables created & seeded on remote D1 with **17 complete 2026-updated Career Roadmaps** (SQL added to all backend/data/QA tracks; AI Engineer now covers LangChain, LangGraph, MCP, n8n/Make automation, RAG & PyTorch; new Java Spring Boot, .NET and DevOps tracks) (10 rich profiles parsed from private `data_science_career_roadmap.docx` + 4 IT fresher profiles: *Full Stack React/Node, Flutter Mobile, QA Automation, UI/UX*) — raw `.docx`/`.md` content files gitignored so proprietary IP stays off public GitHub.

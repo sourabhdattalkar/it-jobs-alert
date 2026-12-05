@@ -1151,49 +1151,51 @@ async function getStudentSession(request, env) {
 const STUDENT_PORTAL_CSS = `
 :root{
   color-scheme:light dark;
-  --bg:#f3f6fc;--surface:#ffffff;--surface-alt:#f8fafd;--border:#dce4f2;
-  --text:#0f172a;--muted:#475569;--brand:#2563eb;--brand-hover:#1d4ed8;
-  --brand-soft:#eff6ff;--brand-text:#ffffff;--accent:#2563eb;--coral:#059669;--emerald:#059669;--emerald-soft:#ecfdf5;--indigo:#4f46e5;
-  --ok-bg:#dcfce7;--ok-fg:#166534;--warn-bg:#fef3c7;--warn-fg:#92400e;--err-bg:#fee2e2;--err-fg:#991b1b;
-  --hero-grad:radial-gradient(circle at 12% 10%, rgba(37,99,235,.10), transparent 52%), radial-gradient(circle at 88% 12%, rgba(5,150,105,.09), transparent 46%);
+  --bg:#f8fafc;--surface:#ffffff;--surface-alt:#f1f5f9;--border:#cbd5e1;--border-strong:#94a3b8;
+  --text:#0b192c;--muted:#475569;--brand:#0f2952;--brand-hover:#1e3a8a;
+  --brand-soft:#eff6ff;--brand-text:#ffffff;--accent:#1d4ed8;--coral:#059669;--emerald:#059669;--emerald-soft:#ecfdf5;--indigo:#1e40af;
+  --ok-bg:#ecfdf5;--ok-fg:#065f46;--warn-bg:#fef3c7;--warn-fg:#92400e;--err-bg:#fee2e2;--err-fg:#991b1b;
+  --hero-grad:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --bg:#090f1e;--surface:#111b31;--surface-alt:#0d1629;--border:#24334d;
+    --bg:#08101f;--surface:#0f1a2e;--surface-alt:#16233b;--border:#253552;--border-strong:#475569;
     --text:#f1f5f9;--muted:#94a3b8;--brand:#3b82f6;--brand-hover:#60a5fa;
     --brand-soft:#172554;--brand-text:#ffffff;--accent:#60a5fa;--coral:#34d399;--emerald:#10b981;--emerald-soft:#064e3b;--indigo:#818cf8;
     --ok-bg:#064e3b;--ok-fg:#a7f3d0;--warn-bg:#451a03;--warn-fg:#fde68a;--err-bg:#450a0a;--err-fg:#fecaca;
-    --hero-grad:radial-gradient(circle at 12% 10%, rgba(59,130,246,.16), transparent 52%), radial-gradient(circle at 88% 12%, rgba(16,185,129,.12), transparent 46%);
+    --hero-grad:linear-gradient(180deg,#0f1a2e 0%,#08101f 100%);
   }
 }
 @supports(color:light-dark(white,black)){
   :root{
-    --bg:light-dark(#f3f6fc,#090f1e);
-    --surface:light-dark(#ffffff,#111b31);
-    --surface-alt:light-dark(#f8fafd,#0d1629);
-    --border:light-dark(#dce4f2,#24334d);
-    --text:light-dark(#0f172a,#f1f5f9);
+    --bg:light-dark(#f8fafc,#08101f);
+    --surface:light-dark(#ffffff,#0f1a2e);
+    --surface-alt:light-dark(#f1f5f9,#16233b);
+    --border:light-dark(#cbd5e1,#253552);
+    --border-strong:light-dark(#94a3b8,#475569);
+    --text:light-dark(#0b192c,#f1f5f9);
     --muted:light-dark(#475569,#94a3b8);
-    --brand:light-dark(#2563eb,#3b82f6);
-    --brand-hover:light-dark(#1d4ed8,#60a5fa);
+    --brand:light-dark(#0f2952,#3b82f6);
+    --brand-hover:light-dark(#1e3a8a,#60a5fa);
     --brand-soft:light-dark(#eff6ff,#172554);
-    --accent:light-dark(#2563eb,#60a5fa);
+    --accent:light-dark(#1d4ed8,#60a5fa);
   }
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-block-size:100dvh;inline-size:100%;max-inline-size:100%;overflow-x:hidden;background:var(--bg);color:var(--text);
   font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.5;accent-color:var(--brand)}
 .topbar{position:sticky;inset-block-start:0;z-index:20;display:flex;align-items:safe center;justify-content:space-between;flex-wrap:wrap;gap:12px;
-  padding-block:12px;padding-inline:clamp(14px,4vw,32px);background:var(--surface);border-bottom:1px solid var(--border)}
+  padding-block:12px;padding-inline:clamp(14px,2.5vw,32px);background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 1px 3px rgba(15,41,82,.04)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:clamp(1rem,0.9rem + 0.6vw,1.25rem);color:var(--text);text-decoration:none}
 .brand-mark{display:inline-grid;place-items:center;inline-size:32px;block-size:32px;border-radius:9px;background:var(--brand);color:#fff;font-size:17px}
 .nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-wrap:balance}
 .nav-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
-  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:13px;font-weight:600;text-decoration:none}
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:600;text-decoration:none;transition:border-color .15s,background .15s}
 .nav-pill.cta{background:var(--brand);border-color:var(--brand);color:#fff}
-.nav-pill:hover{border-color:var(--accent)}
-.hero-band{background-image:var(--hero-grad);padding-block:clamp(22px,4vw,46px);padding-inline:clamp(14px,3.5vw,24px);border-bottom:1px solid var(--border)}
-.wrap{max-inline-size:min(1220px,calc(100% - 24px));inline-size:100%;margin-inline:auto}
+.nav-pill.cta:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+.nav-pill:hover{border-color:var(--brand)}
+.hero-band{background-image:var(--hero-grad);padding-block:clamp(22px,4vw,44px);padding-inline:clamp(16px,3vw,36px);border-bottom:1px solid var(--border)}
+.wrap{max-inline-size:min(1560px,calc(100% - 28px));inline-size:100%;margin-inline:auto}
 .hero-grid{display:grid;grid-template-columns:1fr;gap:clamp(20px,4vw,38px);align-items:start}
 @media(min-width:860px){.hero-grid{grid-template-columns:minmax(0,1.18fr) minmax(0,0.88fr)}}
 .hero-copy{min-inline-size:0;padding-block-start:clamp(2px,1vw,10px)}
@@ -1469,8 +1471,8 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .wallet-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
   border:1px solid var(--border);background:var(--brand-soft);color:var(--accent);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
 .wallet-pill:hover{border-color:var(--brand)}
-.app-shell{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
-@media(min-width:960px){.app-shell{grid-template-columns:264px minmax(0,1fr);gap:22px}}
+.app-shell{max-inline-size:100%;inline-size:100%;padding-inline:clamp(12px,2.2vw,30px);display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
+@media(min-width:960px){.app-shell{grid-template-columns:268px minmax(0,1fr);gap:24px}}
 .ws-sidebar{min-inline-size:0;display:grid;gap:12px}
 @media(min-width:960px){.ws-sidebar{position:sticky;inset-block-start:76px;max-block-size:calc(100dvh - 94px);overflow-y:auto;overscroll-behavior:contain}}
 .ws-profile-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:15px;display:flex;align-items:center;gap:12px}
@@ -1525,7 +1527,28 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .fix-chip:hover{border-color:var(--brand)}
 .fix-chip[aria-pressed="true"]{background:var(--ok-bg);border-color:var(--emerald);color:var(--ok-fg)}
 .fix-pts{padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--brand-soft);color:var(--accent);flex-shrink:0}
-.fix-chip[aria-pressed="true"] .fix-pts{background:var(--emerald);color:#fff}`;
+.fix-chip[aria-pressed="true"] .fix-pts{background:var(--emerald);color:#fff}
+.tab-bar{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--border);margin-block-end:18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-block-size:46px;padding:10px 18px;
+  border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tab-btn:hover{color:var(--text)}
+.tab-btn[aria-selected="true"]{color:var(--brand)}
+.tab-btn[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:3px solid var(--brand)}
+.tab-panel-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(18px,3vw,28px);box-shadow:0 4px 18px rgba(15,41,82,.05)}
+.jobs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}
+.job-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;min-inline-size:0;display:grid;gap:12px;align-content:space-between;
+  box-shadow:0 2px 10px rgba(15,41,82,.04);transition:border-color .15s,box-shadow .15s}
+.job-card:hover{border-color:var(--brand);box-shadow:0 10px 24px rgba(15,41,82,.09)}
+.fit-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.fit-pill.high{background:var(--ok-bg);color:var(--ok-fg)}
+.fit-pill.mid{background:var(--brand-soft);color:var(--brand)}
+.fit-pill.low{background:var(--warn-bg);color:var(--warn-fg)}
+.fit-detail-box{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12.5px;display:grid;gap:6px}
+.prep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+.prep-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;min-inline-size:0;display:grid;gap:10px;align-content:start}
+.prep-ans{background:var(--brand-soft);border-inline-start:3.5px solid var(--brand);border-radius:10px;padding:11px 13px;font-size:13px;color:var(--text);display:grid;gap:6px}
+@media print{.ws-sidebar,.no-print{display:none !important}.app-shell{display:block !important;padding:0 !important}}`;
 
 const ACCOUNT_MENU_SCRIPT = `<script>
 (function(){
@@ -1671,11 +1694,12 @@ function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", bra
   const deskCls = hasRail ? "nav-pill top-desk-link" : "nav-pill";
 
   return `<header class="topbar">
-  <a class="brand" href="${escHtml(brandHref)}">${escHtml(brandLabel)} <span style="font-weight:500;color:var(--muted)">· ${escHtml(brandSub)}</span></a>
+  <a class="brand" href="${escHtml(brandHref)}"><span class="brand-mark" aria-hidden="true" style="font-size:15px">💼</span><span>${escHtml(brandLabel.replace(/^🎓\s*/, ""))}</span> <span style="font-weight:500;color:var(--muted)">· ${escHtml(brandSub)}</span></a>
   <nav class="nav-actions" aria-label="Student Workspace">
-    <a class="${deskCls}" href="/"${activePage === "ats" ? ' aria-current="page"' : ""}>📄 ATS Resume</a>
-    ${tgLinked ? `<a class="${deskCls}" href="/roadmaps"${activePage === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ Career Roadmaps</a>` : ""}
-    <a class="${deskCls}" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 Jobs Bot</a>
+    <a class="${deskCls}" href="/"${activePage === "ats" ? ' aria-current="page"' : ""}>📄 ATS Studio</a>
+    <a class="${deskCls}" href="/jobs"${activePage === "jobs" ? ' aria-current="page"' : ""}>💼 Live Jobs</a>
+    ${tgLinked ? `<a class="${deskCls}" href="/roadmaps"${activePage === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ Roadmaps</a>` : ""}
+    <a class="${deskCls}" href="/interview-prep"${activePage === "prep" ? ' aria-current="page"' : ""}>🎤 Interview Prep</a>
     <a class="wallet-pill" href="/account?tab=credits" title="View Credits &amp; Optimization History">💳 <strong id="top-credits-val">${creditsLeft}</strong> ${creditsLeft === 1 ? "Credit" : "Credits"}</a>
     <button id="account-trigger" class="account-trigger${activePage === "account" ? " is-current" : ""}" type="button" aria-haspopup="menu" aria-expanded="false"
       commandfor="account-menu" command="toggle-popover">
@@ -1711,7 +1735,7 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
     : `<span aria-hidden="true">${escHtml(initial)}</span>`;
   const cityLabel = SCOPES[student.target_city]?.label || "Ahmedabad";
 
-  return `<main class="wrap app-shell" style="padding-block:clamp(14px,3vw,26px)">
+  return `<main class="wrap app-shell" style="padding-block:clamp(14px,2.5vw,24px)">
   <aside class="ws-sidebar no-print" aria-label="Workspace Sidebar">
     <section class="ws-profile-card">
       <div class="ring-wrap" style="--pct:${pct}" title="Profile ${pct}% complete">
@@ -1727,19 +1751,21 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
     <nav class="ws-nav-card" aria-label="Workspace navigation">
       <div class="ws-nav-title">Career Workspace</div>
       <div class="ws-nav-links">
-        <a class="ws-link" href="/"${activeNav === "ats" ? ' aria-current="page"' : ""}>📄 <span>ATS Studio</span></a>
+        <a class="ws-link" href="/"${activeNav === "ats" ? ' aria-current="page"' : ""}>📄 <span>ATS Resume Studio</span></a>
+        <a class="ws-link" href="/jobs"${activeNav === "jobs" ? ' aria-current="page"' : ""}>💼 <span>Live Jobs &amp; Fit %</span><span class="ws-badge">${escHtml(cityLabel.slice(0, 3).toUpperCase())}</span></a>
         ${tgLinked
-          ? `<a class="ws-link" href="/roadmaps"${activeNav === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ <span>Roadmaps</span><span class="ws-badge">17</span></a>`
+          ? `<a class="ws-link" href="/roadmaps"${activeNav === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ <span>Career Roadmaps</span><span class="ws-badge">17</span></a>`
           : `<a class="ws-link" href="/student/telegram-link" target="_blank" rel="noopener">🔗 <span>Verify Telegram</span></a>`}
+        <a class="ws-link" href="/interview-prep"${activeNav === "prep" ? ' aria-current="page"' : ""}>🎤 <span>Interview Prep Hub</span></a>
         <a class="ws-link" href="/account?tab=profile"${activeNav === "profile" ? ' aria-current="page"' : ""}>👤 <span>My Profile</span></a>
         <a class="ws-link" href="/account?tab=credits"${activeNav === "credits" ? ' aria-current="page"' : ""}>💳 <span>Credit Wallet</span><span class="ws-badge" id="side-credits-val">${creditsLeft}</span></a>
         <a class="ws-link" href="/account?tab=settings"${activeNav === "settings" ? ' aria-current="page"' : ""}>⚙️ <span>Settings</span></a>
-        <a class="ws-link" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 <span>Jobs Bot</span></a>
+        <a class="ws-link" href="https://t.me/TrendingITjobsbot" target="_blank" rel="noopener">🤖 <span>Telegram Bot</span></a>
       </div>
     </nav>
 
     <section class="ws-quest-card" aria-label="Completion checklist">
-      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--accent)">
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:var(--brand)">
         <span>🚀 Readiness Checklist</span>
         <span>${pct}%</span>
       </div>
@@ -1747,7 +1773,7 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
       <ul style="list-style:none;display:grid;gap:5px;font-size:12px;color:var(--muted)">
         <li>✅ Gmail Sign-In Verified</li>
         <li>${tgLinked ? "✅" : "⬜"} ${tgLinked ? "Telegram Anti-Spam Linked" : `<a href="/student/telegram-link" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700">Link Telegram (+30%) →</a>`}</li>
-        <li>${Number(stats.atsCount || 0) > 0 ? "✅" : "⬜"} ${Number(stats.atsCount || 0) > 0 ? "AI ATS Resume Built" : "Try Free ATS Score &amp; Builder"}</li>
+        <li>${Number(stats.atsCount || 0) > 0 ? "✅" : "⬜"} ${Number(stats.atsCount || 0) > 0 ? "AI ATS Resume Built" : `<a href="/" style="color:var(--accent);font-weight:700">Try ATS Score &amp; Builder →</a>`}</li>
         <li>${Number(stats.roadmapCount || 0) > 0 ? "✅" : "⬜"} ${Number(stats.roadmapCount || 0) > 0 ? "Roadmap Tracking Started" : (tgLinked ? `<a href="/roadmaps" style="color:var(--accent);font-weight:700">Start a Roadmap →</a>` : "Start Target Career Roadmap")}</li>
       </ul>
     </section>
@@ -1862,54 +1888,121 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
 </section>
 
 <main class="wrap sec-block" id="trending-roles">
-  <div class="ats-studio-grid" style="align-items:stretch;margin-block-end:28px">
-    <section class="demo-card" aria-labelledby="demo-ats-title">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+  <div class="sec-head" style="margin-block-end:12px">
+    <h2>Explore Your Full-Stack Fresher Workspace</h2>
+    <span>Clean White &amp; Navy Studio · Live Per-Job Resume Matching</span>
+  </div>
+
+  <div class="tab-bar" focusgroup="tablist nomemory" aria-label="Workspace features preview">
+    <button type="button" class="tab-btn" id="lp-tab-ats" aria-selected="true" focusgroupstart>📄 Per-Job ATS Tailor</button>
+    <button type="button" class="tab-btn" id="lp-tab-jobs">💼 Live City Jobs &amp; Fit %</button>
+    <button type="button" class="tab-btn" id="lp-tab-prep">🗺️ 17 Roadmaps &amp; Interview Prep</button>
+  </div>
+
+  <div role="tabpanel" aria-labelledby="lp-tab-ats" style="margin-block-end:28px">
+    <div class="tab-panel-card ats-studio-grid" style="align-items:stretch">
+      <section class="demo-card" style="border:0;box-shadow:none;padding:0" aria-labelledby="demo-ats-title">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <span class="pill-badge" style="margin-block-end:6px;background:var(--brand-soft);color:var(--brand)">Interactive Preview · Zero Sign-up Needed</span>
+            <h3 id="demo-ats-title" style="font-size:clamp(1.1rem,1rem + .5vw,1.35rem);font-weight:800">See How ATS Optimization Works</h3>
+            <p style="font-size:13px;color:var(--muted)">Tap an optimization toggle below to watch our scoring engine boost a fresher resume live.</p>
+          </div>
+          <div class="ats-radial" id="demo-radial" style="--score:62;--ring-col:var(--brand)">
+            <div class="ats-radial-in"><strong id="demo-score-val">62%</strong><small>ATS Score</small></div>
+          </div>
+        </div>
+
+        <div style="display:grid;gap:8px">
+          <button type="button" class="fix-chip demo-fix" data-pts="16" aria-pressed="false">
+            <span>⚡ Quantify project impact ("Built FastAPI service cutting latency 35%")</span>
+            <span class="fix-pts">+16%</span>
+          </button>
+          <button type="button" class="fix-chip demo-fix" data-pts="14" aria-pressed="false">
+            <span>🎯 Align missing JD skills (PostgreSQL, Pytest, REST APIs, Docker)</span>
+            <span class="fix-pts">+14%</span>
+          </button>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-block-start:4px">
+          <span id="demo-hint" style="font-size:12.5px;color:var(--muted)">Current status: <strong>Needs Impact &amp; Keywords</strong></span>
+          <a class="nav-pill cta" style="padding:9px 16px" href="#signup-title">Unlock Free with Gmail ↑</a>
+        </div>
+      </section>
+
+      <section class="demo-card" style="background:var(--surface-alt)" aria-labelledby="roles-hub-title">
         <div>
-          <span class="pill-badge" style="margin-block-end:6px">Interactive Preview · Zero Sign-up Needed</span>
-          <h2 id="demo-ats-title" style="font-size:clamp(1.1rem,1rem + .5vw,1.35rem);font-weight:800">See How ATS Optimization Works</h2>
-          <p style="font-size:13px;color:var(--muted)">Tap an optimization toggle below to watch our scoring engine boost a fresher resume live.</p>
+          <h3 id="roles-hub-title" style="font-size:1.12rem;font-weight:800;margin-block-end:6px">4 Selectable Vector PDF Templates</h3>
+          <p style="font-size:13.5px;color:var(--muted);margin-block-end:12px">Tailor your resume individually for every single job opening in your city and export crisp, recruiter-readable PDFs.</p>
         </div>
-        <div class="ats-radial" id="demo-radial" style="--score:62;--ring-col:var(--brand)">
-          <div class="ats-radial-in"><strong id="demo-score-val">62%</strong><small>ATS Score</small></div>
+        <div class="pill-row">
+          <span class="hub-pill">📑 Classic Campus</span>
+          <span class="hub-pill">💙 Modern Tech</span>
+          <span class="hub-pill">🚀 Project-First</span>
+          <span class="hub-pill">📄 Compact One-Pager</span>
         </div>
-      </div>
+        <div class="alert ok" style="margin:0">🔒 <strong>Zero Server Resume Storage:</strong> PDF/DOCX extraction stays 100% inside your browser.</div>
+      </section>
+    </div>
+  </div>
 
-      <div style="display:grid;gap:8px">
-        <button type="button" class="fix-chip demo-fix" data-pts="16" aria-pressed="false">
-          <span>⚡ Quantify project impact ("Built FastAPI service cutting latency 35%")</span>
-          <span class="fix-pts">+16%</span>
-        </button>
-        <button type="button" class="fix-chip demo-fix" data-pts="14" aria-pressed="false">
-          <span>🎯 Align missing JD skills (PostgreSQL, Pytest, REST APIs, Docker)</span>
-          <span class="fix-pts">+14%</span>
-        </button>
-      </div>
-
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-block-start:4px">
-        <span id="demo-hint" style="font-size:12.5px;color:var(--muted)">Current status: <strong>Needs Impact &amp; Keywords</strong></span>
-        <a class="nav-pill cta" style="padding:9px 16px" href="#signup-title">Unlock Free with Gmail ↑</a>
-      </div>
-    </section>
-
-    <section class="demo-card" aria-labelledby="roles-hub-title">
-      <div>
-        <div class="sec-head" style="margin-block-end:8px">
-          <h2 id="roles-hub-title">17 Career Roadmaps &amp; 120 Study Pages</h2>
+  <div role="tabpanel" aria-labelledby="lp-tab-jobs" hidden="until-found" style="margin-block-end:28px">
+    <div class="tab-panel-card">
+      <div class="sec-head" style="margin-block-end:14px">
+        <div>
+          <h3 style="font-size:1.2rem;font-weight:800">Every Daily Job Matched Against Your Resume</h3>
+          <p style="font-size:13.5px;color:var(--muted)">Sign in to browse daily Ahmedabad, Gandhinagar, Gujarat, Pune, Bangalore, Hyderabad &amp; Mumbai openings with live Match % &amp; 1-click Tailoring.</p>
         </div>
-        <p style="font-size:13.5px;color:var(--muted);margin-block-end:12px">Step-by-step interactive checklists + multi-page Python &amp; SQL lessons with real scenarios inside your dashboard.</p>
+        <a class="nav-pill cta" href="#signup-title">Open Live Jobs Board ↑</a>
+      </div>
+      <div class="jobs-grid">
+        <article class="job-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+              <span class="hub-pill">📍 Ahmedabad</span>
+              <span class="fit-pill high">✅ 86% Resume Fit</span>
+            </div>
+            <h4 style="font-size:16px;font-weight:800">Python / FastAPI Trainee Engineer</h4>
+            <p style="font-size:13px;color:var(--muted);margin-top:4px">Verified Company Career Page · 0–1 Yrs Fresher</p>
+          </div>
+          <div class="fit-detail-box"><strong>Matched:</strong> Python, REST API, SQL, Git · <strong>Missing:</strong> Docker</div>
+        </article>
+        <article class="job-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+              <span class="hub-pill">💻 Pune / Bangalore</span>
+              <span class="fit-pill mid">🎯 1-Click Tailor</span>
+            </div>
+            <h4 style="font-size:16px;font-weight:800">Junior Data Analyst / BI Intern</h4>
+            <p style="font-size:13px;color:var(--muted);margin-top:4px">Official Job Portal · Auto-fills JD directly into ATS Studio</p>
+          </div>
+          <div class="fit-detail-box">Generates an ATS-reorganized resume emphasizing your exact SQL &amp; dashboard projects.</div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <div role="tabpanel" aria-labelledby="lp-tab-prep" hidden="until-found" style="margin-block-end:28px">
+    <div class="tab-panel-card">
+      <div class="sec-head" style="margin-block-end:14px">
+        <div>
+          <h3 style="font-size:1.2rem;font-weight:800">17 Guided Career Roadmaps + 200+ Interview Prep Cards</h3>
+          <p style="font-size:13.5px;color:var(--muted)">Complete Python 8-Phase deep study guide (40 topics, 120 interactive pages) + interactive HR &amp; coding flashcards.</p>
+        </div>
+        <a class="nav-pill cta" href="#signup-title">Unlock Learning Hub ↑</a>
       </div>
       <div class="pill-row">
         <span class="hub-pill">🐍 Python Developer (40 Deep Lessons)</span>
-        <span class="hub-pill">🤖 AI / Agentic Engineer</span>
-        <span class="hub-pill">📊 Data Analyst (SQL + BI)</span>
+        <span class="hub-pill">🤖 AI / Agentic Engineer (LangGraph + MCP)</span>
+        <span class="hub-pill">📊 Data Analyst (SQL + Power BI)</span>
         <span class="hub-pill">🏗️ Data Engineer</span>
-        <span class="hub-pill">⚛️ Full Stack Next/Node</span>
+        <span class="hub-pill">⚛️ Full Stack React/Node</span>
         <span class="hub-pill">📱 Flutter Mobile</span>
         <span class="hub-pill">🧪 QA / Playwright SDET</span>
         <span class="hub-pill">☕ Java Spring Boot</span>
+        <span class="hub-pill">🎤 200+ Interview Flashcards</span>
       </div>
-    </section>
+    </div>
   </div>
 
   <div class="sec-head">
@@ -1917,15 +2010,40 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
     <span>Everything free to start · Privacy-first zero-resume-storage</span>
   </div>
   <div class="perks">
-    <article class="perk"><h3>📄 ATS Resume + Score %</h3><p>Check your resume score for free anytime or generate a clean 4-template selectable PDF.</p></article>
+    <article class="perk"><h3>📄 Per-Job ATS Resume</h3><p>Check your resume fit % against each opening or generate a tailored 4-template selectable PDF.</p></article>
+    <article class="perk"><h3>💼 7-City Verified Feed</h3><p>Live fresher jobs scraped daily from 149+ Gujarat company pages, LinkedIn &amp; Unstop.</p></article>
     <article class="perk"><h3>🗺️ 17 Guided Roadmaps</h3><p>Phase-by-phase skill tracks synced to your account with anti-copy interactive study pages.</p></article>
-    <article class="perk"><h3>🤖 24/7 Telegram Bot</h3><p>Verified fresher openings scraped daily from company career pages, LinkedIn &amp; Unstop.</p></article>
-    <article class="perk"><h3>🔒 Privacy Respectful</h3><p>Uploaded PDF/DOCX resumes stay inside your browser — we never store your resume files.</p></article>
+    <article class="perk"><h3>🎤 Interview Prep Hub</h3><p>Interactive technical flashcards &amp; HR fresher scripts synced with our 120+ lesson library.</p></article>
   </div>
 </main>
 <footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
 <script>
 (function(){
+  const tabBtns = Array.from(document.querySelectorAll('.tab-bar .tab-btn'));
+  const panels = Array.from(document.querySelectorAll('[role="tabpanel"]'));
+  function activateTab(idx) {
+    tabBtns.forEach((btn, i) => {
+      const sel = i === idx;
+      btn.setAttribute("aria-selected", String(sel));
+      btn.toggleAttribute("focusgroupstart", sel);
+      if (panels[i]) {
+        if (sel) { panels[i].removeAttribute("hidden"); panels[i].setAttribute("tabindex", "0"); }
+        else { panels[i].setAttribute("hidden", "until-found"); panels[i].removeAttribute("tabindex"); }
+      }
+    });
+  }
+  tabBtns.forEach((btn, i) => {
+    btn.addEventListener("click", () => {
+      activateTab(i);
+      btn.scrollIntoView?.({ block: "nearest", inline: "nearest", container: "nearest" });
+    });
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); const n = (i + 1) % tabBtns.length; tabBtns[n].focus(); activateTab(n); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); const n = (i - 1 + tabBtns.length) % tabBtns.length; tabBtns[n].focus(); activateTab(n); }
+    });
+  });
+  panels.forEach((p, i) => p.addEventListener("beforematch", () => activateTab(i)));
+
   const radial = document.getElementById("demo-radial");
   const valEl = document.getElementById("demo-score-val");
   const hintEl = document.getElementById("demo-hint");
@@ -2220,6 +2338,7 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
                 Upload your <strong>PDF or Word (.docx)</strong> resume (files stay strictly in your browser — never stored on our server).
               </p>
             </div>
+            <div id="tailor-banner" class="alert ok" hidden role="status" style="margin:0"></div>
 
             <div class="field" style="margin-bottom:0">
               <label for="resume-file">1. Upload Current Resume (.pdf or .docx)</label>
@@ -2228,8 +2347,12 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
             </div>
 
             <div class="field" style="margin-bottom:0">
-              <label for="resume-text">2. Resume Content (auto-filled or paste directly) <span aria-hidden="true">*</span></label>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block-end:6px">
+                <label for="resume-text" style="margin:0">2. Resume Content (auto-filled or paste directly) <span aria-hidden="true">*</span></label>
+                <button type="button" id="btn-sample-resume" class="btn-secondary" style="padding:5px 11px;font-size:12px">📋 Try Sample Resume</button>
+              </div>
               <textarea id="resume-text" name="resume_text" placeholder="Upload your PDF/DOCX above or paste your resume text here..." required></textarea>
+              <span class="privacy-aside">💾 Saved locally in your browser so <a href="/jobs" style="color:var(--accent);font-weight:700">Live Jobs &amp; Fit %</a> scores openings for you automatically.</span>
             </div>
 
             <fieldset class="tpl-group" style="margin-block:0">
@@ -2361,6 +2484,53 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
         return String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
       }
 
+      const LS_KEY = "itjobs_last_resume";
+      function saveLocalResume(v) {
+        try { if (v && v.trim().length >= 30) localStorage.setItem(LS_KEY, v); } catch {}
+      }
+      textEl?.addEventListener("input", () => saveLocalResume(textEl.value));
+      try {
+        const qp = new URLSearchParams(window.location.search);
+        const qJd = qp.get("jd");
+        const qCo = qp.get("company");
+        if (qJd && jdEl && !jdEl.value.trim()) {
+          jdEl.value = qJd;
+          const tb = document.getElementById("tailor-banner");
+          if (tb) {
+            tb.innerHTML = "🎯 <strong>Job-Specific Tailor Active" + (qCo ? " (" + esc(qCo) + ")" : "") + ":</strong> Job description pre-filled on the right — click Check Score or Generate Tailored Resume!";
+            tb.hidden = false;
+          }
+        }
+        const savedRes = localStorage.getItem(LS_KEY);
+        if (savedRes && textEl && !textEl.value.trim()) textEl.value = savedRes;
+      } catch {}
+
+      document.getElementById("btn-sample-resume")?.addEventListener("click", () => {
+        const sample = [
+          ${JSON.stringify(student.full_name || "Aarav Sharma")},
+          ${JSON.stringify(student.email || "student@gmail.com")} + " | +91 9876543210 | " + ${JSON.stringify(cityLabel)} + " | github.com/aarav-dev | linkedin.com/in/aarav-dev",
+          "",
+          "SUMMARY",
+          "B.E. Computer Engineering fresher (0-1 yrs) skilled in Python, FastAPI, SQL, REST APIs, React, and Git. Built production-style projects with automated testing.",
+          "",
+          "TECHNICAL SKILLS",
+          "Languages: Python, JavaScript, SQL | Frameworks: FastAPI, Django, React | Databases: PostgreSQL, MySQL | Tools: Git, GitHub, Linux, Postman",
+          "",
+          "PROJECTS",
+          "Smart Job Tracker API — Python, FastAPI, PostgreSQL",
+          "• Engineered REST endpoints and async scraper pipeline cutting query latency by 35%.",
+          "• Implemented Pytest integration suite and deployed containerized service on cloud.",
+          "",
+          "EDUCATION",
+          "B.E. Computer Science & Engineering | GTU | 2025 | 8.4 CGPA"
+        ].join("\\n");
+        if (textEl) {
+          textEl.value = sample;
+          saveLocalResume(sample);
+          showStatus("✅ Sample IT fresher resume loaded! Click 'Check Current ATS Score %' or open Live Jobs to match openings.", "ok");
+        }
+      });
+
       fileEl?.addEventListener("change", async () => {
         const f = fileEl.files?.[0];
         if (!f) return;
@@ -2397,6 +2567,7 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
           }
           extracted = extracted.replace(/\\r\\n/g, "\\n").replace(/[ \\t]+/g, " ").trim();
           textEl.value = extracted;
+          saveLocalResume(extracted);
           setProgress("Text ready!", 100);
           setTimeout(hideProgress, 700);
           if (extracted.length < 80) {
@@ -2674,6 +2845,8 @@ ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
+
+
 function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [], savedMsg = "", stats = {}) {
   const tab = ["profile", "credits", "settings"].includes(activeTab) ? activeTab : "profile";
   const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
@@ -2880,6 +3053,345 @@ ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
+function renderStudentJobsHtml(student, scopeKey, jobs = [], dateLabel = "", stats = {}, fetchErr = "") {
+  const safeScope = SCOPES[scopeKey] ? scopeKey : "ahm";
+  const cityLabel = SCOPES[safeScope].label;
+  const tgLinked = Boolean(student.telegram_chat_id);
+  const scopeTabs = Object.entries(SCOPES).map(([k, v]) =>
+    `<a class="filter-btn" href="/jobs?scope=${escHtml(k)}"${k === safeScope ? ' aria-current="page"' : ""}>📍 ${escHtml(v.label)}</a>`
+  ).join("");
+  const jobsJson = JSON.stringify(jobs).replace(/</g, "\\u003c");
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Live IT Fresher Jobs &amp; Resume Fit % (${escHtml(cityLabel)}) – IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body class="has-ws-rail">
+${renderStudentTopbar(student, { activePage: "jobs", brandSub: `Live Jobs · ${cityLabel}`, hasRail: true })}
+${renderWorkspaceShell(student, {
+  activeNav: "jobs",
+  stats,
+  bodyHtml: `
+  <section class="panel" aria-labelledby="jobs-heading">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px">
+      <div>
+        <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand)">Daily Verified 0–2 Yrs Openings · ${escHtml(dateLabel || "Latest Feed")}</span>
+        <h1 id="jobs-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800">💼 Live Fresher Jobs + Instant Resume Match %</h1>
+        <p style="font-size:13.5px;color:var(--muted)">Compare every job against your resume locally in your browser, see missing skills, and open a pre-filled Job Tailor in 1 click.</p>
+      </div>
+      <span class="wallet-pill" id="jobs-count-pill">📌 ${jobs.length} Active Companies</span>
+    </div>
+
+    <nav class="filter-strip" aria-label="Filter jobs by city hub" style="margin-block:12px 10px">${scopeTabs}</nav>
+
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+      <input type="text" id="job-search" placeholder="Search role, company, or skill (e.g. Python, React, SQL, QA)..."
+        style="flex:1 1 260px" aria-label="Search jobs by keyword">
+      <div style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Quick skill filters">
+        ${["Python", "SQL", "React", "Java", "QA", "Intern"].map((sk) =>
+          `<button type="button" class="btn-secondary quick-q" data-q="${sk}" style="padding:7px 12px;font-size:12.5px">${sk}</button>`
+        ).join("")}
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="fit-bar-heading">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div>
+        <h2 id="fit-bar-heading" style="font-size:15.5px;font-weight:800">🎯 Per-Job Resume Match Engine</h2>
+        <p id="fit-status-txt" style="font-size:13px;color:var(--muted)">Paste your resume (stored strictly in your browser) to unlock live Fit % scores on every job card below.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" id="btn-jobs-sample" class="btn-secondary" style="padding:8px 13px;font-size:13px">📋 Load Sample Resume</button>
+        <button type="button" id="btn-toggle-paste" class="btn-primary" style="inline-size:auto;padding:8px 15px;font-size:13px" aria-expanded="false">✏️ Paste / Update Resume</button>
+      </div>
+    </div>
+    <div id="jobs-paste-drawer" hidden style="margin-top:12px;display:grid;gap:8px">
+      <textarea id="jobs-resume-box" style="min-block-size:110px" placeholder="Paste your resume text here to score every job card live (saved only in your browser localStorage)..."></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+        <button type="button" id="btn-apply-fit" class="btn-primary" style="inline-size:auto;padding:9px 18px">⚡ Score All Jobs Now</button>
+      </div>
+    </div>
+  </section>
+
+  ${fetchErr ? `<div class="alert warn" role="status">⚠️ ${escHtml(fetchErr)}</div>` : ""}
+  ${!tgLinked ? `<div class="alert warn" role="note">🤖 Remember to <a href="/student/telegram-link" target="_blank" rel="noopener" style="color:var(--brand);font-weight:800">link Telegram (1-Tap)</a> on Dashboard to unlock full AI PDF generation for any job below.</div>` : ""}
+
+  <section id="jobs-board" class="jobs-grid" aria-label="Verified Job Openings"></section>
+  `,
+})}
+<script>
+(function(){
+  const JOBS = ${jobsJson};
+  const LS_KEY = "itjobs_last_resume";
+  const board = document.getElementById("jobs-board");
+  const searchEl = document.getElementById("job-search");
+  const pasteBox = document.getElementById("jobs-resume-box");
+  const drawer = document.getElementById("jobs-paste-drawer");
+  const statusTxt = document.getElementById("fit-status-txt");
+  const countPill = document.getElementById("jobs-count-pill");
+
+  function esc(s) {
+    return String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+  }
+  const STOP = new Set(["and","the","for","with","fresher","trainee","intern","internship","job","jobs","years","year","role","open","positions","company","location","india","hybrid","remote","work"]);
+  function tokensFrom(text) {
+    const m = String(text || "").toLowerCase().match(/[a-z][a-z0-9+#.-]{1,22}/g) || [];
+    return [...new Set(m.map((x) => x.replace(/^[.-]+|[.-]+$/g, "")).filter((x) => x.length >= 2 && !STOP.has(x)))];
+  }
+  function computeFit(resumeText, job) {
+    if (!resumeText || resumeText.trim().length < 50) return null;
+    const low = resumeText.toLowerCase();
+    const jobText = [job.company, ...(job.positions || []), job.highlights || "", job.type || ""].join(" ");
+    let jToks = tokensFrom(jobText).slice(0, 14);
+    if (!jToks.length) jToks = ["python","sql","git","html","css","javascript"];
+    const matched = [];
+    const missing = [];
+    for (const t of jToks) {
+      if (low.includes(t)) matched.push(t);
+      else missing.push(t);
+    }
+    const base = Math.round((matched.length / Math.max(1, jToks.length)) * 100);
+    const score = Math.max(25, Math.min(98, base + (matched.length > 0 ? 15 : 0)));
+    return { score, matched: matched.slice(0, 6), missing: missing.slice(0, 6) };
+  }
+
+  function render() {
+    const q = (searchEl?.value || "").trim().toLowerCase();
+    const resText = (pasteBox?.value || "").trim();
+    if (resText.length >= 50) {
+      statusTxt.innerHTML = "✅ Resume active (" + resText.length + " chars in browser) — showing live Fit % on every job card!";
+    } else {
+      statusTxt.textContent = "Paste your resume (stored strictly in your browser) to unlock live Fit % scores on every job card below.";
+    }
+    const filtered = JOBS.filter((j) => {
+      if (!q) return true;
+      const hay = [j.company, j.location, j.type, j.highlights, ...(j.positions || [])].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+    if (countPill) countPill.textContent = "📌 " + filtered.length + " Matching Openings";
+    if (!filtered.length) {
+      board.innerHTML = '<div class="panel" style="grid-column:1/-1;text-align:center;padding:28px"><h3 style="font-size:17px;margin-bottom:6px">No matching fresher openings found</h3><p style="font-size:13.5px;color:var(--muted)">Try clearing your search filter or switching to All Gujarat / Pune / Bangalore above.</p></div>';
+      return;
+    }
+    board.innerHTML = filtered.map((j, idx) => {
+      const fit = computeFit(resText, j);
+      const fitBadge = fit
+        ? '<span class="fit-pill ' + (fit.score >= 70 ? "high" : fit.score >= 48 ? "mid" : "low") + '">📊 ' + fit.score + '% Fit</span>'
+        : '<span class="hub-pill" style="font-size:11.5px">Load resume for Fit %</span>';
+      const posHtml = (j.positions || []).slice(0, 4).map((p) => '<span class="chip-mini" style="color:var(--text);font-weight:700">' + esc(p) + '</span>').join("");
+      const jdPayload = "Company: " + (j.company || "") + "\\nLocation: " + (j.location || "") + "\\nType: " + (j.type || "") + "\\nRoles: " + ((j.positions || []).join(", ") || "IT Fresher") + (j.highlights ? "\\nDetails: " + j.highlights : "");
+      const tailorHref = "/?jd=" + encodeURIComponent(jdPayload) + "&company=" + encodeURIComponent(j.company || "");
+      const fitDetail = fit
+        ? '<div class="fit-detail-box"><div>✅ <strong>Matched:</strong> ' + esc(fit.matched.join(", ") || "General profile") + '</div>' +
+          (fit.missing.length ? '<div>🎯 <strong>Add keywords to boost:</strong> ' + esc(fit.missing.join(", ")) + '</div>' : '') + '</div>'
+        : (j.highlights ? '<div class="fit-detail-box">' + esc(j.highlights.slice(0, 170)) + '</div>' : "");
+
+      return '<article class="job-card" data-idx="' + idx + '">' +
+        '<div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
+            '<span class="hub-pill">📍 ' + esc(j.location) + '</span>' + fitBadge +
+          '</div>' +
+          '<h3 style="font-size:16.5px;font-weight:800;line-height:1.3;margin-bottom:4px">' + esc(j.company) + '</h3>' +
+          '<p style="font-size:12.5px;color:var(--muted);margin-bottom:8px">💼 ' + esc(j.type) + ' · ⏳ ' + esc(j.duration) + '</p>' +
+          (posHtml ? '<div style="margin-bottom:8px">' + posHtml + '</div>' : "") +
+          fitDetail +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border)">' +
+          '<a class="btn-primary" style="inline-size:auto;flex:1 1 160px;padding:9px 13px;font-size:13px;text-align:center;text-decoration:none" href="' + tailorHref + '">✨ Tailor Resume</a>' +
+          (j.applyUrl ? '<a class="btn-secondary" style="flex:0 1 auto;padding:9px 13px;font-size:13px" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">🔗 Apply ↗</a>' : "") +
+        '</div>' +
+      '</article>';
+    }).join("");
+  }
+
+  try {
+    const cached = localStorage.getItem(LS_KEY);
+    if (cached && pasteBox) pasteBox.value = cached;
+  } catch {}
+
+  document.getElementById("btn-toggle-paste")?.addEventListener("click", (e) => {
+    const open = drawer.hidden;
+    drawer.hidden = !open;
+    e.currentTarget.setAttribute("aria-expanded", String(open));
+  });
+  document.getElementById("btn-jobs-sample")?.addEventListener("click", () => {
+    const sample = ${JSON.stringify(student.full_name || "Fresher Student")} + "\nSkills: Python, FastAPI, SQL, PostgreSQL, JavaScript, React, Git, GitHub, REST API, Linux, QA Testing\nProjects: Built web API backend with SQL database and React UI. B.E. IT 2025.";
+    pasteBox.value = sample;
+    try { localStorage.setItem(LS_KEY, sample); } catch {}
+    render();
+  });
+  document.getElementById("btn-apply-fit")?.addEventListener("click", () => {
+    try { localStorage.setItem(LS_KEY, pasteBox.value); } catch {}
+    render();
+  });
+  searchEl?.addEventListener("input", render);
+  document.querySelectorAll(".quick-q").forEach((b) => {
+    b.addEventListener("click", () => {
+      searchEl.value = searchEl.value.toLowerCase() === b.dataset.q.toLowerCase() ? "" : b.dataset.q;
+      render();
+    });
+  });
+  render();
+})();
+</script>
+${ACCOUNT_MENU_SCRIPT}
+</body></html>`;
+}
+
+function renderInterviewPrepHtml(student, lessons = [], stats = {}) {
+  const builtInScripts = [
+    {
+      cat: "HR & Project Scripts",
+      q: "Tell me about yourself (60-Second Fresher Engineering Pitch)",
+      a: "Structure in 3 crisp blocks: (1) Current degree/background + core stack ('I am a 2025 CSE graduate specializing in Python, SQL, and REST APIs'), (2) Top measurable project ('Built a FastAPI + PostgreSQL job analyzer reducing query latency by 35%'), (3) Why this company ('Looking to contribute immediately to reliable backend/full-stack delivery').",
+      tip: "Avoid reciting family history or 10th/12th marks verbally unless asked."
+    },
+    {
+      cat: "HR & Project Scripts",
+      q: "Explain your Final Year / Capstone Project using STAR",
+      a: "Situation: Manual workflow had bottlenecks. Task: Design scalable backend & DB schema. Action: Built modular API endpoints, indexed SQL tables, and wrote Pytest checks. Result: Handled 500+ test records cleanly with 0 unhandled exceptions.",
+      tip: "Keep 1 clear diagram / bottleneck fix ready for follow-up questions."
+    },
+    {
+      cat: "SQL & Backend",
+      q: "What is the difference between INNER JOIN, LEFT JOIN, and Indexing?",
+      a: "INNER JOIN returns only matching rows across both tables; LEFT JOIN keeps every left-table row even without a right-side match (NULLs). A B-Tree Index avoids full table scans during WHERE/JOIN filtering, speeding up reads dramatically at a slight write overhead.",
+      tip: "Mention composite index leftmost-prefix rule to stand out as a fresher."
+    },
+    {
+      cat: "SQL & Backend",
+      q: "Why use Parameterized SQL Queries instead of String Concatenation?",
+      a: "Parameterized bindings separate SQL syntax from user input so malicious strings like ' OR 1=1-- cannot alter query logic, preventing SQL Injection completely while letting the DB reuse query plans.",
+      tip: "Never format SQL variables using f-strings or + concatenation."
+    }
+  ];
+
+  const cards = [...builtInScripts];
+  for (const l of lessons) {
+    let parsed = {};
+    try { parsed = JSON.parse(l.content_json || "{}"); } catch {}
+    const items = Array.isArray(parsed?.goldmine) ? parsed.goldmine : (Array.isArray(parsed?.interview_qa) ? parsed.interview_qa : []);
+    for (const item of items.slice(0, 2)) {
+      const q = item.q || item.question || "";
+      const a = item.a || item.answer || "";
+      if (q && a) {
+        cards.push({
+          cat: `Phase ${Number(l.phase_num || 1)} · Python Track`,
+          q: String(q).slice(0, 220),
+          a: String(a).slice(0, 420),
+          tip: `From topic: ${l.title || "Python Study Lesson"}`
+        });
+      }
+    }
+    if (cards.length >= 36) break;
+  }
+
+  const cats = ["All", ...new Set(cards.map((c) => c.cat))];
+  const cardsHtml = cards.map((c, idx) => `
+    <article class="prep-card" data-cat="${escHtml(c.cat)}" data-idx="${idx}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="hub-pill" style="font-size:11.5px">${escHtml(c.cat)}</span>
+        <button type="button" class="btn-secondary btn-master" data-id="${idx}" aria-pressed="false" style="padding:4px 10px;font-size:12px">⬜ Mark Mastered</button>
+      </div>
+      <h2 style="font-size:15.5px;font-weight:800;line-height:1.35">${escHtml(c.q)}</h2>
+      <div class="prep-ans" id="prep-ans-${idx}" hidden>
+        <p>${escHtml(c.a)}</p>
+        ${c.tip ? `<small style="color:var(--brand);font-weight:700">💡 Interviewer Tip: ${escHtml(c.tip)}</small>` : ""}
+      </div>
+      <button type="button" class="btn-primary btn-reveal" data-target="prep-ans-${idx}" aria-expanded="false" style="padding:9px 14px;font-size:13px">👁️ Reveal Model Answer</button>
+    </article>`).join("");
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Interview Prep Hub &amp; Flashcards – IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body class="has-ws-rail">
+${renderStudentTopbar(student, { activePage: "prep", brandSub: "Interview Prep Hub", hasRail: true })}
+${renderWorkspaceShell(student, {
+  activeNav: "prep",
+  stats,
+  bodyHtml: `
+  <section class="panel" aria-labelledby="prep-heading">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px">
+      <div>
+        <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand)">Free Active Recall · HR + Technical Q&amp;A</span>
+        <h1 id="prep-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800">🎤 Fresher Interview Prep Flashcards</h1>
+        <p style="font-size:13.5px;color:var(--muted)">Practice answers aloud before revealing the ideal structure. Track mastered questions locally.</p>
+      </div>
+      <span class="wallet-pill" id="prep-mastery-pill">🎯 0 / ${cards.length} Mastered</span>
+    </div>
+    <div class="filter-strip" style="margin-block:10px 0" role="group" aria-label="Filter interview categories">
+      ${cats.map((ct, i) => `<button type="button" class="filter-btn prep-filter" data-cat="${escHtml(ct)}" aria-pressed="${i === 0 ? "true" : "false"}">${escHtml(ct)}</button>`).join("")}
+    </div>
+  </section>
+
+  <section class="prep-grid" id="prep-grid" aria-label="Interview flashcards">
+    ${cardsHtml}
+  </section>
+  `,
+})}
+<script>
+(function(){
+  const MASTER_KEY = "itjobs_prep_mastered";
+  let done = new Set();
+  try { done = new Set(JSON.parse(localStorage.getItem(MASTER_KEY) || "[]")); } catch {}
+  const pill = document.getElementById("prep-mastery-pill");
+  const total = document.querySelectorAll(".prep-card").length;
+
+  function syncMasterUi() {
+    document.querySelectorAll(".btn-master").forEach((b) => {
+      const ok = done.has(b.dataset.id);
+      b.setAttribute("aria-pressed", String(ok));
+      b.textContent = ok ? "✅ Mastered" : "⬜ Mark Mastered";
+      if (ok) { b.style.background = "var(--ok-bg)"; b.style.color = "var(--ok-fg)"; b.style.borderColor = "var(--emerald)"; }
+      else { b.style.background = ""; b.style.color = ""; b.style.borderColor = ""; }
+    });
+    if (pill) pill.textContent = "🎯 " + done.size + " / " + total + " Mastered";
+  }
+  syncMasterUi();
+
+  document.querySelectorAll(".btn-reveal").forEach((b) => {
+    b.addEventListener("click", () => {
+      const box = document.getElementById(b.dataset.target);
+      if (!box) return;
+      const open = box.hidden;
+      box.hidden = !open;
+      b.setAttribute("aria-expanded", String(open));
+      b.textContent = open ? "🙈 Hide Answer" : "👁️ Reveal Model Answer";
+    });
+  });
+
+  document.querySelectorAll(".btn-master").forEach((b) => {
+    b.addEventListener("click", () => {
+      const id = b.dataset.id;
+      if (done.has(id)) done.delete(id); else done.add(id);
+      try { localStorage.setItem(MASTER_KEY, JSON.stringify([...done])); } catch {}
+      syncMasterUi();
+    });
+  });
+
+  document.querySelectorAll(".prep-filter").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cat = btn.dataset.cat;
+      document.querySelectorAll(".prep-filter").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
+      document.querySelectorAll(".prep-card").forEach((c) => {
+        c.hidden = !(cat === "All" || c.dataset.cat === cat);
+      });
+    });
+  });
+})();
+</script>
+${ACCOUNT_MENU_SCRIPT}
+</body></html>`;
+}
+
 // ── Phase 2: Modern Bento-Card Career Roadmaps + 5-Layer Anti-Copy Shield ────
 function buildWatermarkDataUri(student) {
   const stamp = `${student.email || "student"} • TG:${student.telegram_chat_id || "verified"}`
@@ -2998,7 +3510,7 @@ function levelBadgeClass(lvl) {
   return "adv";
 }
 
-function renderRoadmapsHubHtml(student, roadmaps, progressMap) {
+function renderRoadmapsHubHtml(student, roadmaps, progressMap, stats = {}) {
   const wmUri = buildWatermarkDataUri(student);
   const cardsHtml = roadmaps.map((r) => {
     let tools = [];
@@ -3038,13 +3550,15 @@ function renderRoadmapsHubHtml(student, roadmaps, progressMap) {
 <meta name="color-scheme" content="light dark">
 <title>Career Roadmaps – Interactive Skill Paths | IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
-</head><body>
+</head><body class="has-ws-rail">
 <div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
 <div class="print-lock-msg">🔒 Protected Content — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
 
-${renderStudentTopbar(student, { activePage: "roadmaps", brandSub: "Career Roadmaps" })}
-
-<main class="wrap protected-zone" style="padding-block:clamp(18px,3.5vw,30px);padding-inline:clamp(14px,3vw,20px)">
+${renderStudentTopbar(student, { activePage: "roadmaps", brandSub: "Career Roadmaps", hasRail: true })}
+${renderWorkspaceShell(student, {
+  activeNav: "roadmaps",
+  stats,
+  bodyHtml: `<div class="protected-zone">
   <section class="bento-hero" aria-labelledby="hub-heading">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px;align-items:center">
       <div>
@@ -3075,10 +3589,10 @@ ${renderStudentTopbar(student, { activePage: "roadmaps", brandSub: "Career Roadm
   <section class="bento-grid" id="roadmap-cards" aria-label="Career Roadmap Cards">
     ${cardsHtml || `<div class="panel">No roadmaps seeded yet.</div>`}
   </section>
-</main>
+  </div>`,
+})}
 
 <div id="copy-toast" class="copy-toast" hidden role="status">🔒 Protected Roadmap — Copying &amp; PDF Export Disabled</div>
-<footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
 
 <script>
 (function(){
@@ -3129,6 +3643,8 @@ ${ANTI_COPY_SHIELD_SCRIPT}
 ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
+
+
 
 function renderRoadmapDetailHtml(student, row, checkedList, lessonIds = [], doneBanner = "") {
   const wmUri = buildWatermarkDataUri(student);
@@ -3281,6 +3797,8 @@ ${ANTI_COPY_SHIELD_SCRIPT}
 ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
+
+
 
 function renderTopicLessonHtml(student, roadmapRow, lessonRow, requestedPage, isCompleted, { prevTopic = null, nextTopic = null } = {}) {
   const wmUri = buildWatermarkDataUri(student);
@@ -3468,6 +3986,8 @@ ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
+
+
 function parseJobDetails(rawBlock) {
   const company = (rawBlock.match(/^🏢\s*Company:\s*(.+)$/m) || [])[1]?.trim() || extractCompanyLine(rawBlock);
   const location = (rawBlock.match(/^📍\s*Location:\s*(.+)$/m) || [])[1]?.trim() || "—";
@@ -3484,7 +4004,9 @@ function parseJobDetails(rawBlock) {
       if (cleaned) positions.push(cleaned);
     }
   }
-  return { company, location, type, duration, positions, applyUrl, email };
+  const hlMatch = rawBlock.match(/(?:🌟|⚡|📌)\s*(?:Highlights|Requirements|Skills Required|Eligibility):?\s*([\s\S]*?)(?:\r?\n(?:Apply Here:|📧|🔗)|$)/i);
+  const highlights = hlMatch ? hlMatch[1].replace(/\s+/g, " ").trim().slice(0, 260) : "";
+  return { company, location, type, duration, positions, applyUrl, email, highlights };
 }
 
 async function fetchJobsArchive(env, selectedDate = "all", selectedScope = "all") {
@@ -4346,6 +4868,51 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         return studentHtmlResponse(renderStudentAccountHtml(student, activeTab, atsHistory, savedMsg, stats));
       }
 
+      if (request.method === "GET" && url.pathname === "/jobs") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        const rawScope = (url.searchParams.get("scope") || student.target_city || "ahm").trim().toLowerCase();
+        const scopeKey = SCOPES[rawScope] ? rawScope : "ahm";
+        let jobs = [];
+        let dateLabel = "";
+        let fetchErr = "";
+        try {
+          const fileData = await fetchLatestJobsFile(scopeKey, env);
+          if (fileData && fileData.text) {
+            dateLabel = fileData.dateLabel || "";
+            jobs = parseJobs(fileData.text).map(parseJobDetails);
+          } else {
+            fetchErr = "Could not load today's GitHub jobs feed right now. Try switching city above or checking @TrendingITjobsbot.";
+          }
+        } catch (err) {
+          fetchErr = "Temporary network error loading jobs feed.";
+        }
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        return studentHtmlResponse(renderStudentJobsHtml(student, scopeKey, jobs, dateLabel, stats, fetchErr));
+      }
+
+      if (request.method === "GET" && url.pathname === "/interview-prep") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        let lessons = [];
+        if (env.DB) {
+          try {
+            await ensureStudentTable(env);
+            lessons = (
+              await env.DB.prepare(
+                "SELECT role_slug, topic_id, phase_num, title, content_json FROM topic_lessons ORDER BY phase_num ASC LIMIT 40"
+              ).all()
+            ).results || [];
+          } catch {}
+        }
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        return studentHtmlResponse(renderInterviewPrepHtml(student, lessons, stats));
+      }
+
       if (request.method === "POST" && url.pathname === "/student/profile") {
         const student = await getStudentSession(request, env);
         if (!student) {
@@ -4438,7 +5005,8 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         for (const pr of progRows) {
           try { progressMap[pr.slug] = JSON.parse(pr.checked_json || "[]"); } catch {}
         }
-        return studentHtmlResponse(renderRoadmapsHubHtml(student, allRows, progressMap));
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        return studentHtmlResponse(renderRoadmapsHubHtml(student, allRows, progressMap, stats));
       }
 
       if (request.method === "GET" && url.pathname === "/roadmaps/learn") {
