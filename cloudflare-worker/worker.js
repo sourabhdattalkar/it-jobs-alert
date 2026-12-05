@@ -14,6 +14,8 @@
  *   BOT_KV      - Cloudflare KV namespace for 24/7 user stats, feedback & step state
  */
 
+import { renderTechLearnHubHtml, renderTechLevelHtml } from "./tech_learn.js";
+
 const FOOTER = "\n\n━━━━━━━━━━━━━━━━━━━━\n👨‍💻 Developed by Sourabh Dattalkar\n🎓 AI/ML Trainer | Python Developer";
 
 const SCOPES = {
@@ -70,18 +72,21 @@ async function fetchLatestJobsFile(scope, env) {
 
   const todayName = `${prefix}${today}.md`;
   const rawTodayUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/daily_jobs/${todayName}`;
-  const todayRes = await fetch(rawTodayUrl, { cf: { cacheTtl: 60 } });
-  if (todayRes.ok) {
+  const sig = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined;
+  const todayRes = await fetch(rawTodayUrl, { cf: { cacheTtl: 60 }, signal: sig }).catch(() => null);
+  if (todayRes && todayRes.ok) {
     return { text: await todayRes.text(), dateLabel: today };
   }
 
   // Fallback: list daily_jobs/ via GitHub API to get newest matching file
   const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/daily_jobs?ref=${branch}`;
+  const sig2 = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined;
   const listRes = await fetch(apiUrl, {
     headers: { "User-Agent": "it-jobs-gujarat-worker" },
     cf: { cacheTtl: 120 },
-  });
-  if (!listRes.ok) return null;
+    signal: sig2,
+  }).catch(() => null);
+  if (!listRes || !listRes.ok) return null;
 
   const files = await listRes.json();
   const re = new RegExp(`^${prefix}(\\d{4}-\\d{2}-\\d{2})\\.md$`);
@@ -92,8 +97,9 @@ async function fetchLatestJobsFile(scope, env) {
 
   if (!matching.length) return null;
   const latest = matching[matching.length - 1];
-  const fileRes = await fetch(latest.url, { cf: { cacheTtl: 60 } });
-  if (!fileRes.ok) return null;
+  const sig3 = typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined;
+  const fileRes = await fetch(latest.url, { cf: { cacheTtl: 60 }, signal: sig3 }).catch(() => null);
+  if (!fileRes || !fileRes.ok) return null;
   return { text: await fileRes.text(), dateLabel: latest.m[1] };
 }
 
@@ -1124,6 +1130,33 @@ async function ensureStudentTable(env) {
     )`
   ).run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_mcq_attempts_email ON mcq_attempts(email, topic_slug, passed)").run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS mcq_bank (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      tech_slug TEXT NOT NULL,
+      level TEXT NOT NULL,
+      q_num INTEGER NOT NULL,
+      question TEXT NOT NULL,
+      options_json TEXT NOT NULL,
+      correct_idx INTEGER NOT NULL,
+      explanation TEXT NOT NULL,
+      UNIQUE(tech_slug, level, q_num)
+    )`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_mcq_bank_tl ON mcq_bank(tech_slug, level)").run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS tech_progress (
+      email TEXT NOT NULL,
+      tech_slug TEXT NOT NULL,
+      level TEXT NOT NULL,
+      best_pct INTEGER NOT NULL DEFAULT 0,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      qualified INTEGER NOT NULL DEFAULT 0,
+      xp_earned INTEGER NOT NULL DEFAULT 0,
+      updated_at_ist TEXT NOT NULL,
+      PRIMARY KEY (email, tech_slug, level)
+    )`
+  ).run();
 }
 
 function getISTWeekKey(istDateStr) {
@@ -1312,6 +1345,53 @@ function buildTopicQuickQuestions(lesson, topicId) {
       exp: ep.mcq_trap ? `Exam Trap: ${ep.mcq_trap}` : ans,
     };
   });
+}
+
+const TECH_SKILL_META = {
+  python: { slug: "python", icon: "🐍", label: "Python" },
+  sql: { slug: "sql", icon: "🗄️", label: "SQL" },
+  javascript: { slug: "javascript", icon: "🟨", label: "JavaScript" },
+  react: { slug: "react", icon: "⚛️", label: "React" },
+  java: { slug: "java", icon: "☕", label: "Java" },
+  "html-css": { slug: "html-css", icon: "🎨", label: "HTML & CSS" },
+  "excel-powerbi": { slug: "excel-powerbi", icon: "📊", label: "Excel & Power BI" },
+  "qa-testing": { slug: "qa-testing", icon: "🧪", label: "QA & Testing" },
+};
+
+function normalizeQuizLevel(raw) {
+  const s = String(raw || "").trim().toLowerCase();
+  if (!s || s === "beginner" || s === "beg" || s === "easy" || s === "basic" || s === "l1" || s === "1") return "beginner";
+  if (s === "intermediate" || s === "int" || s === "inter" || s === "medium" || s === "med" || s === "l2" || s === "2") return "intermediate";
+  if (s === "advanced" || s === "adv" || s === "hard" || s === "expert" || s === "senior" || s === "l3" || s === "3") return "advanced";
+  return "";
+}
+
+function extractJobTechSlugs(job) {
+  const text = [
+    job?.company || "",
+    ...(Array.isArray(job?.positions) ? job.positions : []),
+    job?.highlights || "",
+    job?.type || "",
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  const rules = [
+    ["python", /\b(python|fastapi|django|flask|pandas|numpy)\b/],
+    ["sql", /\b(sql|mysql|postgres|postgresql|sqlite|rdbms|database)\b/],
+    ["javascript", /\b(javascript|js|node(?:\.js)?|nodejs|typescript|ts|express)\b/],
+    ["react", /\b(react|next(?:\.js)?|nextjs|frontend|redux)\b/],
+    ["java", /\b(java|spring|springboot|spring\s+boot)\b/],
+    ["html-css", /\b(html|css|html5|css3|tailwind|ui)\b/],
+    ["excel-powerbi", /\b(excel|power\s*bi|powerbi|dax|tableau|analyst|analytics)\b/],
+    ["qa-testing", /\b(qa|testing|tester|selenium|playwright|pytest|cypress|automation)\b/],
+  ];
+
+  const found = [];
+  for (const [slug, rx] of rules) {
+    if (rx.test(text)) found.push(slug);
+  }
+  return found.length ? found.slice(0, 5) : ["python", "sql", "html-css"];
 }
 
 async function getStudentWorkspaceStats(env, email) {
@@ -1833,6 +1913,27 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .prep-card:hover{border-color:rgba(10,36,99,.4);box-shadow:var(--shadow-lift);transform:translateY(-2px)}
 .prep-card-foot{display:grid;gap:10px}
 .prep-ans{background:var(--brand-soft);border-inline-start:3.5px solid var(--brand);border-radius:10px;padding:11px 13px;font-size:.84rem;color:var(--text);display:grid;gap:6px}
+.skill-pill-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.skill-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:.74rem;font-weight:700;background:var(--brand-soft);border:1px solid rgba(10,36,99,.16);color:var(--brand)}
+.skill-pill.qualified{background:var(--ok-bg);border-color:rgba(5,150,105,.35);color:var(--ok-fg)}
+.skill-pill.attempted{background:var(--warn-bg);border-color:rgba(146,64,14,.28);color:var(--warn-fg)}
+dialog.pre-apply-dialog{margin:auto;border:1px solid var(--border);border-radius:20px;padding:0;inline-size:min(760px,calc(100vw - 24px));max-block-size:min(90dvh,860px);background:var(--surface);color:var(--text);box-shadow:var(--shadow-lift);overflow:auto}
+dialog.pre-apply-dialog:modal{overscroll-behavior:contain}
+dialog.pre-apply-dialog::backdrop{overflow:hidden;overscroll-behavior:contain;background:rgba(10,36,99,.45);backdrop-filter:blur(2px)}
+.dlg-head{position:sticky;inset-block-start:0;z-index:2;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 20px;background:var(--surface);border-bottom:1px solid var(--hairline)}
+.dlg-head h1{font-size:clamp(1.08rem,.95rem + .6vw,1.32rem);font-weight:800;line-height:1.25;color:var(--brand)}
+.dlg-close{flex-shrink:0;min-inline-size:44px;min-block-size:44px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:1rem;font-weight:800;cursor:pointer;display:grid;place-items:center}
+.dlg-close:hover{border-color:var(--brand);background:var(--brand-soft)}
+.dlg-body{padding:18px 20px 22px;display:grid;gap:14px}
+.quiz-q-card{border:1px solid var(--border);border-radius:14px;padding:14px;background:var(--surface);display:grid;gap:8px}
+.quiz-q-card legend{font-size:.9rem;font-weight:800;color:var(--brand);padding-inline:6px}
+.quiz-opt-lbl{display:flex;align-items:flex-start;gap:10px;min-block-size:44px;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);cursor:pointer;font-size:.88rem;font-weight:500;transition:border-color .15s,background .15s;margin:0}
+.quiz-opt-lbl:hover{border-color:var(--brand)}
+.quiz-opt-lbl:has(:checked){border-color:var(--brand);background:var(--brand-soft);font-weight:700}
+.quiz-opt-lbl input[type=radio]{inline-size:18px;block-size:18px;margin-block-start:2px;flex-shrink:0;accent-color:var(--brand);cursor:pointer}
+.quiz-review-item{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface-alt);display:grid;gap:5px;font-size:.84rem}
+.quiz-review-item.ok{border-inline-start:4px solid var(--emerald);background:var(--ok-bg)}
+.quiz-review-item.bad{border-inline-start:4px solid #dc2626;background:var(--err-bg)}
 @media(max-width:480px){
   .topbar{padding-inline:12px}
   .hero-band,.sec-block{padding-inline:12px}
@@ -1991,6 +2092,7 @@ function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", bra
   <nav class="nav-actions" aria-label="Student Workspace">
     <a class="${deskCls}" href="/"${activePage === "ats" ? ' aria-current="page"' : ""}>📄 ATS Studio</a>
     <a class="${deskCls}" href="/jobs"${activePage === "jobs" ? ' aria-current="page"' : ""}>💼 Live Jobs</a>
+    <a class="${deskCls}" href="/learn"${activePage === "learn" ? ' aria-current="page"' : ""}>🏆 Learn Techs</a>
     ${tgLinked ? `<a class="${deskCls}" href="/roadmaps"${activePage === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ Roadmaps</a>` : ""}
     <a class="${deskCls}" href="/interview-prep"${activePage === "prep" ? ' aria-current="page"' : ""}>🎤 Interview Prep</a>
     <a class="${deskCls}" href="/leaderboard"${activePage === "leaderboard" ? ' aria-current="page"' : ""}>🏆 Rankings</a>
@@ -2061,6 +2163,7 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
       <div class="ws-nav-links">
         <a class="ws-link" href="/"${activeNav === "ats" ? ' aria-current="page"' : ""}>📄 <span>ATS Resume Studio</span></a>
         <a class="ws-link" href="/jobs"${activeNav === "jobs" ? ' aria-current="page"' : ""}>💼 <span>Live Jobs &amp; Fit %</span><span class="ws-badge">${escHtml(cityLabel.slice(0, 3).toUpperCase())}</span></a>
+        <a class="ws-link" href="/learn"${activeNav === "learn" ? ' aria-current="page"' : ""}>🏆 <span>Learn Techs</span></a>
         ${tgLinked
           ? `<a class="ws-link" href="/roadmaps"${activeNav === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ <span>Career Roadmaps</span><span class="ws-badge">17</span></a>`
           : `<a class="ws-link" href="/student/telegram-link" target="_blank" rel="noopener">🔗 <span>Verify Telegram</span></a>`}
@@ -3438,7 +3541,7 @@ ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
 
-function renderStudentJobsHtml(student, scopeKey, jobs = [], dateLabel = "", stats = {}, fetchErr = "") {
+function renderStudentJobsHtml(student, scopeKey, jobs = [], dateLabel = "", stats = {}, fetchErr = "", techProgress = []) {
   const safeScope = SCOPES[scopeKey] ? scopeKey : "ahm";
   const cityLabel = SCOPES[safeScope].label;
   const tgLinked = Boolean(student.telegram_chat_id);
@@ -3446,6 +3549,8 @@ function renderStudentJobsHtml(student, scopeKey, jobs = [], dateLabel = "", sta
     `<a class="filter-btn" href="/jobs?scope=${escHtml(k)}"${k === safeScope ? ' aria-current="page"' : ""}>📍 ${escHtml(v.label)}</a>`
   ).join("");
   const jobsJson = JSON.stringify(jobs).replace(/</g, "\\u003c");
+  const techMetaJson = JSON.stringify(TECH_SKILL_META).replace(/</g, "\\u003c");
+  const techProgJson = JSON.stringify(Array.isArray(techProgress) ? techProgress : []).replace(/</g, "\\u003c");
 
   return `<!DOCTYPE html>
 <html lang="en"><head>
@@ -3467,7 +3572,7 @@ ${renderWorkspaceShell(student, {
         <div>
           <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand);margin-block-end:6px">Daily Verified 0–2 Yrs Openings · ${escHtml(dateLabel || "Latest Feed")}</span>
           <h1 id="jobs-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800;margin-block-end:4px">Live Fresher Jobs + Instant Resume Match %</h1>
-          <p style="font-size:.88rem;color:var(--muted)">Compare every job against your resume locally in your browser, see missing skills, and open a pre-filled Job Tailor in 1 click.</p>
+          <p style="font-size:.88rem;color:var(--muted)">Compare every job against your resume locally in your browser, test required tech skills before applying, and open a pre-filled Job Tailor in 1 click.</p>
         </div>
       </div>
       <span class="wallet-pill" id="jobs-count-pill">📌 ${jobs.length} Active Companies</span>
@@ -3514,9 +3619,87 @@ ${renderWorkspaceShell(student, {
   <section id="jobs-board" class="jobs-grid" aria-label="Verified Job Openings"></section>
   `,
 })}
+
+<dialog id="pre-apply-dialog" class="pre-apply-dialog" closedby="any" aria-labelledby="pre-apply-title">
+  <div class="dlg-head">
+    <div>
+      <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand);margin-block-end:6px">🎯 Pre-Apply Skill Readiness Check</span>
+      <h1 id="pre-apply-title">Do you want to test your skills before applying to <span id="pre-apply-company">this company</span>?</h1>
+    </div>
+    <button type="button" id="pre-apply-close" class="dlg-close" aria-label="Close skill test dialog">✕</button>
+  </div>
+
+  <div class="dlg-body">
+    <section id="pre-apply-gate-step" aria-labelledby="gate-step-label" style="display:grid;gap:14px">
+      <p id="gate-step-label" style="font-size:.9rem;color:var(--muted)">Take a quick 20-random MCQ skill check (70%+ qualifies you &amp; awards +25 XP), or skip straight to the official application link anytime.</p>
+
+      <fieldset class="tpl-group" style="margin-block:0">
+        <legend>1. Detected Required Skills (Pick One to Test)</legend>
+        <div id="pre-apply-tech-radios" class="tpl-grid"></div>
+      </fieldset>
+
+      <fieldset class="tpl-group" style="margin-block:0">
+        <legend>2. Choose Difficulty Level</legend>
+        <div class="tpl-grid">
+          <label class="tpl-opt" for="lvl-beg">
+            <input type="radio" id="lvl-beg" name="pa_level" value="beginner" checked>
+            <span><strong>🟢 Beginner</strong><br><small style="color:var(--muted)">Core syntax &amp; fresher basics</small></span>
+          </label>
+          <label class="tpl-opt" for="lvl-int">
+            <input type="radio" id="lvl-int" name="pa_level" value="intermediate">
+            <span><strong>🟡 Intermediate</strong><br><small style="color:var(--muted)">Applied coding &amp; edge cases</small></span>
+          </label>
+          <label class="tpl-opt" for="lvl-adv">
+            <input type="radio" id="lvl-adv" name="pa_level" value="advanced">
+            <span><strong>🔴 Advanced</strong><br><small style="color:var(--muted)">Architecture &amp; interview traps</small></span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div id="pre-apply-msg" class="alert warn" hidden role="status" aria-live="polite"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button type="button" id="btn-start-tech-quiz" class="btn-primary" style="inline-size:auto;flex:1 1 240px" autofocus>🎯 Start 20-Random MCQ Test (Free)</button>
+        <a id="btn-skip-apply" class="btn-secondary" style="flex:1 1 200px" href="#" target="_blank" rel="noopener">🔗 Skip Test &amp; Apply Now ↗</a>
+      </div>
+    </section>
+
+    <section id="pre-apply-quiz-step" hidden aria-labelledby="quiz-step-heading" style="display:grid;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--hairline)">
+        <div>
+          <h2 id="quiz-step-heading" tabindex="-1" style="font-size:1.05rem;font-weight:800;color:var(--brand)">Skill Assessment</h2>
+          <p id="quiz-progress-txt" style="font-size:.82rem;color:var(--muted)">0 of 20 answered</p>
+        </div>
+        <button type="button" id="btn-quiz-back" class="btn-secondary" style="font-size:.82rem">← Change Skill</button>
+      </div>
+      <progress id="quiz-progress" class="ats-bar" max="20" value="0"></progress>
+      <form id="tech-quiz-form" style="display:grid;gap:12px">
+        <div id="tech-quiz-questions" style="display:grid;gap:12px"></div>
+        <div id="tech-quiz-err" class="alert err" hidden role="status" aria-live="polite"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button type="submit" id="btn-submit-tech-quiz" class="btn-primary" style="inline-size:auto;flex:1 1 220px">✅ Submit Answers &amp; Grade Test</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="pre-apply-result-step" hidden aria-labelledby="result-step-heading" style="display:grid;gap:14px">
+      <h2 id="result-step-heading" tabindex="-1" style="font-size:1.05rem;font-weight:800;color:var(--brand)">Your Skill Test Result</h2>
+      <div id="tech-quiz-summary" class="alert ok" role="status" aria-live="polite"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <a id="btn-study-tech" class="btn-secondary" href="/learn">📚 Study This Tech →</a>
+        <a id="btn-proceed-apply" class="btn-primary" style="inline-size:auto;flex:1 1 220px;text-decoration:none" href="#" target="_blank" rel="noopener">🔗 Proceed to Official Apply Link ↗</a>
+        <button type="button" id="btn-retake-gate" class="btn-secondary">🔄 Test Another Skill</button>
+      </div>
+      <div id="tech-quiz-review" style="display:grid;gap:10px"></div>
+    </section>
+  </div>
+</dialog>
+
 <script>
 (function(){
   const JOBS = ${jobsJson};
+  const TECH_META = ${techMetaJson};
+  const TECH_PROGRESS = ${techProgJson};
   const LS_KEY = "itjobs_last_resume";
   const board = document.getElementById("jobs-board");
   const searchEl = document.getElementById("job-search");
@@ -3525,9 +3708,48 @@ ${renderWorkspaceShell(student, {
   const statusTxt = document.getElementById("fit-status-txt");
   const countPill = document.getElementById("jobs-count-pill");
 
+  const dialog = document.getElementById("pre-apply-dialog");
+  const companyEl = document.getElementById("pre-apply-company");
+  const gateStep = document.getElementById("pre-apply-gate-step");
+  const quizStep = document.getElementById("pre-apply-quiz-step");
+  const resultStep = document.getElementById("pre-apply-result-step");
+  const techRadiosEl = document.getElementById("pre-apply-tech-radios");
+  const msgEl = document.getElementById("pre-apply-msg");
+  const skipApplyEl = document.getElementById("btn-skip-apply");
+  const proceedApplyEl = document.getElementById("btn-proceed-apply");
+  const studyTechEl = document.getElementById("btn-study-tech");
+  const startQuizBtn = document.getElementById("btn-start-tech-quiz");
+  const quizForm = document.getElementById("tech-quiz-form");
+  const quizQuestionsEl = document.getElementById("tech-quiz-questions");
+  const quizErrEl = document.getElementById("tech-quiz-err");
+  const quizProgEl = document.getElementById("quiz-progress");
+  const quizProgTxt = document.getElementById("quiz-progress-txt");
+  const quizStepHeading = document.getElementById("quiz-step-heading");
+  const resultStepHeading = document.getElementById("result-step-heading");
+  const quizSummaryEl = document.getElementById("tech-quiz-summary");
+  const quizReviewEl = document.getElementById("tech-quiz-review");
+
+  let activeJob = null;
+  let activeTech = "python";
+  let activeLevel = "beginner";
+  let activeQuestions = [];
+
   function esc(s) {
     return String(s || "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
   }
+  function getTechSummary(slug) {
+    const rows = TECH_PROGRESS.filter((r) => r.tech_slug === slug);
+    let bestPct = 0;
+    let attempts = 0;
+    let qualified = false;
+    for (const r of rows) {
+      bestPct = Math.max(bestPct, Number(r.best_pct || 0));
+      attempts += Number(r.attempts || 0);
+      if (Number(r.qualified) === 1 || Number(r.best_pct || 0) >= 70) qualified = true;
+    }
+    return { bestPct, attempts, qualified };
+  }
+
   const STOP = new Set(["and","the","for","with","fresher","trainee","intern","internship","job","jobs","years","year","role","open","positions","company","location","india","hybrid","remote","work"]);
   function tokensFrom(text) {
     const m = String(text || "").toLowerCase().match(/[a-z][a-z0-9+#.-]{1,22}/g) || [];
@@ -3560,7 +3782,7 @@ ${renderWorkspaceShell(student, {
     }
     const filtered = JOBS.filter((j) => {
       if (!q) return true;
-      const hay = [j.company, j.location, j.type, j.highlights, ...(j.positions || [])].join(" ").toLowerCase();
+      const hay = [j.company, j.location, j.type, j.highlights, ...(j.positions || []), ...(j.techSlugs || [])].join(" ").toLowerCase();
       return hay.includes(q);
     });
     if (countPill) countPill.textContent = "📌 " + filtered.length + " Matching Openings";
@@ -3568,12 +3790,22 @@ ${renderWorkspaceShell(student, {
       board.innerHTML = '<div class="panel" style="grid-column:1/-1;text-align:center;padding:28px"><h3 style="font-size:17px;margin-bottom:6px">No matching fresher openings found</h3><p style="font-size:13.5px;color:var(--muted)">Try clearing your search filter or switching to All Gujarat / Pune / Bangalore above.</p></div>';
       return;
     }
-    board.innerHTML = filtered.map((j, idx) => {
+    board.innerHTML = filtered.map((j) => {
+      const jobIdx = JOBS.indexOf(j);
       const fit = computeFit(resText, j);
       const fitBadge = fit
         ? '<span class="fit-pill ' + (fit.score >= 70 ? "high" : fit.score >= 48 ? "mid" : "low") + '">📊 ' + fit.score + '% Fit</span>'
         : '<span class="hub-pill" style="font-size:11.5px">Load resume for Fit %</span>';
       const posHtml = (j.positions || []).slice(0, 4).map((p) => '<span class="chip-mini" style="color:var(--text);font-weight:700">' + esc(p) + '</span>').join("");
+      const slugs = Array.isArray(j.techSlugs) && j.techSlugs.length ? j.techSlugs : ["python", "sql", "html-css"];
+      const skillPillsHtml = slugs.map((slug) => {
+        const meta = TECH_META[slug] || { icon: "💡", label: slug };
+        const st = getTechSummary(slug);
+        const cls = st.qualified ? "skill-pill qualified" : (st.attempts > 0 ? "skill-pill attempted" : "skill-pill");
+        const suffix = st.qualified ? " (✅ " + st.bestPct + "%)" : (st.attempts > 0 ? " (" + st.bestPct + "%)" : "");
+        return '<span class="' + cls + '">' + esc(meta.icon) + " " + esc(meta.label) + esc(suffix) + '</span>';
+      }).join("");
+
       const jdPayload = "Company: " + (j.company || "") + "\\nLocation: " + (j.location || "") + "\\nType: " + (j.type || "") + "\\nRoles: " + ((j.positions || []).join(", ") || "IT Fresher") + (j.highlights ? "\\nDetails: " + j.highlights : "");
       const tailorHref = "/?jd=" + encodeURIComponent(jdPayload) + "&company=" + encodeURIComponent(j.company || "");
       const fitDetail = fit
@@ -3581,7 +3813,7 @@ ${renderWorkspaceShell(student, {
           (fit.missing.length ? '<div>🎯 <strong>Add keywords to boost:</strong> ' + esc(fit.missing.join(", ")) + '</div>' : '') + '</div>'
         : (j.highlights ? '<div class="fit-detail-box">' + esc(j.highlights.slice(0, 170)) + '</div>' : "");
 
-      return '<article class="job-card" data-idx="' + idx + '">' +
+      return '<article class="job-card" data-idx="' + jobIdx + '">' +
         '<div>' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
             '<span class="hub-pill">📍 ' + esc(j.location) + '</span>' + fitBadge +
@@ -3589,15 +3821,234 @@ ${renderWorkspaceShell(student, {
           '<h3 style="font-size:16.5px;font-weight:800;line-height:1.3;margin-bottom:4px">' + esc(j.company) + '</h3>' +
           '<p style="font-size:12.5px;color:var(--muted);margin-bottom:8px">💼 ' + esc(j.type) + ' · ⏳ ' + esc(j.duration) + '</p>' +
           (posHtml ? '<div style="margin-bottom:8px">' + posHtml + '</div>' : "") +
+          '<div class="skill-pill-row" aria-label="Detected required skills">' + skillPillsHtml + '</div>' +
           fitDetail +
         '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--hairline)">' +
-          '<a class="btn-primary" style="inline-size:auto;flex:1 1 150px;font-size:.84rem;text-align:center;text-decoration:none" href="' + tailorHref + '">✨ Tailor Resume</a>' +
-          (j.applyUrl ? '<a class="btn-secondary" style="flex:1 1 110px;font-size:.84rem" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">🔗 Apply ↗</a>' : "") +
+          '<a class="btn-primary" style="inline-size:auto;flex:1 1 140px;font-size:.84rem;text-align:center;text-decoration:none" href="' + tailorHref + '">✨ Tailor Resume</a>' +
+          '<button type="button" class="btn-secondary btn-test-skills" data-job="' + jobIdx + '" style="flex:1 1 115px;font-size:.84rem">🎯 Test Skills</button>' +
+          (j.applyUrl ? '<a class="btn-secondary btn-pre-apply" data-job="' + jobIdx + '" style="flex:1 1 110px;font-size:.84rem" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">🔗 Apply ↗</a>' : "") +
         '</div>' +
       '</article>';
     }).join("");
   }
+
+  function showGateStep() {
+    gateStep.hidden = false;
+    gateStep.style.display = "grid";
+    quizStep.hidden = true;
+    quizStep.style.display = "none";
+    resultStep.hidden = true;
+    resultStep.style.display = "none";
+    msgEl.hidden = true;
+  }
+
+  function openPreApplyDialog(job) {
+    if (!dialog || !job) return;
+    activeJob = job;
+    companyEl.textContent = job.company || "this company";
+    const hasUrl = Boolean(job.applyUrl);
+    skipApplyEl.hidden = !hasUrl;
+    proceedApplyEl.hidden = !hasUrl;
+    if (hasUrl) {
+      skipApplyEl.href = job.applyUrl;
+      proceedApplyEl.href = job.applyUrl;
+    }
+    const slugs = Array.isArray(job.techSlugs) && job.techSlugs.length ? job.techSlugs : ["python", "sql", "html-css"];
+    techRadiosEl.innerHTML = slugs.map((slug, idx) => {
+      const meta = TECH_META[slug] || { icon: "💡", label: slug };
+      const st = getTechSummary(slug);
+      const badge = st.qualified
+        ? "✅ Qualified (" + st.bestPct + "%)"
+        : (st.attempts > 0 ? "Best: " + st.bestPct + "%" : "Not tested yet");
+      return '<label class="tpl-opt" for="pa-tech-' + esc(slug) + '">' +
+        '<input type="radio" id="pa-tech-' + esc(slug) + '" name="pa_tech" value="' + esc(slug) + '"' + (idx === 0 ? " checked" : "") + '>' +
+        '<span><strong>' + esc(meta.icon) + " " + esc(meta.label) + '</strong><br><small style="color:var(--muted)">' + esc(badge) + '</small></span>' +
+      '</label>';
+    }).join("");
+    showGateStep();
+    if (!dialog.open) dialog.showModal();
+  }
+
+  if (dialog) {
+    dialog.addEventListener("close", () => { dialog.returnValue = ""; });
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      let pressedOutside = false;
+      const outside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      dialog.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
+      dialog.addEventListener("pointerup", (e) => { if (pressedOutside && outside(e)) dialog.close(); });
+    }
+  }
+  document.getElementById("pre-apply-close")?.addEventListener("click", () => dialog?.close());
+  document.getElementById("btn-quiz-back")?.addEventListener("click", () => showGateStep());
+  document.getElementById("btn-retake-gate")?.addEventListener("click", () => showGateStep());
+
+  board?.addEventListener("click", (e) => {
+    const trigger = e.target.closest(".btn-pre-apply, .btn-test-skills");
+    if (!trigger) return;
+    const idx = Number(trigger.dataset.job);
+    if (!Number.isInteger(idx) || !JOBS[idx]) return;
+    if (trigger.classList.contains("btn-pre-apply")) e.preventDefault();
+    openPreApplyDialog(JOBS[idx]);
+  });
+
+  startQuizBtn?.addEventListener("click", async () => {
+    const techInput = dialog.querySelector('input[name="pa_tech"]:checked');
+    const lvlInput = dialog.querySelector('input[name="pa_level"]:checked');
+    activeTech = techInput ? techInput.value : "python";
+    activeLevel = lvlInput ? lvlInput.value : "beginner";
+    startQuizBtn.disabled = true;
+    msgEl.hidden = true;
+    try {
+      const res = await fetch("/api/tech-quiz/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tech_slug: activeTech, level: activeLevel })
+      });
+      const data = await res.json();
+      if (!res.ok || data.empty || !data.ok || !Array.isArray(data.questions) || !data.questions.length) {
+        const meta = TECH_META[activeTech] || { icon: "💡", label: activeTech };
+        msgEl.className = "alert warn";
+        msgEl.innerHTML = "⚠️ " + esc(data.error || ("No MCQs available yet for " + meta.label + " (" + activeLevel + ").")) +
+          ' <a href="/learn?tech=' + encodeURIComponent(activeTech) + '" style="color:var(--brand);font-weight:800;margin-inline-start:6px">📚 Study This Tech →</a>';
+        msgEl.hidden = false;
+        return;
+      }
+      activeQuestions = data.questions;
+      const meta = TECH_META[activeTech] || { icon: "💡", label: activeTech };
+      quizStepHeading.textContent = meta.icon + " " + meta.label + " · " + activeLevel.charAt(0).toUpperCase() + activeLevel.slice(1) + " (" + activeQuestions.length + " Random MCQs)";
+      quizProgEl.max = activeQuestions.length;
+      quizProgEl.value = 0;
+      quizProgTxt.textContent = "0 of " + activeQuestions.length + " answered";
+      quizErrEl.hidden = true;
+
+      quizQuestionsEl.innerHTML = activeQuestions.map((q, qi) => {
+        const opts = Array.isArray(q.options) ? q.options : [];
+        return '<fieldset class="quiz-q-card">' +
+          '<legend>Q' + (qi + 1) + ". " + esc(q.question) + '</legend>' +
+          '<div style="display:grid;gap:6px">' +
+            opts.map((opt, oi) =>
+              '<label class="quiz-opt-lbl" for="tq_' + q.id + "_" + oi + '">' +
+                '<input type="radio" id="tq_' + q.id + "_" + oi + '" name="tq_' + q.id + '" value="' + oi + '" required>' +
+                '<span>' + esc(opt) + '</span>' +
+              '</label>'
+            ).join("") +
+          '</div>' +
+        '</fieldset>';
+      }).join("");
+
+      gateStep.hidden = true;
+      gateStep.style.display = "none";
+      resultStep.hidden = true;
+      resultStep.style.display = "none";
+      quizStep.hidden = false;
+      quizStep.style.display = "grid";
+      quizStepHeading.focus();
+    } catch {
+      msgEl.className = "alert err";
+      msgEl.textContent = "Could not load skill quiz right now. Please try again or skip to the apply link.";
+      msgEl.hidden = false;
+    } finally {
+      startQuizBtn.disabled = false;
+    }
+  });
+
+  quizForm?.addEventListener("change", () => {
+    let answered = 0;
+    for (const q of activeQuestions) {
+      if (quizForm.querySelector('input[name="tq_' + q.id + '"]:checked')) answered++;
+    }
+    quizProgEl.value = answered;
+    quizProgTxt.textContent = answered + " of " + activeQuestions.length + " answered";
+  });
+
+  quizForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    quizErrEl.hidden = true;
+    const answers = [];
+    for (const q of activeQuestions) {
+      const sel = quizForm.querySelector('input[name="tq_' + q.id + '"]:checked');
+      if (!sel) {
+        quizErrEl.textContent = "Please answer all questions before submitting.";
+        quizErrEl.hidden = false;
+        return;
+      }
+      answers.push({ id: q.id, chosen: Number(sel.value) });
+    }
+    const submitBtn = document.getElementById("btn-submit-tech-quiz");
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await fetch("/api/tech-quiz/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tech_slug: activeTech, level: activeLevel, answers })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        quizErrEl.textContent = data.error || "Could not grade quiz. Please try again.";
+        quizErrEl.hidden = false;
+        return;
+      }
+      const passed = Boolean(data.passed);
+      quizSummaryEl.className = "alert " + (passed ? "ok" : "warn");
+      quizSummaryEl.innerHTML =
+        (passed ? "✅ <strong>Qualified!</strong> " : "⚡ <strong>Keep Practicing!</strong> ") +
+        "Score: <strong>" + data.score + "/" + data.total + " (" + data.pct + "%)</strong>" +
+        (data.xpAdded ? " · <strong>+" + data.xpAdded + " XP Awarded!</strong>" : "") +
+        (passed ? " You're ready for this skill requirement." : " Score 70%+ to earn the Qualified badge & +25 XP.");
+
+      studyTechEl.href = "/learn?tech=" + encodeURIComponent(activeTech);
+      if (data.totalXp !== undefined) {
+        const tx = document.getElementById("top-xp-val"); if (tx) tx.textContent = String(data.totalXp);
+        const sx = document.getElementById("side-xp-val"); if (sx) sx.textContent = String(data.totalXp);
+      }
+
+      const existingIdx = TECH_PROGRESS.findIndex((r) => r.tech_slug === activeTech && r.level === activeLevel);
+      if (existingIdx >= 0) {
+        TECH_PROGRESS[existingIdx].best_pct = Math.max(Number(TECH_PROGRESS[existingIdx].best_pct || 0), Number(data.pct || 0));
+        TECH_PROGRESS[existingIdx].attempts = Number(TECH_PROGRESS[existingIdx].attempts || 0) + 1;
+        if (passed) TECH_PROGRESS[existingIdx].qualified = 1;
+      } else {
+        TECH_PROGRESS.push({
+          tech_slug: activeTech,
+          level: activeLevel,
+          best_pct: Number(data.pct || 0),
+          attempts: 1,
+          qualified: passed ? 1 : 0,
+          xp_earned: Number(data.xpAdded || 0),
+        });
+      }
+      render();
+
+      const qById = new Map(activeQuestions.map((q) => [Number(q.id), q]));
+      quizReviewEl.innerHTML = (Array.isArray(data.review) ? data.review : []).map((rev, idx) => {
+        const orig = qById.get(Number(rev.id)) || {};
+        const opts = Array.isArray(orig.options) ? orig.options : [];
+        const isOk = Number(rev.chosen) === Number(rev.correctIdx);
+        const chosenTxt = opts[rev.chosen] !== undefined ? opts[rev.chosen] : ("Option " + rev.chosen);
+        const correctTxt = opts[rev.correctIdx] !== undefined ? opts[rev.correctIdx] : ("Option " + rev.correctIdx);
+        return '<div class="quiz-review-item ' + (isOk ? "ok" : "bad") + '">' +
+          '<strong>' + (isOk ? "✅" : "❌") + " Q" + (idx + 1) + ". " + esc(orig.question || rev.question || "") + '</strong>' +
+          '<div>Your answer: <strong>' + esc(chosenTxt) + '</strong>' + (isOk ? "" : ' · Correct: <strong>' + esc(correctTxt) + '</strong>') + '</div>' +
+          (rev.explanation ? '<div style="color:var(--muted)">💡 ' + esc(rev.explanation) + '</div>' : "") +
+        '</div>';
+      }).join("");
+
+      quizStep.hidden = true;
+      quizStep.style.display = "none";
+      resultStep.hidden = false;
+      resultStep.style.display = "grid";
+      resultStepHeading.focus();
+    } catch {
+      quizErrEl.textContent = "Network error submitting test. Please retry.";
+      quizErrEl.hidden = false;
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  });
 
   try {
     const cached = localStorage.getItem(LS_KEY);
@@ -5560,15 +6011,67 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           const fileData = await fetchLatestJobsFile(scopeKey, env);
           if (fileData && fileData.text) {
             dateLabel = fileData.dateLabel || "";
-            jobs = parseJobs(fileData.text).map(parseJobDetails);
+            jobs = parseJobs(fileData.text).map(parseJobDetails).map((j) => ({
+              ...j,
+              techSlugs: extractJobTechSlugs(j),
+            }));
           } else {
             fetchErr = "Could not load today's GitHub jobs feed right now. Try switching city above or checking @TrendingITjobsbot.";
           }
         } catch (err) {
           fetchErr = "Temporary network error loading jobs feed.";
         }
+        let techProgress = [];
+        if (env.DB) {
+          try {
+            await ensureStudentTable(env);
+            techProgress = (
+              await env.DB.prepare(
+                "SELECT tech_slug, level, best_pct, attempts, qualified, xp_earned FROM tech_progress WHERE email = ?"
+              )
+                .bind(student.email)
+                .all()
+            ).results || [];
+          } catch {}
+        }
         const stats = await getStudentWorkspaceStats(env, student.email);
-        return studentHtmlResponse(renderStudentJobsHtml(student, scopeKey, jobs, dateLabel, stats, fetchErr));
+        return studentHtmlResponse(renderStudentJobsHtml(student, scopeKey, jobs, dateLabel, stats, fetchErr, techProgress));
+      }
+
+      if (request.method === "GET" && url.pathname === "/learn") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        const selectedTech = String(url.searchParams.get("tech") || "").trim().toLowerCase();
+        const levelKey = String(url.searchParams.get("level") || "beginner").trim().toLowerCase();
+        const progressMap = {};
+        if (env.DB) {
+          try {
+            await ensureStudentTable(env);
+            const rows = (
+              await env.DB.prepare(
+                "SELECT tech_slug, level, best_pct, attempts, qualified, xp_earned FROM tech_progress WHERE email = ?"
+              )
+                .bind(student.email)
+                .all()
+            ).results || [];
+            for (const r of rows) {
+              if (!progressMap[r.tech_slug]) progressMap[r.tech_slug] = {};
+              progressMap[r.tech_slug][r.level] = {
+                qualifiedPct: Number(r.best_pct || 0),
+                xpEarned: Number(r.xp_earned || 0),
+                attempts: Number(r.attempts || 0),
+              };
+            }
+          } catch {}
+        }
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        const helpers = { escHtml, STUDENT_PORTAL_CSS, renderStudentTopbar, renderWorkspaceShell, ACCOUNT_MENU_SCRIPT };
+        const html = selectedTech
+          ? renderTechLevelHtml(student, selectedTech, levelKey, progressMap, stats, helpers)
+          : renderTechLearnHubHtml(student, progressMap, stats, helpers);
+        return studentHtmlResponse(html);
       }
 
       if (request.method === "GET" && url.pathname === "/interview-prep") {
@@ -5718,6 +6221,174 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           passed: Boolean(passed),
           xpAdded,
           totalXp: xpRes?.totalXp ?? stats.totalXp,
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/tech-quiz/start") {
+        const student = await getStudentSession(request, env);
+        if (!student) return Response.json({ error: "Unauthorized" }, { status: 401 });
+        if (!env.DB) return Response.json({ error: "Database missing" }, { status: 500 });
+        await ensureStudentTable(env);
+
+        const body = await request.json().catch(() => ({}));
+        const techSlug = String(body.tech_slug || "").trim().toLowerCase().slice(0, 60);
+        const level = normalizeQuizLevel(body.level);
+        if (!techSlug) {
+          return Response.json({ error: "tech_slug is required" }, { status: 400 });
+        }
+        if (!level) {
+          return Response.json({ error: "Invalid level. Must be beginner, intermediate, or advanced." }, { status: 400 });
+        }
+
+        const rows = (
+          await env.DB.prepare(
+            "SELECT id, question, options_json FROM mcq_bank WHERE tech_slug = ? AND level = ? ORDER BY RANDOM() LIMIT 20"
+          )
+            .bind(techSlug, level)
+            .all()
+        ).results || [];
+
+        if (!rows.length) {
+          return Response.json({
+            ok: false,
+            empty: true,
+            tech_slug: techSlug,
+            level,
+            count: 0,
+            questions: [],
+            error: `No MCQs are seeded yet for ${techSlug} (${level}). Try another difficulty or study this tech first!`,
+          });
+        }
+
+        const questions = rows.map((r) => {
+          let options = [];
+          try { options = JSON.parse(r.options_json || "[]"); } catch {}
+          return {
+            id: Number(r.id),
+            question: String(r.question || ""),
+            options: Array.isArray(options) ? options : [],
+          };
+        });
+
+        return Response.json({
+          ok: true,
+          tech_slug: techSlug,
+          level,
+          count: questions.length,
+          questions,
+        });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/tech-quiz/submit") {
+        const student = await getStudentSession(request, env);
+        if (!student) return Response.json({ error: "Unauthorized" }, { status: 401 });
+        if (!env.DB) return Response.json({ error: "Database missing" }, { status: 500 });
+        await ensureStudentTable(env);
+
+        const body = await request.json().catch(() => ({}));
+        const techSlug = String(body.tech_slug || "").trim().toLowerCase().slice(0, 60);
+        const level = normalizeQuizLevel(body.level);
+        const rawAnswers = Array.isArray(body.answers) ? body.answers : [];
+        if (!techSlug || !level || !rawAnswers.length || rawAnswers.length > 50) {
+          return Response.json({ error: "Invalid tech quiz submission" }, { status: 400 });
+        }
+
+        const dedup = new Map();
+        for (const item of rawAnswers) {
+          const qid = Number(item?.id);
+          const chosen = Number(item?.chosen);
+          if (Number.isInteger(qid) && qid > 0 && !dedup.has(qid)) {
+            dedup.set(qid, Number.isInteger(chosen) ? chosen : -1);
+          }
+        }
+        const ids = Array.from(dedup.keys());
+        if (!ids.length) {
+          return Response.json({ error: "No valid question IDs submitted" }, { status: 400 });
+        }
+
+        const placeholders = ids.map(() => "?").join(",");
+        const bankRows = (
+          await env.DB.prepare(
+            `SELECT id, question, correct_idx, explanation FROM mcq_bank WHERE tech_slug = ? AND level = ? AND id IN (${placeholders})`
+          )
+            .bind(techSlug, level, ...ids)
+            .all()
+        ).results || [];
+
+        const bankMap = new Map();
+        for (const r of bankRows) {
+          bankMap.set(Number(r.id), r);
+        }
+
+        let score = 0;
+        const review = [];
+        for (const qid of ids) {
+          const row = bankMap.get(qid);
+          if (!row) continue;
+          const chosen = dedup.get(qid);
+          const correctIdx = Number(row.correct_idx);
+          if (chosen === correctIdx) score++;
+          review.push({
+            id: qid,
+            question: String(row.question || ""),
+            chosen,
+            correctIdx,
+            explanation: String(row.explanation || ""),
+          });
+        }
+
+        const total = review.length;
+        if (!total) {
+          return Response.json({ error: "Submitted questions do not match this tech quiz." }, { status: 400 });
+        }
+
+        const pct = Math.round((score / total) * 100);
+        const passed = pct >= 70 ? 1 : 0;
+        const { timestamp } = getISTDate();
+
+        await env.DB.prepare(
+          "INSERT INTO mcq_attempts (email, topic_slug, quiz_mode, score, total_questions, pct, passed, created_at_ist) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        )
+          .bind(student.email, `${techSlug}:${level}`, `tech_${level}`, score, total, pct, passed, timestamp)
+          .run();
+
+        let xpAdded = 0;
+        let xpRes = null;
+        if (passed) {
+          xpRes = await awardStudentXp(env, student, "tech_quiz", `${techSlug}:${level}`, 25);
+          xpAdded += Number(xpRes?.xpAdded || 0);
+          if (pct === 100) {
+            const perf = await awardStudentXp(env, student, "tech_quiz_perf", `${techSlug}:${level}`, 10);
+            xpAdded += Number(perf?.xpAdded || 0);
+            if (perf?.totalXp !== undefined) xpRes = perf;
+          }
+        }
+
+        await env.DB.prepare(
+          `INSERT INTO tech_progress (email, tech_slug, level, best_pct, attempts, qualified, xp_earned, updated_at_ist)
+           VALUES (?, ?, ?, ?, 1, ?, ?, ?)
+           ON CONFLICT(email, tech_slug, level) DO UPDATE SET
+             best_pct = MAX(tech_progress.best_pct, excluded.best_pct),
+             attempts = tech_progress.attempts + 1,
+             qualified = MAX(tech_progress.qualified, excluded.qualified),
+             xp_earned = tech_progress.xp_earned + excluded.xp_earned,
+             updated_at_ist = excluded.updated_at_ist`
+        )
+          .bind(student.email, techSlug, level, pct, passed, xpAdded, timestamp)
+          .run();
+
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        return Response.json({
+          ok: true,
+          tech_slug: techSlug,
+          level,
+          score,
+          total,
+          pct,
+          passed: Boolean(passed),
+          xpAdded,
+          totalXp: xpRes?.totalXp ?? stats.totalXp,
+          review,
         });
       }
 
@@ -6004,6 +6675,7 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           await env.DB.prepare("DELETE FROM xp_events WHERE email = ?").bind(student.email).run();
           await env.DB.prepare("DELETE FROM student_xp WHERE email = ?").bind(student.email).run();
           await env.DB.prepare("DELETE FROM mcq_attempts WHERE email = ?").bind(student.email).run();
+          await env.DB.prepare("DELETE FROM tech_progress WHERE email = ?").bind(student.email).run();
           await env.DB.prepare("DELETE FROM student_accounts WHERE email = ?").bind(student.email).run();
         }
         return new Response(null, {

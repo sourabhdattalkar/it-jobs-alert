@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-05 (10:35 AM IST)  
+**Last Updated:** 2026-12-05 (11:28 AM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `3488cbf3-bf2c-494a-ba99-c5808cec8381` | GitHub `main` (Always-Light White + Deep Navy UI Polish, W3Schools-Inspired XP/Streak/Quiz & Privacy-Safe `/leaderboard`, + `python-developer` 40 & `data-analyst` 31 Deep Study Tracks live)  
+**Active Deployment:** Cloudflare Worker Version `33ba0e3c-47cb-4694-b079-75b885a998fe` | GitHub `main` (Always-Light White/Navy UI, Pre-Apply Skill Gate & 20-Q Quiz API on `/jobs`, `/learn` 8 Techs × 3 Levels Interactive Sandbox Hub, 1,200 Tech MCQs + XP/Leaderboard live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -101,11 +101,12 @@
   - Category filter pills (`All`, `Beginner`, `Data & AI`, `Web & Mobile`, `Cloud & Data Eng`), custom IT role AI generator with D1 cache-first lookup (`₹0` repeat AI cost), animated `<details>` phase cards, and per-student D1-synced topic checkboxes (`X% Mastered` progress bar).
 - [x] **5-Layer Anti-Copy & Personal Watermark Shield:** CSS `user-select: none`, clipboard/right-click/drag blockers, keyboard shortcut lock (`Ctrl+C/A/S/P/U`, `F12`, `Ctrl+Shift+I/J/C`), `@media print` lock screen, and diagonal repeating SVG watermark (`student Gmail + Telegram ID`).
 
-### Phase 3 — W3Schools-Inspired XP, Streak, Quick Checks & Leaderboard (✅ LIVE)
-- [x] **`student_xp`, `xp_events` & `mcq_attempts` D1 Tables + Anti-Farm Idempotency (`3488cbf3`):** Deterministic `event_key` guards block refresh-farming while awarding XP for lesson reading (`+10 XP`), roadmap completion (`+15 XP`), topic quick-checks (`+25 XP` pass / `+10 XP` 100% bonus), Weekly Placement Challenges (`+30 XP`), job resume tailoring (`+20 XP`, max 3/day IST), and IST daily/milestone streaks (`+10` / `+20` / `+50` / `+150 XP`).
-- [x] **In-Flow Lesson Quick Checks & `/interview-prep` Weekly Challenge:** 3-question Quick Check embedded at the end of study pages + 5-question server-graded Weekly Challenge (`POST /api/quiz/submit`) with live Placement Tier progression (`🌱 Fresher` → `🏆 Placement Pro`).
+### Phase 3 — W3Schools-Inspired XP, Pre-Apply Quiz Gate, Tech Learning Hub & Leaderboard (✅ LIVE)
+- [x] **1,200-Question Original MCQ Bank (`mcq_bank` + `tech_progress` D1 Tables, [build_tech_mcqs.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/build_tech_mcqs.py)):** **8 Core Technologies** (`python`, `sql`, `javascript`, `react`, `java`, `html-css`, `excel-powerbi`, `qa-testing`) × **3 Levels** (`50 Beginner + 50 Intermediate + 50 Advanced` = **150 MCQs/tech**).
+- [x] **Pre-Apply Skill Test Flow on `/jobs` (`33ba0e3c`):** Every job card extracts required tech skills (`extractJobTechSlugs`), shows qualification badges, and opens native `<dialog id="pre-apply-dialog">` (*"Do you want to test your skills before applying?"*) with **20 random MCQs drawn from the 50-question level pool** (`POST /api/tech-quiz/start` & server-graded `POST /api/tech-quiz/submit`) plus optional `"Skip & Apply Directly"`.
+- [x] **Technology-Wise 3-Level Interactive Learning Hub (`GET /learn`, [tech_learn.js](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/cloudflare-worker/tech_learn.js)):** **24 interactive modules (8 techs × 3 levels)** featuring W3Schools-style **Learn → Micro MCQ → Live Browser Code Lab** (`<iframe sandbox="allow-scripts">` HTML/JS, `sql.js` WebAssembly SQLite, bug-fix validators) → **Level Qualification % + XP + 20-Q Quiz Launcher** at ₹0 server cost.
+- [x] **`student_xp`, `xp_events` & `mcq_attempts` D1 Tables + Anti-Farm Idempotency (`3488cbf3`):** Deterministic `event_key` guards block refresh-farming while awarding XP for lesson reading (`+10 XP`), roadmap completion (`+15 XP`), tech/topic quizzes (`+25 XP` pass / `+10 XP` 100% bonus), Weekly Challenges (`+30 XP`), job resume tailoring (`+20 XP`, max 3/day IST), and IST streaks.
 - [x] **Privacy-First Leaderboard (`GET /leaderboard`):** Weekly (IST Monday reset) & All-Time cohorts with City filter and `FirstName L.` vs `Learner #<id>` opt-in masking (strictly zero email/phone leakage).
-- [ ] Add dedicated standalone full-length Mock Exams (`40`-question timed tests per career role).
 
 ### Phase 4 — Study Material & Interview Cheat Sheets
 - [x] **Python Developer — ALL 8 PHASES COMPLETE (`85530adc`):** All **40 topics (`p0_t0`–`p7_t47` across Phases 1–8) = 120 paginated study pages** seeded into remote D1 `topic_lessons`!
