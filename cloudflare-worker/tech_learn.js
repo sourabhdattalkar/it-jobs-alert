@@ -57,7 +57,7 @@ export const TECH_TRACKS = {
           { trap: "Using `==` to compare with `None`.", fix: "Always check `if value is None:` because `is` tests object identity." },
         ],
         codeLab: {
-          mode: "validator",
+          mode: "pyodide",
           title: "Fix the Fresher Shortlist Filter",
           prompt: "The snippet below crashes or includes duplicates. Update it to keep scores >= 75, remove duplicates using a set or sorted unique list, and print the sorted passing scores.",
           starterCode: `scores = [82, 64, 91, 82, 75, 58]\n# BUG: includes < 75 and keeps duplicates\npassed = [s for s in scores if s > 75]\nprint("Passed:", passed)`,
@@ -148,7 +148,7 @@ export const TECH_TRACKS = {
           { trap: "Swallowing `KeyboardInterrupt` with bare `except:`.", fix: "Always specify an exception class derived from `Exception`." },
         ],
         codeLab: {
-          mode: "validator",
+          mode: "pyodide",
           title: "Fix Mutable Default & Unsafe Dict Lookup",
           prompt: "Refactor `add_skill` so `skills` defaults safely to `None` (no shared list bug across calls) and `get_rate` uses `.get()` with a fallback of `0`.",
           starterCode: `def add_skill(skill, skills=[]):\n    skills.append(skill)\n    return skills\n\ndef get_rate(rates, role):\n    return rates[role]\n\nprint(add_skill("SQL"))\nprint(add_skill("Python"))`,
@@ -239,12 +239,12 @@ export const TECH_TRACKS = {
           { trap: "Re-iterating a consumed generator silently yields zero items.", fix: "Convert small outputs to `tuple` or re-invoke the generator factory function." },
         ],
         codeLab: {
-          mode: "validator",
+          mode: "pyodide",
           title: "Build a Metadata-Safe Timing Decorator & Stream Generator",
           prompt: "Fix the decorator by adding `@wraps(fn)` and turn `even_stream` into a lazy generator using `yield` instead of building a full list.",
-          starterCode: `from functools import wraps\n\ndef log_call(fn):\n    def wrapper(*args, **kwargs):\n        return fn(*args, **kwargs)\n    return wrapper\n\ndef even_stream(limit):\n    out = []\n    for n in range(0, limit, 2):\n        out.append(n)\n    return out`,
-          solutionCode: `from functools import wraps\n\ndef log_call(fn):\n    @wraps(fn)\n    def wrapper(*args, **kwargs):\n        return fn(*args, **kwargs)\n    return wrapper\n\ndef even_stream(limit):\n    for n in range(0, limit, 2):\n        yield n`,
-          expectedOutput: `wrapper preserves __name__, even_stream yields 0, 2, 4... lazily`,
+          starterCode: `from functools import wraps\n\ndef log_call(fn):\n    def wrapper(*args, **kwargs):\n        return fn(*args, **kwargs)\n    return wrapper\n\ndef even_stream(limit):\n    out = []\n    for n in range(0, limit, 2):\n        out.append(n)\n    return out\n\n@log_call\ndef sample_job():\n    return list(even_stream(8))\n\nprint(sample_job.__name__, sample_job())`,
+          solutionCode: `from functools import wraps\n\ndef log_call(fn):\n    @wraps(fn)\n    def wrapper(*args, **kwargs):\n        return fn(*args, **kwargs)\n    return wrapper\n\ndef even_stream(limit):\n    for n in range(0, limit, 2):\n        yield n\n\n@log_call\ndef sample_job():\n    return list(even_stream(8))\n\nprint(sample_job.__name__, sample_job())`,
+          expectedOutput: `sample_job [0, 2, 4, 6]`,
           hint: "Place `@wraps(fn)` directly above `def wrapper` and replace the list accumulator in `even_stream` with `yield n`.",
           checks: [
             { desc: "Apply @wraps(fn) to wrapper", regexSource: "@wraps\\(\\s*fn\\s*\\)", regexFlags: "" },
@@ -2323,16 +2323,25 @@ export const TECH_LEARN_CSS = `
 .tl-level-link[aria-current="page"] .tl-lvl-sub{color:rgba(255,255,255,.85)}
 .tl-lvl-sub{font-size:.76rem;color:var(--muted);font-weight:600}
 .tl-mastery-banner{background:linear-gradient(135deg,#ffffff 0%,var(--brand-soft) 100%);border:1.5px solid rgba(10,36,99,.22);border-radius:18px;padding:15px 18px;box-shadow:var(--shadow-card);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.tl-mastery-meta{display:grid;gap:4px;min-inline-size:210px;flex:1}
+.tl-mastery-meta{display:grid;gap:6px;min-inline-size:220px;flex:1}
 .tl-mastery-meta strong{font-size:.96rem;font-weight:800;color:var(--brand)}
 .tl-mastery-meta span{font-size:.82rem;color:var(--muted)}
-.tl-tablist{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--hairline);background:var(--surface);border-radius:14px 14px 0 0;padding-inline:8px;scrollbar-width:thin}
-.tl-tab{position:relative;flex:none;display:inline-flex;align-items:center;gap:7px;min-block-size:46px;padding:10px 16px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.tl-mastery-bar{inline-size:100%;block-size:10px;border-radius:999px;accent-color:var(--brand)}
+.tl-tablist{position:relative;display:flex;gap:4px;overflow-x:auto;scroll-snap-type:inline proximity;border-bottom:1px solid var(--hairline);background:var(--surface);border-radius:14px 14px 0 0;padding-inline:8px;scrollbar-width:thin}
+.tl-tab{position:relative;flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:7px;min-block-size:46px;padding:10px 16px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .tl-tab:hover{color:var(--text)}
-.tl-tab[aria-selected="true"]{color:var(--brand)}
-.tl-tab[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:3px solid var(--brand)}
+.tl-tab:focus-visible{outline:3px solid var(--brand);outline-offset:-3px;border-radius:8px}
+.tl-tab[aria-selected="true"]{color:var(--brand);anchor-name:--tl-active-tab}
+.tl-tablist::before{content:"";position:absolute;position-anchor:--tl-active-tab;inset-block-end:0;inset-inline-start:anchor(self-start);inset-inline-end:anchor(self-end);border-block-end:3px solid var(--brand);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.tl-tablist::before{transition:inset .2s}}
+@supports not (position-anchor:--tl-active-tab){
+  .tl-tablist::before{content:none}
+  .tl-tab[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:3px solid var(--brand)}
+}
 .tl-tab-shell{background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:var(--shadow-card);overflow:clip}
 .tl-panel-inner{padding:clamp(1rem,2.6vw,1.5rem);display:grid;gap:16px}
+.tl-study-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-card)}
+.tl-py-note{font-size:.78rem;color:var(--muted);line-height:1.45}
 .tl-prose-card{background:var(--surface-alt);border:1px solid var(--border);border-inline-start:4px solid var(--brand);border-radius:14px;padding:14px 16px;display:grid;gap:8px}
 .tl-prose-card h3{font-size:1.02rem;font-weight:800;color:var(--text);text-wrap:balance}
 .tl-prose-card p,.tl-prose-card li{font-size:.93rem;line-height:1.65;max-inline-size:66ch;color:var(--text);text-wrap:pretty}
@@ -2375,11 +2384,17 @@ dialog.tl-dialog::backdrop{background:rgba(10,25,49,.55);backdrop-filter:blur(2p
 .tl-dialog-body{padding:16px 18px;display:grid;gap:12px;overflow-y:auto;max-block-size:calc(90dvh - 130px)}
 .tl-dialog-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-top:1px solid var(--hairline);background:var(--surface-alt)}
 @media(forced-colors:active){
+  .tl-tablist::before{border-block-end-color:Highlight}
   .tl-tab[aria-selected="true"]::after{border-block-end-color:Highlight}
   .tl-level-link[aria-current="page"]{border:2px solid Highlight}
 }
 @media(prefers-reduced-motion:reduce){
   .tl-track-card,.tl-copy-tip{transition:none}
+}
+@media print{
+  .tl-tablist,.tl-next-step,.tl-study-footer,#tl-btn-run,#tl-btn-pyodide,#tl-btn-check,#tl-btn-reset,#tl-open-quiz-btn{display:none!important}
+  [role="tabpanel"][hidden]{display:block!important;content-visibility:visible!important}
+  .tl-panel-inner{border-top:1px solid var(--border)}
 }
 `;
 
@@ -2432,11 +2447,26 @@ export function renderCodeSandbox(track, levelData, esc = fallbackEscHtml) {
       ? "Live Sandboxed JS Runner"
       : mode === "sql-wasm"
         ? "In-Browser SQLite (sql.js WebAssembly)"
-        : "Interactive Bug-Fix & Output Validator";
+        : mode === "pyodide"
+          ? "In-Browser Python 3 (Pyodide WebAssembly)"
+          : "Interactive Bug-Fix & Output Validator";
+
+  const initialOutputMsg = mode === "pyodide"
+    ? 'Click "🐍 Run Real Python ❯" to run real Python 3 in WebAssembly (lazy-loaded on click), or "Run Code ❯" for instant offline checks.'
+    : 'Click "Run Code ❯" to execute &amp; validate your solution.';
 
   const previewHtml = (mode === "iframe-html" || mode === "iframe-js")
     ? `<iframe id="tl-preview-frame" class="tl-preview-frame" sandbox="allow-scripts" title="Interactive ${esc(track.title)} code output preview"></iframe>`
-    : `<div id="tl-lab-output" class="tl-output-box" role="region" aria-label="Code execution output" aria-live="polite">Click "Run Code ❯" to execute &amp; validate your solution.</div>`;
+    : `<div id="tl-lab-output" class="tl-output-box" role="region" aria-label="Code execution output" aria-live="polite">${initialOutputMsg}</div>`;
+
+  const actionButtonsHtml = mode === "pyodide"
+    ? `<button type="button" id="tl-btn-pyodide" class="btn-primary" style="inline-size:auto;padding:8px 16px">🐍 Run Real Python ❯</button>
+        <button type="button" id="tl-btn-run" class="btn-secondary" style="padding:8px 14px">Run Code ❯</button>
+        <button type="button" id="tl-btn-check" class="btn-secondary" style="padding:8px 14px">Check Fix ✓</button>
+        <button type="button" id="tl-btn-reset" class="btn-secondary" style="padding:8px 14px">Reset</button>`
+    : `<button type="button" id="tl-btn-run" class="btn-primary" style="inline-size:auto;padding:8px 16px">Run Code ❯</button>
+        <button type="button" id="tl-btn-check" class="btn-secondary" style="padding:8px 14px">Check Fix ✓</button>
+        <button type="button" id="tl-btn-reset" class="btn-secondary" style="padding:8px 14px">Reset</button>`;
 
   const solId = `tl-sol-${track.slug}-${levelData.key}`;
 
@@ -2446,10 +2476,8 @@ export function renderCodeSandbox(track, levelData, esc = fallbackEscHtml) {
         <h3 id="tl-lab-heading" style="font-size:1rem;font-weight:800;color:var(--brand)">💻 ${esc(lab.title || "Interactive Code Lab")}</h3>
         <span style="font-size:.78rem;color:var(--muted);font-weight:600">Runtime: ${esc(modeBadge)} · Zero Server Cost</span>
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px">
-        <button type="button" id="tl-btn-run" class="btn-primary" style="inline-size:auto;padding:8px 16px">Run Code ❯</button>
-        <button type="button" id="tl-btn-check" class="btn-secondary" style="padding:8px 14px">Check Fix ✓</button>
-        <button type="button" id="tl-btn-reset" class="btn-secondary" style="padding:8px 14px">Reset</button>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        ${actionButtonsHtml}
       </div>
     </div>
     <div class="tl-sandbox-grid">
@@ -2478,7 +2506,11 @@ export function renderCodeSandbox(track, levelData, esc = fallbackEscHtml) {
         </div>
         ${previewHtml}
         <div id="tl-lab-status" class="alert" hidden role="status"></div>
-        <div style="font-size:.8rem;color:var(--muted)"><strong>Expected Goal:</strong> <code>${esc(lab.expectedOutput || "")}</code></div>
+        ${mode === "pyodide" ? `<p class="tl-py-note">Pyodide WebAssembly runs CPython 3 directly in your browser and loads on demand only when you click <strong>🐍 Run Real Python ❯</strong>.</p>` : ""}
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:.8rem;color:var(--muted)">
+          <span><strong>Expected Goal:</strong> <code>${esc(lab.expectedOutput || "")}</code></span>
+          <a class="btn-secondary" href="/playground" style="padding:6px 12px;font-size:.78rem">🧪 Open Full Playground ↗</a>
+        </div>
       </div>
     </div>
   </section>`;
@@ -2536,17 +2568,23 @@ export function renderLevelQuizDrawer(track, levelData, levelProgress, esc = fal
   const meta = LEVEL_META[levelData.key] || LEVEL_META.beginner;
   const pct = Number(levelProgress?.qualifiedPct || 0);
   const xpEarned = Number(levelProgress?.xpEarned || 0);
+  const microDone = Number(levelProgress?.microDone || 0);
+  const microTotal = Array.isArray(levelData.microExercises) ? levelData.microExercises.length : 0;
+  const labPassed = Boolean(levelProgress?.labPassed);
   const isQualified = pct >= 70;
 
   return `<section class="tl-mastery-banner" aria-labelledby="tl-mastery-heading">
     <div class="tl-mastery-meta">
       <strong id="tl-mastery-heading">${meta.icon} Current Level: ${pct}% Qualified | ${xpEarned} XP Earned</strong>
+      <div class="tl-mastery-meter">
+        <progress class="ats-bar tl-mastery-bar" id="tl-level-mastery-bar" max="100" value="${pct}" aria-label="Level mastery score ${pct}% (70% required)"></progress>
+      </div>
       <span>${isQualified
-        ? `✅ Qualified (${pct}% >= 70% threshold). Retake anytime to sharpen speed & score 100%!`
-        : `Complete the Code Lab & Micro-Checks, then score ≥70% on the 20-Q Level Quiz to qualify (+25 XP).`}</span>
+        ? `✅ Qualified (${pct}% >= 70% threshold). Micro-Checks: ${microDone}/${microTotal} · Code Lab: ${labPassed ? "✅ Passed" : "Optional"}. Retake anytime to sharpen speed!`
+        : `Micro-Checks: ${microDone}/${microTotal} · Code Lab: ${labPassed ? "✅ Passed" : "Pending"} · Score ≥70% on the 20-Q Level Quiz to qualify (+25 XP).`}</span>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-      <button type="button" id="tl-open-quiz-btn" class="btn-primary" style="inline-size:auto;padding:10px 18px">🎯 Take 20-Q Level Quiz (+25 XP)</button>
+      <button type="button" id="tl-open-quiz-btn" class="btn-primary" style="inline-size:auto;padding:10px 18px">🚀 Take 20-Q Level Quiz (+25 XP)</button>
     </div>
   </section>
 
@@ -2716,11 +2754,15 @@ export function renderTechLevelHtml(student, techSlug, levelKey = "beginner", te
   const microHtml = renderMicroExercises(track, levelData, esc);
   const masteryBannerAndQuizHtml = renderLevelQuizDrawer(track, levelData, levelProgress, esc);
 
-  const nextLevelIdx = LEVEL_ORDER.indexOf(safeLevelKey) + 1;
-  const nextLevelKey = nextLevelIdx < LEVEL_ORDER.length ? LEVEL_ORDER[nextLevelIdx] : null;
-  const nextLevelLinkHtml = nextLevelKey
-    ? `<a class="btn-secondary" href="/learn?tech=${encodeURIComponent(track.slug)}&amp;level=${encodeURIComponent(nextLevelKey)}">Next: ${esc(LEVEL_META[nextLevelKey].label)} Level →</a>`
+  const curLevelIdx = LEVEL_ORDER.indexOf(safeLevelKey);
+  const prevLevelKey = curLevelIdx > 0 ? LEVEL_ORDER[curLevelIdx - 1] : null;
+  const nextLevelKey = curLevelIdx + 1 < LEVEL_ORDER.length ? LEVEL_ORDER[curLevelIdx + 1] : null;
+  const prevLevelLinkHtml = prevLevelKey
+    ? `<a class="btn-secondary" href="/learn?tech=${encodeURIComponent(track.slug)}&amp;level=${encodeURIComponent(prevLevelKey)}">← Previous: ${esc(LEVEL_META[prevLevelKey].label)} Level</a>`
     : `<a class="btn-secondary" href="/learn">← All 8 Technologies</a>`;
+  const nextLevelLinkHtml = nextLevelKey
+    ? `<a class="btn-primary" style="inline-size:auto;text-decoration:none;padding:9px 16px" href="/learn?tech=${encodeURIComponent(track.slug)}&amp;level=${encodeURIComponent(nextLevelKey)}">Next: ${esc(LEVEL_META[nextLevelKey].label)} Level →</a>`
+    : `<a class="btn-primary" style="inline-size:auto;text-decoration:none;padding:9px 16px" href="/learn">🏆 All 8 Technologies →</a>`;
 
   const clientConfig = {
     techSlug: track.slug,
@@ -2766,8 +2808,6 @@ export function renderTechLevelHtml(student, techSlug, levelKey = "beginner", te
       <p><strong>🎯 Outcome Goal:</strong> ${esc(levelData.goal)}</p>
     </section>
 
-    ${masteryBannerAndQuizHtml}
-
     <div class="tl-workspace-layout">
       <nav class="tl-level-rail" aria-label="Level switcher">
         <h2>3-Level Progression</h2>
@@ -2777,41 +2817,50 @@ export function renderTechLevelHtml(student, techSlug, levelKey = "beginner", te
         </div>
       </nav>
 
-      <div class="tl-tab-shell">
-        <div class="tl-tablist" role="tablist" aria-label="Interactive learning workflow">
-          <button type="button" role="tab" class="tl-tab" id="tl-tab-learn" aria-selected="true" tabindex="0">1. Learn Concepts</button>
-          <button type="button" role="tab" class="tl-tab" id="tl-tab-micro" aria-selected="false" tabindex="-1">2. Micro MCQ (${(levelData.microExercises || []).length})</button>
-          <button type="button" role="tab" class="tl-tab" id="tl-tab-lab" aria-selected="false" tabindex="-1">3. Code Challenge</button>
-        </div>
+      <div style="display:grid;gap:16px;min-inline-size:0">
+        <div class="tl-tab-shell">
+          <div class="tl-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Interactive unit stepper">
+            <button type="button" role="tab" class="tl-tab" id="tl-tab-learn" aria-selected="true" focusgroupstart tabindex="0">1. Learn Concepts</button>
+            <button type="button" role="tab" class="tl-tab" id="tl-tab-lab" aria-selected="false" tabindex="-1">2. Live Code Sandbox</button>
+            <button type="button" role="tab" class="tl-tab" id="tl-tab-practice" aria-selected="false" tabindex="-1">3. Exercises &amp; Level Test (${(levelData.microExercises || []).length})</button>
+          </div>
 
-        <div id="tl-panel-learn" role="tabpanel" aria-labelledby="tl-tab-learn">
-          <div class="tl-panel-inner">
-            ${conceptHtml}
-            <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
-              <button type="button" class="btn-primary tl-next-step" data-goto="tl-tab-micro" style="inline-size:auto;padding:10px 18px">Next: Micro-Exercise Checks →</button>
+          <div id="tl-panel-learn" role="tabpanel" aria-labelledby="tl-tab-learn" tabindex="0">
+            <div class="tl-panel-inner">
+              ${conceptHtml}
+              <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap">
+                <button type="button" class="btn-primary tl-next-step" data-goto="tl-tab-lab" style="inline-size:auto;padding:10px 18px">Next: Try Live Code →</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tl-panel-lab" role="tabpanel" aria-labelledby="tl-tab-lab" hidden="until-found">
+            <div class="tl-panel-inner">
+              ${sandboxHtml}
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--hairline)">
+                <button type="button" class="btn-secondary tl-next-step" data-goto="tl-tab-learn">← Back to Concepts</button>
+                <button type="button" class="btn-primary tl-next-step" data-goto="tl-tab-practice" style="inline-size:auto;padding:10px 18px">Next: Practice Exercises →</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="tl-panel-practice" role="tabpanel" aria-labelledby="tl-tab-practice" hidden="until-found">
+            <div class="tl-panel-inner">
+              ${microHtml}
+              ${masteryBannerAndQuizHtml}
+              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--hairline)">
+                <button type="button" class="btn-secondary tl-next-step" data-goto="tl-tab-lab">← Back to Live Code</button>
+                ${nextLevelLinkHtml}
+              </div>
             </div>
           </div>
         </div>
 
-        <div id="tl-panel-micro" role="tabpanel" aria-labelledby="tl-tab-micro" hidden="until-found">
-          <div class="tl-panel-inner">
-            ${microHtml}
-            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
-              <button type="button" class="btn-secondary tl-next-step" data-goto="tl-tab-learn">← Back to Concepts</button>
-              <button type="button" class="btn-primary tl-next-step" data-goto="tl-tab-lab" style="inline-size:auto;padding:10px 18px">Next: Interactive Code Lab →</button>
-            </div>
-          </div>
-        </div>
-
-        <div id="tl-panel-lab" role="tabpanel" aria-labelledby="tl-tab-lab" hidden="until-found">
-          <div class="tl-panel-inner">
-            ${sandboxHtml}
-            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--hairline)">
-              <button type="button" class="btn-secondary tl-next-step" data-goto="tl-tab-micro">← Back to Micro Checks</button>
-              ${nextLevelLinkHtml}
-            </div>
-          </div>
-        </div>
+        <nav class="tl-study-footer" aria-label="Level and playground navigation">
+          ${prevLevelLinkHtml}
+          <a class="btn-secondary" href="/playground">🧪 Open Full Playground ↗</a>
+          ${nextLevelLinkHtml}
+        </nav>
       </div>
     </div>`;
 
@@ -2831,12 +2880,12 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
 (function(){
   const CFG = ${safeJsonScript(clientConfig)};
 
-  // ── 1. Accessible Tabs with hidden="until-found" & beforematch sync ─────────
+  // ── 1. Accessible Tabs with focusgroup + hidden="until-found" & beforematch ──
   const tabs = Array.from(document.querySelectorAll('.tl-tab[role="tab"]'));
   const panels = [
     document.getElementById("tl-panel-learn"),
-    document.getElementById("tl-panel-micro"),
     document.getElementById("tl-panel-lab"),
+    document.getElementById("tl-panel-practice"),
   ];
 
   function activateTab(tab, moveFocus) {
@@ -2845,14 +2894,20 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
     tabs.forEach((t, i) => {
       const sel = i === idx;
       t.setAttribute("aria-selected", String(sel));
+      t.toggleAttribute("focusgroupstart", sel);
       t.setAttribute("tabindex", sel ? "0" : "-1");
     });
     panels.forEach((p, i) => {
       if (!p) return;
-      if (i === idx) p.removeAttribute("hidden");
-      else p.hidden = "until-found";
+      if (i === idx) {
+        p.removeAttribute("hidden");
+        p.setAttribute("tabindex", "0");
+      } else {
+        p.hidden = "until-found";
+        p.removeAttribute("tabindex");
+      }
     });
-    tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+    tab.scrollIntoView({ block: "nearest", inline: "nearest", container: "nearest" });
     if (moveFocus) tab.focus();
   }
 
@@ -2878,9 +2933,49 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
   document.querySelectorAll(".tl-next-step").forEach((btn) => {
     btn.addEventListener("click", () => {
       const targetTab = document.getElementById(btn.dataset.goto);
-      if (targetTab) activateTab(targetTab, true);
+      if (targetTab) {
+        activateTab(targetTab, true);
+        targetTab.closest(".tl-tab-shell")?.scrollIntoView({ block: "start", behavior: "smooth" });
+      }
     });
   });
+
+  function syncTabFromLocation() {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = (params.get("tab") || "").toLowerCase();
+    const mapByParam = {
+      learn: "tl-tab-learn",
+      lab: "tl-tab-lab",
+      sandbox: "tl-tab-lab",
+      practice: "tl-tab-practice",
+      exercises: "tl-tab-practice",
+      quiz: "tl-tab-practice",
+    };
+    if (tabParam && mapByParam[tabParam]) {
+      const t = document.getElementById(mapByParam[tabParam]);
+      if (t) activateTab(t, false);
+      return;
+    }
+    const hash = window.location.hash;
+    if (!hash || hash.length < 2) return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    const tabMatch = tabs.find((t) => t === target);
+    if (tabMatch) {
+      activateTab(tabMatch, false);
+      return;
+    }
+    const hostPanel = target.closest ? target.closest('[role="tabpanel"]') : null;
+    if (hostPanel) {
+      const pIdx = panels.indexOf(hostPanel);
+      if (pIdx >= 0 && tabs[pIdx]) {
+        activateTab(tabs[pIdx], false);
+        target.scrollIntoView({ block: "nearest" });
+      }
+    }
+  }
+  syncTabFromLocation();
+  window.addEventListener("hashchange", syncTabFromLocation);
 
   // ── 2. Accessible Copy Button (Invoker Commands + Fallback + VoiceOver guard)
   let lastCopyMsg = "";
@@ -2983,8 +3078,9 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
     });
   });
 
-  // ── 4. Live In-Browser Code Sandbox & Validator ─────────────────────────────
+  // ── 4. Live In-Browser Code Sandbox, Pyodide Python 3 & Validator ──────────
   const editor = document.getElementById("tl-editor-" + CFG.techSlug + "-" + CFG.levelKey);
+  const pyodideBtn = document.getElementById("tl-btn-pyodide");
   const runBtn = document.getElementById("tl-btn-run");
   const checkBtn = document.getElementById("tl-btn-check");
   const resetBtn = document.getElementById("tl-btn-reset");
@@ -3001,6 +3097,104 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
     });
     const failed = results.filter((r) => !r.ok);
     return { ok: failed.length === 0, results, failed };
+  }
+
+  function applyCheckStatus(checkSummary, verifyOnly, runtimeError) {
+    if (!labStatus) return;
+    labStatus.hidden = false;
+    if (runtimeError) {
+      labStatus.className = "alert err";
+      labStatus.textContent = "❌ Python Runtime/Syntax Error" + (checkSummary.ok ? "" : " · Remaining checks: " + checkSummary.failed.map((f) => f.desc).join(" · "));
+      if (labBadge) { labBadge.className = "lvl-pill adv"; labBadge.textContent = "Runtime Error"; }
+      return;
+    }
+    if (checkSummary.ok) {
+      labStatus.className = "alert ok";
+      labStatus.textContent = "✅ All " + checkSummary.results.length + " code checks passed! Ready for the 20-Q Level Quiz.";
+      if (labBadge) { labBadge.className = "lvl-pill beg"; labBadge.textContent = "✅ Lab Passed"; }
+    } else {
+      labStatus.className = verifyOnly ? "alert err" : "alert warn";
+      labStatus.textContent = "Remaining checks: " + checkSummary.failed.map((f) => f.desc).join(" · ");
+      if (labBadge) { labBadge.className = "lvl-pill int"; labBadge.textContent = "Needs Fix"; }
+    }
+  }
+
+  let pyodidePromise = null;
+  async function getPyodideRuntime() {
+    if (!pyodidePromise) {
+      pyodidePromise = (async () => {
+        if (typeof window.loadPyodide !== "function") {
+          await new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.src = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js";
+            s.async = true;
+            s.onload = resolve;
+            s.onerror = () => reject(new Error("Pyodide CDN unavailable"));
+            document.head.appendChild(s);
+          });
+        }
+        return await window.loadPyodide({
+          indexURL: "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/",
+        });
+      })().catch((err) => {
+        pyodidePromise = null;
+        throw err;
+      });
+    }
+    return pyodidePromise;
+  }
+
+  async function executePythonInBrowser(code) {
+    const py = await getPyodideRuntime();
+    py.globals.set("_tl_user_code", String(code || ""));
+    const runnerPy = [
+      "import io, contextlib, traceback, json",
+      "_tl_out = io.StringIO()",
+      "_tl_err = io.StringIO()",
+      "_tl_ns = {'__name__': '__main__'}",
+      "_tl_ok = True",
+      "try:",
+      "    with contextlib.redirect_stdout(_tl_out), contextlib.redirect_stderr(_tl_err):",
+      "        exec(compile(_tl_user_code, '<lab.py>', 'exec'), _tl_ns)",
+      "except Exception:",
+      "    _tl_ok = False",
+      "    _tl_err.write(traceback.format_exc())",
+      "json.dumps({'ok': _tl_ok, 'stdout': _tl_out.getvalue(), 'stderr': _tl_err.getvalue()})"
+    ].join("\\n");
+    const rawJson = await py.runPythonAsync(runnerPy);
+    return JSON.parse(rawJson);
+  }
+
+  async function runPyodideLab() {
+    const code = editor ? editor.value : "";
+    const checkSummary = evaluateCodeChecks(code);
+    applyCheckStatus(checkSummary, false, false);
+    if (outBox) outBox.textContent = "⏳ Loading Python 3 WebAssembly (Pyodide v0.27.2)... first run may take a few seconds.";
+    if (labBadge) { labBadge.className = "lvl-pill int"; labBadge.textContent = "Loading Python..."; }
+    if (pyodideBtn) { pyodideBtn.disabled = true; pyodideBtn.setAttribute("aria-busy", "true"); }
+    try {
+      const res = await executePythonInBrowser(code);
+      const stdout = (res.stdout || "").trimEnd();
+      const stderr = (res.stderr || "").trimEnd();
+      if (outBox) {
+        if (res.ok) {
+          outBox.textContent = (stdout || "(Executed cleanly with no stdout. Add print(...) to inspect values.)") +
+            (stderr ? "\\n\\n⚠️ stderr:\\n" + stderr : "");
+        } else {
+          outBox.textContent = (stdout ? stdout + "\\n\\n" : "") + "❌ Python Traceback:\\n" + (stderr || "Unknown Python error.");
+        }
+      }
+      applyCheckStatus(checkSummary, false, !res.ok);
+    } catch {
+      if (outBox) {
+        outBox.textContent = checkSummary.ok
+          ? "⚠️ Pyodide CDN unavailable offline — fast offline validator passed:\\n" + CFG.codeLab.expectedOutput
+          : "⚠️ Pyodide CDN unavailable offline — running fast offline validator. Fix the remaining checks below.";
+      }
+      applyCheckStatus(checkSummary, false, false);
+    } finally {
+      if (pyodideBtn) { pyodideBtn.disabled = false; pyodideBtn.removeAttribute("aria-busy"); }
+    }
   }
 
   let sqlDbPromise = null;
@@ -3073,32 +3267,32 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
           : "⚠️ SQLite Wasm unavailable offline; syntax check running.\\nExpected:\\n" + CFG.codeLab.expectedOutput);
       }
     } else if (outBox) {
-      outBox.textContent = checkSummary.ok
-        ? "✅ Simulated Output:\\n" + CFG.codeLab.expectedOutput
-        : "⏳ Output pending fix. Review the checklist below and click Check Fix ✓.";
-    }
-
-    if (labStatus) {
-      labStatus.hidden = false;
-      if (checkSummary.ok) {
-        labStatus.className = "alert ok";
-        labStatus.textContent = "✅ All " + checkSummary.results.length + " code checks passed! Ready for the 20-Q Level Quiz.";
-        if (labBadge) { labBadge.className = "lvl-pill beg"; labBadge.textContent = "✅ Lab Passed"; }
+      if (mode === "pyodide") {
+        outBox.textContent = checkSummary.ok
+          ? "✅ Offline Validator Passed (Expected Output):\\n" + CFG.codeLab.expectedOutput + "\\n\\nTip: Click 🐍 Run Real Python ❯ to execute in CPython WebAssembly."
+          : "⏳ Offline check pending fix. Click 🐍 Run Real Python ❯ to run live Python or review the checks below.";
       } else {
-        labStatus.className = verifyOnly ? "alert err" : "alert warn";
-        labStatus.textContent = "Remaining checks: " + checkSummary.failed.map((f) => f.desc).join(" · ");
-        if (labBadge) { labBadge.className = "lvl-pill int"; labBadge.textContent = "Needs Fix"; }
+        outBox.textContent = checkSummary.ok
+          ? "✅ Simulated Output:\\n" + CFG.codeLab.expectedOutput
+          : "⏳ Output pending fix. Review the checklist below and click Check Fix ✓.";
       }
     }
+
+    applyCheckStatus(checkSummary, verifyOnly, false);
   }
 
+  pyodideBtn?.addEventListener("click", runPyodideLab);
   runBtn?.addEventListener("click", () => runLab(false));
   checkBtn?.addEventListener("click", () => runLab(true));
   resetBtn?.addEventListener("click", () => {
     if (editor) editor.value = CFG.codeLab.starterCode;
     if (labStatus) labStatus.hidden = true;
     if (labBadge) { labBadge.className = "lvl-pill"; labBadge.textContent = "Ready"; }
-    if (outBox) outBox.textContent = 'Reset to starter code. Click "Run Code ❯" to test.';
+    if (outBox) {
+      outBox.textContent = CFG.codeLab.mode === "pyodide"
+        ? 'Reset to starter code. Click "🐍 Run Real Python ❯" or "Run Code ❯" to test.'
+        : 'Reset to starter code. Click "Run Code ❯" to test.';
+    }
     if (frame) frame.srcdoc = "";
   });
 
@@ -3130,6 +3324,10 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
 
   openQuizBtn?.addEventListener("click", async () => {
     if (!dialog || !quizBody) return;
+    const practiceTab = document.getElementById("tl-tab-practice");
+    if (practiceTab && practiceTab.getAttribute("aria-selected") !== "true") {
+      activateTab(practiceTab, false);
+    }
     dialog.showModal();
     quizSubmit.disabled = true;
     quizBody.innerHTML = '<p style="font-size:.9rem;color:var(--muted)"></p>';
@@ -3204,6 +3402,8 @@ ${renderShell(student, { activeNav: "learn", stats, bodyHtml })}
       if (heading && passed) {
         heading.textContent = "✅ Current Level: " + pct + "% Qualified | +" + xpAdded + " XP Earned";
       }
+      const masteryBar = document.getElementById("tl-level-mastery-bar");
+      if (masteryBar) masteryBar.value = pct;
     } catch {
       quizSubmit.disabled = false;
     }

@@ -1395,7 +1395,9 @@ function extractJobTechSlugs(job) {
 }
 
 async function getStudentWorkspaceStats(env, email) {
-  const curWeek = getISTWeekKey(getISTDate().date);
+  const istNow = getISTDate();
+  const curWeek = getISTWeekKey(istNow.date);
+  const curMonth = istNow.date.slice(0, 7);
   const def = {
     atsCount: 0,
     roadmapCount: 0,
@@ -1405,17 +1407,24 @@ async function getStudentWorkspaceStats(env, email) {
     rank: null,
     tier: getPlacementTier(0),
     quizPassedCount: 0,
+    bonusClaimedThisMonth: false,
   };
   if (!env.DB || !email) return def;
   try {
     await ensureStudentTable(env);
+    const bonusKey = `bonus_credit:${email}:${curMonth}`;
     const row = await env.DB.prepare(
       `SELECT
         (SELECT COUNT(*) FROM ats_history WHERE email = ?) AS atsCount,
         (SELECT COUNT(*) FROM roadmap_progress WHERE email = ?) AS roadmapCount,
-        (SELECT COUNT(DISTINCT topic_slug) FROM mcq_attempts WHERE email = ? AND passed = 1) AS quizPassedCount`
+        (SELECT COUNT(DISTINCT slug) FROM (
+          SELECT topic_slug AS slug FROM mcq_attempts WHERE email = ? AND passed = 1
+          UNION
+          SELECT (tech_slug || ':' || level) AS slug FROM tech_progress WHERE email = ? AND qualified = 1
+        )) AS quizPassedCount,
+        (SELECT COUNT(*) FROM xp_events WHERE email = ? AND event_key = ?) AS bonusClaimed`
     )
-      .bind(email, email, email)
+      .bind(email, email, email, email, email, bonusKey)
       .first();
     const xpRow = await env.DB.prepare(
       "SELECT sx.total_xp, sx.weekly_xp, sx.week_key, sa.current_streak FROM student_accounts sa LEFT JOIN student_xp sx ON sa.email = sx.email WHERE sa.email = ?"
@@ -1438,6 +1447,7 @@ async function getStudentWorkspaceStats(env, email) {
       atsCount: Number(row?.atsCount || 0),
       roadmapCount: Number(row?.roadmapCount || 0),
       quizPassedCount: Number(row?.quizPassedCount || 0),
+      bonusClaimedThisMonth: Number(row?.bonusClaimed || 0) > 0,
       totalXp,
       weeklyXp,
       streak,
@@ -1890,13 +1900,14 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .fix-chip[aria-pressed="true"]{background:var(--ok-bg);border-color:var(--emerald);color:var(--ok-fg)}
 .fix-pts{padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:800;background:var(--brand-soft);color:var(--accent);flex-shrink:0}
 .fix-chip[aria-pressed="true"] .fix-pts{background:var(--emerald);color:#fff}
-.tab-bar{display:flex;gap:6px;max-inline-size:100%;overflow-x:auto;border-bottom:1px solid var(--hairline);margin-block-end:18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tab-bar{display:flex;gap:6px;max-inline-size:100%;overflow-x:auto;scroll-snap-type:inline proximity;border-bottom:1px solid var(--hairline);margin-block-end:18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tab-bar::-webkit-scrollbar{display:none}
-.tab-btn{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-block-size:46px;padding:10px 18px;
+.tab-btn{position:relative;flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:8px;min-block-size:46px;padding:10px 18px;
   border:0;background:transparent;color:var(--muted);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .tab-btn:hover{color:var(--text)}
 .tab-btn[aria-selected="true"]{color:var(--brand)}
 .tab-btn[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:3px solid var(--brand)}
+@media(forced-colors:active){.tab-btn[aria-selected="true"]::after{border-block-end-color:Highlight}}
 .tab-panel-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:var(--shadow-card);min-inline-size:0}
 .jobs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
 .job-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(15px,2.5vw,20px);min-inline-size:0;display:grid;gap:12px;align-content:space-between;
@@ -1934,6 +1945,21 @@ dialog.pre-apply-dialog::backdrop{overflow:hidden;overscroll-behavior:contain;ba
 .quiz-review-item{border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface-alt);display:grid;gap:5px;font-size:.84rem}
 .quiz-review-item.ok{border-inline-start:4px solid var(--emerald);background:var(--ok-bg)}
 .quiz-review-item.bad{border-inline-start:4px solid #dc2626;background:var(--err-bg)}
+.l2e-card{background:#ffffff;border:1.5px solid #0a2463;border-radius:18px;padding:clamp(16px,2.8vw,22px);box-shadow:var(--shadow-card);display:grid;gap:14px}
+.l2e-meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px}
+.l2e-meter{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:12px 14px;display:grid;gap:7px}
+.l2e-meter-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.86rem}
+.l2e-meter-top strong{color:#0a2463;font-weight:800}
+.l2e-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:4px}
+.pg-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.pg-split{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:stretch}
+@media(min-width:860px){.pg-split{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.pg-pane{display:grid;gap:8px;align-content:start;min-inline-size:0}
+.pg-editor{color-scheme:only dark;background:#0b1220;color:#e2e8f0;border:1px solid #24334d;border-radius:12px;padding:14px;inline-size:100%;min-block-size:320px;font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.87rem;line-height:1.55;tab-size:2;resize:vertical}
+.pg-editor:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.pg-console{color-scheme:only dark;background:#0b1220;color:#e2e8f0;border:1px solid #24334d;border-radius:12px;padding:14px;font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.84rem;line-height:1.55;min-block-size:160px;max-block-size:340px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.pg-iframe{color-scheme:light;background:#ffffff;border:1px solid var(--border);border-radius:12px;inline-size:100%;min-block-size:320px;block-size:100%}
+.pg-sql-table-wrap{overflow:auto;max-block-size:280px;border:1px solid var(--border);border-radius:12px;background:#ffffff}
 @media(max-width:480px){
   .topbar{padding-inline:12px}
   .hero-band,.sec-block{padding-inline:12px}
@@ -2093,6 +2119,7 @@ function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", bra
     <a class="${deskCls}" href="/"${activePage === "ats" ? ' aria-current="page"' : ""}>📄 ATS Studio</a>
     <a class="${deskCls}" href="/jobs"${activePage === "jobs" ? ' aria-current="page"' : ""}>💼 Live Jobs</a>
     <a class="${deskCls}" href="/learn"${activePage === "learn" ? ' aria-current="page"' : ""}>🏆 Learn Techs</a>
+    <a class="${deskCls}" href="/playground"${activePage === "playground" ? ' aria-current="page"' : ""}>🧪 Playground</a>
     ${tgLinked ? `<a class="${deskCls}" href="/roadmaps"${activePage === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ Roadmaps</a>` : ""}
     <a class="${deskCls}" href="/interview-prep"${activePage === "prep" ? ' aria-current="page"' : ""}>🎤 Interview Prep</a>
     <a class="${deskCls}" href="/leaderboard"${activePage === "leaderboard" ? ' aria-current="page"' : ""}>🏆 Rankings</a>
@@ -2164,6 +2191,7 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
         <a class="ws-link" href="/"${activeNav === "ats" ? ' aria-current="page"' : ""}>📄 <span>ATS Resume Studio</span></a>
         <a class="ws-link" href="/jobs"${activeNav === "jobs" ? ' aria-current="page"' : ""}>💼 <span>Live Jobs &amp; Fit %</span><span class="ws-badge">${escHtml(cityLabel.slice(0, 3).toUpperCase())}</span></a>
         <a class="ws-link" href="/learn"${activeNav === "learn" ? ' aria-current="page"' : ""}>🏆 <span>Learn Techs</span></a>
+        <a class="ws-link" href="/playground"${activeNav === "playground" ? ' aria-current="page"' : ""}>🧪 <span>Playground</span><span class="ws-badge">LIVE</span></a>
         ${tgLinked
           ? `<a class="ws-link" href="/roadmaps"${activeNav === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ <span>Career Roadmaps</span><span class="ws-badge">17</span></a>`
           : `<a class="ws-link" href="/student/telegram-link" target="_blank" rel="noopener">🔗 <span>Verify Telegram</span></a>`}
@@ -3318,6 +3346,131 @@ ${ACCOUNT_MENU_SCRIPT}
 
 
 
+const LEARN_TO_EARN_SCRIPT = `<script>
+(function(){
+  const btn = document.getElementById("btn-claim-bonus-credit");
+  const statusEl = document.getElementById("l2e-claim-status");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    if (btn.disabled) return;
+    const orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "⏳ Claiming Bonus Credit…";
+    try {
+      const res = await fetch("/api/xp/redeem-credit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        const nextCredits = Number(data.creditsLeft ?? 2);
+        const topEl = document.getElementById("top-credits-val");
+        const sideEl = document.getElementById("side-credits-val");
+        const navHintEl = document.getElementById("nav-credits-hint");
+        const acctValEl = document.getElementById("credits-left-val");
+        if (topEl) topEl.textContent = String(nextCredits);
+        if (sideEl) sideEl.textContent = String(nextCredits);
+        if (navHintEl) navHintEl.textContent = nextCredits + " left";
+        if (acctValEl) acctValEl.textContent = nextCredits + " / 1";
+        btn.outerHTML = '<span class="pill-badge" style="background:var(--ok-bg);color:var(--ok-fg);margin:0">✅ Claimed for ' + (data.bonusMonth || "this month") + '</span>';
+        if (statusEl) {
+          statusEl.className = "alert ok";
+          statusEl.style.marginBlockEnd = "0";
+          statusEl.textContent = "🎉 +1 Bonus ATS Resume Credit added! Your Leaderboard XP & Tier remain 100% intact.";
+        }
+      } else {
+        if (res.status === 409) {
+          btn.outerHTML = '<span class="pill-badge" style="background:var(--ok-bg);color:var(--ok-fg);margin:0">✅ Already Claimed This Month</span>';
+        } else {
+          btn.disabled = false;
+          btn.textContent = orig;
+        }
+        if (statusEl) {
+          statusEl.className = "alert warn";
+          statusEl.style.marginBlockEnd = "0";
+          statusEl.textContent = data.error || "Could not claim bonus credit yet.";
+        }
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = orig;
+      if (statusEl) {
+        statusEl.className = "alert err";
+        statusEl.style.marginBlockEnd = "0";
+        statusEl.textContent = "Network error while claiming bonus credit. Please retry.";
+      }
+    }
+  });
+})();
+</script>`;
+
+function renderLearnToEarnBonusCard(student, stats = {}) {
+  const totalXp = Number(stats?.totalXp || 0);
+  const quizPassed = Number(stats?.quizPassedCount || 0);
+  const currentMonthIST = getISTDate().date.slice(0, 7);
+  const claimed = Boolean(stats?.bonusClaimedThisMonth);
+  const xpReady = totalXp >= 250;
+  const quizReady = quizPassed >= 1;
+  const eligible = xpReady && quizReady;
+
+  let actionHtml = "";
+  if (claimed) {
+    actionHtml = `<span class="pill-badge" style="background:var(--ok-bg);color:var(--ok-fg);margin:0">✅ Claimed for ${escHtml(currentMonthIST)} · Next bonus next month</span>`;
+  } else if (eligible) {
+    actionHtml = `<button type="button" id="btn-claim-bonus-credit" class="btn-primary" style="inline-size:auto;padding:10px 20px">🎁 Claim +1 Bonus ATS Credit</button>`;
+  } else {
+    const missingText = !xpReady && !quizReady
+      ? `${250 - totalXp} XP &amp; 1 Passed Quiz needed`
+      : !xpReady
+        ? `${250 - totalXp} more XP needed`
+        : "Pass 1 Quiz (>=70%) needed";
+    actionHtml = `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+      <button type="button" id="btn-claim-bonus-credit" class="btn-primary" style="inline-size:auto;padding:10px 20px" disabled>🎁 Claim +1 Bonus ATS Credit</button>
+      <span class="pill-badge" style="background:var(--warn-bg);color:var(--warn-fg);margin:0">⏳ ${missingText}</span>
+    </div>`;
+  }
+
+  return `<section class="l2e-card" aria-labelledby="l2e-bonus-heading">
+    <div class="ws-sec-hdr" style="margin-bottom:0">
+      <div class="ws-sec-title">
+        <span class="icon-badge solid" aria-hidden="true">🎁</span>
+        <div>
+          <span class="pill-badge" style="background:var(--brand-soft);color:#0a2463;margin-block-end:4px">Learn-to-Earn Perk · Zero Rank Loss</span>
+          <h2 id="l2e-bonus-heading" style="font-size:1.12rem;margin:0;color:#0a2463">🎁 Learn-to-Earn Bonus ATS Credit</h2>
+        </div>
+      </div>
+      <span class="hub-pill" style="background:#ffffff;border-color:#0a2463;color:#0a2463">Cycle: ${escHtml(currentMonthIST)} (IST)</span>
+    </div>
+    <p style="font-size:.86rem;color:var(--muted);margin:0">
+      Study lessons &amp; pass skill quizzes to unlock <strong>+1 Bonus ATS Resume Credit</strong> every month. Claiming <strong>never deducts</strong> from your Total XP or Leaderboard Rank!
+    </p>
+    <div class="l2e-meters">
+      <div class="l2e-meter">
+        <div class="l2e-meter-top">
+          <span>⚡ Total XP Milestone</span>
+          <strong>${totalXp} / 250 XP</strong>
+        </div>
+        <progress class="ats-bar" max="250" value="${Math.min(250, totalXp)}"></progress>
+        <span style="font-size:.76rem;color:${xpReady ? "var(--ok-fg)" : "var(--muted)"};font-weight:700">${xpReady ? "✅ 250 XP Milestone Reached" : `${Math.max(0, 250 - totalXp)} XP remaining`}</span>
+      </div>
+      <div class="l2e-meter">
+        <div class="l2e-meter-top">
+          <span>✅ Quiz Mastery</span>
+          <strong>${quizPassed} / 1 Quiz Passed</strong>
+        </div>
+        <progress class="ats-bar" max="1" value="${Math.min(1, quizPassed)}"></progress>
+        <span style="font-size:.76rem;color:${quizReady ? "var(--ok-fg)" : "var(--muted)"};font-weight:700">${quizReady ? "✅ Skill Quiz Passed (>=70%)" : "Pass 1 Tech or Topic Quiz (>=70%)"}</span>
+      </div>
+    </div>
+    <div class="l2e-foot">
+      ${actionHtml}
+      <a class="btn-secondary" href="/learn">🏆 Earn XP &amp; Take Quiz →</a>
+    </div>
+    <div id="l2e-claim-status" role="status" aria-live="polite"></div>
+  </section>`;
+}
+
 function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [], savedMsg = "", stats = {}) {
   const tab = ["profile", "credits", "settings"].includes(activeTab) ? activeTab : "profile";
   const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
@@ -3447,7 +3600,7 @@ function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [
       </div>
       <div class="score-cards" style="margin-block:14px">
         <div class="score-tile">
-          <strong>${creditsLeft} / 1</strong>
+          <strong id="credits-left-val">${creditsLeft} / 1</strong>
           <span style="font-size:12.5px;color:var(--muted)">Monthly ATS Resume Credits Left</span>
         </div>
         <div class="score-tile">
@@ -3463,6 +3616,10 @@ function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [
         💡 <strong>How credits work:</strong> Checking your ATS Score % and reading all 14+ Career Roadmaps are <strong>100% unlimited &amp; free</strong>. Creating a full AI-rewritten ATS Resume uses <strong>1 credit</strong> and automatically refreshes to 1 free credit every new month. Remember to download your PDF right away — we never store your resume files!
       </div>
     </section>
+
+    <div style="margin-block-start:18px">
+      ${renderLearnToEarnBonusCard(student, stats)}
+    </div>
 
     <section class="panel" style="margin-block-start:18px" aria-labelledby="cred-hist-heading">
       <h2 id="cred-hist-heading" style="font-size:18px">Recent ATS Resume Optimizations</h2>
@@ -3538,6 +3695,7 @@ ${renderWorkspaceShell(student, {
   ${tabBodyHtml}`,
 })}
 ${ACCOUNT_MENU_SCRIPT}
+${tab === "credits" ? LEARN_TO_EARN_SCRIPT : ""}
 </body></html>`;
 }
 
@@ -4377,6 +4535,8 @@ ${renderWorkspaceShell(student, {
     </div>
   </section>
 
+  ${renderLearnToEarnBonusCard(student, stats)}
+
   <section class="panel" aria-labelledby="lb-table-heading">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px">
       <div class="filter-strip" style="margin:0;padding:0">
@@ -4411,6 +4571,479 @@ ${renderWorkspaceShell(student, {
   `,
 })}
 ${ACCOUNT_MENU_SCRIPT}
+${LEARN_TO_EARN_SCRIPT}
+</body></html>`;
+}
+
+function renderPlaygroundHtml(student, stats = {}) {
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Live Code Playground (HTML/JS, SQL, Python 3) – IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body class="has-ws-rail">
+${renderStudentTopbar(student, { activePage: "playground", brandSub: "Live Code Playground", hasRail: true, stats })}
+${renderWorkspaceShell(student, {
+  activeNav: "playground",
+  stats,
+  bodyHtml: `
+  <section class="panel" style="border:1.5px solid #0a2463" aria-labelledby="pg-heading">
+    <div class="ws-sec-hdr" style="margin-bottom:8px">
+      <div class="ws-sec-title">
+        <span class="icon-badge solid lg" aria-hidden="true">🧪</span>
+        <div>
+          <span class="pill-badge" style="background:var(--brand-soft);color:#0a2463;margin-block-end:6px">100% Browser Sandbox · Zero Server Execution</span>
+          <h1 id="pg-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800;margin-block-end:4px;color:#0a2463">Live Code Playground</h1>
+          <p style="font-size:.88rem;color:var(--muted)">Practice HTML/CSS/JS UI components, run real SQLite queries with <code>sql.js</code> WASM, and test Python 3 scripts via <code>Pyodide</code> right in your browser.</p>
+        </div>
+      </div>
+      <a class="btn-secondary" href="/learn">🏆 Back to Learn Techs</a>
+    </div>
+  </section>
+
+  <section aria-label="Playground workspace">
+    <div class="tab-bar" focusgroup="tablist nomemory" aria-label="Playground language modes">
+      <button type="button" class="tab-btn" id="pg-tab-web" aria-selected="true" focusgroupstart>🌐 HTML / CSS / JS Live Sandbox</button>
+      <button type="button" class="tab-btn" id="pg-tab-sql">🗄️ SQL Interactive Lab (sql.js)</button>
+      <button type="button" class="tab-btn" id="pg-tab-py">🐍 Python 3 Scratchpad (Pyodide)</button>
+    </div>
+
+    <div role="tabpanel" aria-labelledby="pg-tab-web" tabindex="0">
+      <div class="tab-panel-card">
+        <div class="pg-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:.82rem;font-weight:800;color:#0a2463">Presets:</span>
+            <button type="button" class="btn-secondary pg-web-preset" data-preset="hero" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">Portfolio Hero</button>
+            <button type="button" class="btn-secondary pg-web-preset" data-preset="pricing" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">Flexbox Pricing Card</button>
+            <button type="button" class="btn-secondary pg-web-preset" data-preset="fetch" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">Fetch JSON Card</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button type="button" id="pg-web-run" class="btn-primary" style="inline-size:auto;padding:9px 18px">▶ Run Code</button>
+          </div>
+        </div>
+        <div class="pg-split">
+          <div class="pg-pane">
+            <label for="pg-web-code" style="font-size:.84rem;font-weight:800;color:#0a2463">HTML / CSS / JS Editor</label>
+            <textarea id="pg-web-code" class="pg-editor" spellcheck="false" autocomplete="off"></textarea>
+          </div>
+          <div class="pg-pane">
+            <span style="font-size:.84rem;font-weight:800;color:#0a2463">Live Sandboxed Preview</span>
+            <iframe id="pg-web-frame" class="pg-iframe" sandbox="allow-scripts" title="HTML CSS JS Live Sandbox Preview"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" aria-labelledby="pg-tab-sql" hidden="until-found">
+      <div class="tab-panel-card">
+        <div class="pg-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:.82rem;font-weight:800;color:#0a2463">Sample Queries:</span>
+            <button type="button" class="btn-secondary pg-sql-preset" data-sql="join" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">JOIN Jobs &amp; Employees</button>
+            <button type="button" class="btn-secondary pg-sql-preset" data-sql="groupby" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">GROUP BY City</button>
+            <button type="button" class="btn-secondary pg-sql-preset" data-sql="create" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">CREATE TABLE + INSERT</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button type="button" id="pg-sql-reset" class="btn-secondary" style="min-block-size:40px;padding:8px 14px;font-size:.82rem">↺ Reset Sample DB</button>
+            <button type="button" id="pg-sql-run" class="btn-primary" style="inline-size:auto;padding:9px 18px">▶ Run SQL</button>
+          </div>
+        </div>
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:10px">
+          Pre-seeded tables: <code>employees(id, name, role, city, salary_lpa, job_id)</code> and <code>jobs(id, company, title, city, min_xp)</code>. <code>sql.js</code> WebAssembly loads lazily on your first SQL run.
+        </p>
+        <div class="pg-split">
+          <div class="pg-pane">
+            <label for="pg-sql-code" style="font-size:.84rem;font-weight:800;color:#0a2463">SQLite Query Editor</label>
+            <textarea id="pg-sql-code" class="pg-editor" spellcheck="false" autocomplete="off">SELECT e.name, e.role, j.company, j.city, e.salary_lpa
+FROM employees e
+INNER JOIN jobs j ON e.job_id = j.id
+WHERE e.salary_lpa >= 4.5
+ORDER BY e.salary_lpa DESC;</textarea>
+          </div>
+          <div class="pg-pane">
+            <span style="font-size:.84rem;font-weight:800;color:#0a2463">Query Results</span>
+            <div id="pg-sql-status" role="status" aria-live="polite" style="font-size:.82rem;color:var(--muted);font-weight:700">Click "▶ Run SQL" to initialize sql.js and execute your query.</div>
+            <div id="pg-sql-table-host" class="pg-sql-table-wrap" hidden></div>
+            <pre id="pg-sql-console" class="pg-console">Ready. Pre-seeded IT fresher database awaits your first query.</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div role="tabpanel" aria-labelledby="pg-tab-py" hidden="until-found">
+      <div class="tab-panel-card">
+        <div class="pg-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:.82rem;font-weight:800;color:#0a2463">Snippets:</span>
+            <button type="button" class="btn-secondary pg-py-preset" data-py="comp" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">Lists &amp; Dicts</button>
+            <button type="button" class="btn-secondary pg-py-preset" data-py="twosum" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">Two-Sum Interview</button>
+            <button type="button" class="btn-secondary pg-py-preset" data-py="filter" style="min-block-size:38px;padding:6px 12px;font-size:.8rem">Skill Match Filter</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <button type="button" id="pg-py-run" class="btn-primary" style="inline-size:auto;padding:9px 18px">🐍 Run Python 3</button>
+          </div>
+        </div>
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:10px">
+          Real CPython 3 runtime via <code>Pyodide</code> WebAssembly — loaded lazily ONLY when you click <strong>"🐍 Run Python 3"</strong>.
+        </p>
+        <div class="pg-split">
+          <div class="pg-pane">
+            <label for="pg-py-code" style="font-size:.84rem;font-weight:800;color:#0a2463">Python 3 Script</label>
+            <textarea id="pg-py-code" class="pg-editor" spellcheck="false" autocomplete="off">jobs = [
+    {"role": "Python Fresher", "city": "Ahmedabad", "lpa": 4.8},
+    {"role": "SQL Analyst", "city": "Pune", "lpa": 5.2},
+    {"role": "FastAPI Intern", "city": "Ahmedabad", "lpa": 3.6},
+]
+
+ahm_roles = [f"{j['role']} ({j['lpa']} LPA)" for j in jobs if j["city"] == "Ahmedabad"]
+avg_lpa = sum(j["lpa"] for j in jobs) / len(jobs)
+
+print("Ahmedabad Roles:", ahm_roles)
+print(f"Average Package: {avg_lpa:.2f} LPA")</textarea>
+          </div>
+          <div class="pg-pane">
+            <span style="font-size:.84rem;font-weight:800;color:#0a2463">Python 3 Console (stdout / stderr)</span>
+            <div id="pg-py-status" role="status" aria-live="polite" style="font-size:.82rem;color:var(--muted);font-weight:700">Pyodide stays unloaded until you click "🐍 Run Python 3".</div>
+            <progress id="pg-py-progress" class="ats-bar" hidden></progress>
+            <pre id="pg-py-console" class="pg-console">Click "🐍 Run Python 3" to run real Python 3 in WebAssembly.</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  `,
+})}
+${ACCOUNT_MENU_SCRIPT}
+<script>
+(function(){
+  const tabBar = document.querySelector('.tab-bar[aria-label="Playground language modes"]');
+  const tabBtns = tabBar ? Array.from(tabBar.querySelectorAll('.tab-btn')) : [];
+  const panels = Array.from(document.querySelectorAll('[aria-label="Playground workspace"] > [role="tabpanel"]'));
+  const hasFocusGroup = Object.hasOwn(HTMLElement.prototype, "focusGroup");
+  if (tabBar && !hasFocusGroup) {
+    tabBar.setAttribute("role", "tablist");
+    tabBtns.forEach((btn, idx) => {
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("tabindex", idx === 0 ? "0" : "-1");
+    });
+  }
+  function activateTab(idx) {
+    tabBtns.forEach((btn, i) => {
+      const sel = i === idx;
+      btn.setAttribute("aria-selected", String(sel));
+      btn.toggleAttribute("focusgroupstart", sel);
+      if (!hasFocusGroup) btn.setAttribute("tabindex", sel ? "0" : "-1");
+      if (panels[i]) {
+        if (sel) {
+          panels[i].removeAttribute("hidden");
+          panels[i].setAttribute("tabindex", "0");
+        } else {
+          panels[i].setAttribute("hidden", "until-found");
+          panels[i].removeAttribute("tabindex");
+        }
+      }
+    });
+  }
+  tabBtns.forEach((btn, i) => {
+    btn.addEventListener("click", () => {
+      activateTab(i);
+      btn.scrollIntoView?.({ block: "nearest", inline: "nearest", container: "nearest" });
+    });
+    btn.addEventListener("keydown", (e) => {
+      let next = -1;
+      if (e.key === "ArrowRight") next = (i + 1) % tabBtns.length;
+      else if (e.key === "ArrowLeft") next = (i - 1 + tabBtns.length) % tabBtns.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = tabBtns.length - 1;
+      if (next >= 0) {
+        e.preventDefault();
+        tabBtns[next].focus();
+        activateTab(next);
+      }
+    });
+  });
+  panels.forEach((p, i) => p.addEventListener("beforematch", () => activateTab(i)));
+
+  const WEB_PRESETS = {
+    hero: [
+      '<!DOCTYPE html>',
+      '<html lang="en"><head><meta charset="UTF-8"><style>',
+      '  body { margin: 0; font-family: system-ui, sans-serif; background: #f6f8fc; color: #0a1931; padding: 24px; }',
+      '  .hero { background: #ffffff; border: 1.5px solid #0a2463; border-radius: 16px; padding: 24px; box-shadow: 0 8px 24px rgba(10,36,99,.08); }',
+      '  .tag { display: inline-block; background: #eef3fb; color: #0a2463; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }',
+      '  h1 { margin: 10px 0 6px; font-size: 22px; color: #0a2463; }',
+      '  button { margin-top: 12px; background: #0a2463; color: #fff; border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700; cursor: pointer; }',
+      '</style></head><body>',
+      '  <section class="hero">',
+      '    <span class="tag">Fresher Portfolio 2026</span>',
+      '    <h1>Hi, I build FastAPI &amp; SQL Backends</h1>',
+      '    <p id="msg">Open to Python &amp; Full-Stack fresher roles in Ahmedabad &amp; Pune.</p>',
+      '    <button type="button" onclick="document.querySelector(&quot;#msg&quot;).textContent=&quot;✅ Recruiter Ping Sent!&quot;">Say Hello 👋</button>',
+      '  </section>',
+      '</body></html>'
+    ].join("\\n"),
+    pricing: [
+      '<!DOCTYPE html>',
+      '<html lang="en"><head><meta charset="UTF-8"><style>',
+      '  body { margin: 0; font-family: system-ui, sans-serif; background: #f6f8fc; padding: 20px; }',
+      '  .grid { display: flex; gap: 12px; flex-wrap: wrap; }',
+      '  .card { flex: 1 1 180px; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 16px; }',
+      '  .card.pro { border: 2px solid #0a2463; background: #eef3fb; }',
+      '  .price { font-size: 24px; font-weight: 800; color: #0a2463; margin: 6px 0; }',
+      '  ul { padding-left: 18px; margin: 8px 0 0; font-size: 13px; color: #334155; }',
+      '</style></head><body>',
+      '  <div class="grid">',
+      '    <article class="card"><strong>Starter</strong><div class="price">₹0 / mo</div><ul><li>Unlimited ATS Checks</li><li>17 Career Roadmaps</li></ul></article>',
+      '    <article class="card pro"><strong>Learn-to-Earn</strong><div class="price">250 XP</div><ul><li>+1 Bonus ATS Credit</li><li>Zero Rank Deduction</li></ul></article>',
+      '  </div>',
+      '</body></html>'
+    ].join("\\n"),
+    fetch: [
+      '<!DOCTYPE html>',
+      '<html lang="en"><head><meta charset="UTF-8"><style>',
+      '  body { margin: 0; font-family: system-ui, sans-serif; background: #f6f8fc; padding: 20px; color: #0a1931; }',
+      '  .card { background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid #0a2463; border-radius: 12px; padding: 12px 14px; margin-top: 10px; }',
+      '  button { background: #0a2463; color: #fff; border: 0; border-radius: 999px; padding: 8px 16px; font-weight: 700; cursor: pointer; }',
+      '</style></head><body>',
+      '  <button type="button" id="load">Load JSON Jobs</button>',
+      '  <div id="out"></div>',
+      '  <script>',
+      '    const payload = [{ role: "Python Trainee", city: "Ahmedabad" }, { role: "SQL Analyst", city: "Pune" }];',
+      '    document.getElementById("load").addEventListener("click", async () => {',
+      '      const res = await fetch("data:application/json," + encodeURIComponent(JSON.stringify(payload)));',
+      '      const data = await res.json();',
+      '      document.getElementById("out").innerHTML = data.map(j => "<div class=\\"card\\"><strong>" + j.role + "</strong> · " + j.city + "</div>").join("");',
+      '    });',
+      '  <\\/script>',
+      '</body></html>'
+    ].join("\\n"),
+  };
+
+  const webEditor = document.getElementById("pg-web-code");
+  const webFrame = document.getElementById("pg-web-frame");
+  const webRunBtn = document.getElementById("pg-web-run");
+  function runWebSandbox() {
+    if (!webEditor || !webFrame) return;
+    webFrame.srcdoc = webEditor.value;
+  }
+  if (webEditor) {
+    webEditor.value = WEB_PRESETS.hero;
+    runWebSandbox();
+  }
+  webRunBtn?.addEventListener("click", runWebSandbox);
+  document.querySelectorAll(".pg-web-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-preset") || "hero";
+      if (webEditor && WEB_PRESETS[key]) {
+        webEditor.value = WEB_PRESETS[key];
+        runWebSandbox();
+      }
+    });
+  });
+
+  const SQL_PRESETS = {
+    join: "SELECT e.name, e.role, j.company, j.city, e.salary_lpa\\nFROM employees e\\nINNER JOIN jobs j ON e.job_id = j.id\\nWHERE e.salary_lpa >= 4.5\\nORDER BY e.salary_lpa DESC;",
+    groupby: "SELECT city, COUNT(*) AS hires, ROUND(AVG(salary_lpa), 2) AS avg_lpa\\nFROM employees\\nGROUP BY city\\nORDER BY avg_lpa DESC;",
+    create: "CREATE TABLE IF NOT EXISTS projects (id INTEGER PRIMARY KEY, title TEXT, stack TEXT);\\nINSERT INTO projects (title, stack) VALUES ('ATS Matcher', 'Python + SQL'), ('Live Sandbox', 'HTML + WASM');\\nSELECT * FROM projects;",
+  };
+  const SEED_SQL = [
+    "DROP TABLE IF EXISTS employees;",
+    "DROP TABLE IF EXISTS jobs;",
+    "CREATE TABLE jobs (id INTEGER PRIMARY KEY, company TEXT, title TEXT, city TEXT, min_xp INTEGER);",
+    "INSERT INTO jobs VALUES (1, 'FinStack Labs', 'Python Backend Trainee', 'Ahmedabad', 250);",
+    "INSERT INTO jobs VALUES (2, 'DataPulse Tech', 'Junior SQL Analyst', 'Pune', 150);",
+    "INSERT INTO jobs VALUES (3, 'CloudScale Systems', 'Full-Stack Fresher', 'Bangalore', 300);",
+    "CREATE TABLE employees (id INTEGER PRIMARY KEY, name TEXT, role TEXT, city TEXT, salary_lpa REAL, job_id INTEGER);",
+    "INSERT INTO employees VALUES (101, 'Kavya', 'Python Trainee', 'Ahmedabad', 4.8, 1);",
+    "INSERT INTO employees VALUES (102, 'Rohan', 'SQL Analyst', 'Pune', 5.2, 2);",
+    "INSERT INTO employees VALUES (103, 'Meera', 'Full-Stack Dev', 'Bangalore', 6.0, 3);",
+    "INSERT INTO employees VALUES (104, 'Dev', 'QA Automation', 'Ahmedabad', 4.2, 1);",
+  ].join("\\n");
+
+  let sqlInitPromise = null;
+  let sqlDb = null;
+  function loadScriptOnce(src, globalCheck) {
+    if (globalCheck()) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Failed to load " + src));
+      document.head.appendChild(s);
+    });
+  }
+  async function ensureSqlDb(reset = false) {
+    if (!sqlInitPromise) {
+      sqlInitPromise = (async () => {
+        await loadScriptOnce("https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js", () => typeof window.initSqlJs === "function");
+        const SQL = await window.initSqlJs({
+          locateFile: (file) => "https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/" + file,
+        });
+        sqlDb = new SQL.Database();
+        sqlDb.run(SEED_SQL);
+        return sqlDb;
+      })();
+    }
+    await sqlInitPromise;
+    if (reset && sqlDb) {
+      sqlDb.run(SEED_SQL);
+    }
+    return sqlDb;
+  }
+
+  const sqlEditor = document.getElementById("pg-sql-code");
+  const sqlStatus = document.getElementById("pg-sql-status");
+  const sqlTableHost = document.getElementById("pg-sql-table-host");
+  const sqlConsole = document.getElementById("pg-sql-console");
+  function renderSqlResults(results) {
+    if (!sqlTableHost || !sqlConsole) return;
+    sqlTableHost.innerHTML = "";
+    if (!results || !results.length) {
+      sqlTableHost.hidden = true;
+      sqlConsole.textContent = "✅ Statement executed successfully (0 result rows returned).";
+      return;
+    }
+    const first = results[0];
+    const tbl = document.createElement("table");
+    tbl.className = "acct-table";
+    const cap = document.createElement("caption");
+    cap.style.cssText = "text-align:start;padding:8px 12px;font-weight:800;color:#0a2463;font-size:.82rem";
+    cap.textContent = "Query Output (" + first.values.length + " rows)";
+    tbl.appendChild(cap);
+    const thead = document.createElement("thead");
+    const trH = document.createElement("tr");
+    first.columns.forEach((col) => {
+      const th = document.createElement("th");
+      th.setAttribute("scope", "col");
+      th.textContent = col;
+      trH.appendChild(th);
+    });
+    thead.appendChild(trH);
+    tbl.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    first.values.forEach((row) => {
+      const tr = document.createElement("tr");
+      row.forEach((val) => {
+        const td = document.createElement("td");
+        td.textContent = val === null ? "NULL" : String(val);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tbl.appendChild(tbody);
+    sqlTableHost.appendChild(tbl);
+    sqlTableHost.hidden = false;
+    sqlConsole.textContent = "✅ Returned " + first.values.length + " row(s) across " + first.columns.length + " column(s).";
+  }
+  async function runSqlQuery(resetFirst = false) {
+    if (!sqlEditor || !sqlStatus || !sqlConsole) return;
+    sqlStatus.textContent = "⏳ Loading sql.js WebAssembly & executing SQL…";
+    try {
+      const db = await ensureSqlDb(resetFirst);
+      const res = db.exec(sqlEditor.value);
+      renderSqlResults(res);
+      sqlStatus.textContent = resetFirst ? "✅ Sample DB reset & query executed." : "✅ SQL executed in browser.";
+    } catch (err) {
+      if (sqlTableHost) sqlTableHost.hidden = true;
+      sqlStatus.textContent = "⚠️ SQL Error";
+      sqlConsole.textContent = String(err && err.message ? err.message : err);
+    }
+  }
+  document.getElementById("pg-sql-run")?.addEventListener("click", () => runSqlQuery(false));
+  document.getElementById("pg-sql-reset")?.addEventListener("click", () => runSqlQuery(true));
+  document.querySelectorAll(".pg-sql-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.getAttribute("data-sql");
+      if (sqlEditor && SQL_PRESETS[k]) sqlEditor.value = SQL_PRESETS[k];
+    });
+  });
+
+  const PY_PRESETS = {
+    comp: [
+      'jobs = [',
+      '    {"role": "Python Fresher", "city": "Ahmedabad", "lpa": 4.8},',
+      '    {"role": "SQL Analyst", "city": "Pune", "lpa": 5.2},',
+      '    {"role": "FastAPI Intern", "city": "Ahmedabad", "lpa": 3.6},',
+      ']',
+      'ahm_roles = [j["role"] + " (" + str(j["lpa"]) + " LPA)" for j in jobs if j["city"] == "Ahmedabad"]',
+      'print("Ahmedabad Roles:", ahm_roles)',
+    ].join("\\n"),
+    twosum: [
+      'def two_sum(nums: list[int], target: int) -> tuple[int, int] | None:',
+      '    seen = {}',
+      '    for i, n in enumerate(nums):',
+      '        need = target - n',
+      '        if need in seen:',
+      '            return (seen[need], i)',
+      '        seen[n] = i',
+      '    return None',
+      '',
+      'print("Indices:", two_sum([2, 7, 11, 15], 9))',
+    ].join("\\n"),
+    filter: [
+      'resume_skills = {"python", "sql", "git", "fastapi"}',
+      'job_req = {"python", "sql", "docker", "fastapi"}',
+      'matched = sorted(resume_skills & job_req)',
+      'missing = sorted(job_req - resume_skills)',
+      'fit_pct = round(len(matched) / len(job_req) * 100)',
+      'print(f"Fit: {fit_pct}% | Matched: {matched} | Missing: {missing}")',
+    ].join("\\n"),
+  };
+
+  let pyodidePromise = null;
+  async function ensurePyodide() {
+    if (!pyodidePromise) {
+      pyodidePromise = (async () => {
+        await loadScriptOnce("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js", () => typeof window.loadPyodide === "function");
+        return await window.loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" });
+      })();
+    }
+    return pyodidePromise;
+  }
+
+  const pyEditor = document.getElementById("pg-py-code");
+  const pyRunBtn = document.getElementById("pg-py-run");
+  const pyStatus = document.getElementById("pg-py-status");
+  const pyProgress = document.getElementById("pg-py-progress");
+  const pyConsole = document.getElementById("pg-py-console");
+
+  pyRunBtn?.addEventListener("click", async () => {
+    if (!pyEditor || !pyConsole || !pyStatus) return;
+    pyRunBtn.disabled = true;
+    if (pyProgress) pyProgress.hidden = false;
+    pyStatus.textContent = "⏳ Loading Pyodide Python 3 WebAssembly runtime…";
+    try {
+      const py = await ensurePyodide();
+      if (pyProgress) pyProgress.hidden = true;
+      pyStatus.textContent = "🐍 Running Python 3…";
+      let outBuf = [];
+      py.setStdout({ batched: (msg) => outBuf.push(msg) });
+      py.setStderr({ batched: (msg) => outBuf.push("[stderr] " + msg) });
+      const result = await py.runPythonAsync(pyEditor.value);
+      if (result !== undefined && result !== null && !outBuf.length) {
+        outBuf.push(String(result));
+      }
+      pyConsole.textContent = outBuf.length ? outBuf.join("\\n") : "(Finished with no stdout output)";
+      pyStatus.textContent = "✅ Executed in browser Python 3 (Pyodide)";
+    } catch (err) {
+      if (pyProgress) pyProgress.hidden = true;
+      pyStatus.textContent = "⚠️ Python Error";
+      pyConsole.textContent = String(err && err.message ? err.message : err);
+    } finally {
+      pyRunBtn.disabled = false;
+    }
+  });
+  document.querySelectorAll(".pg-py-preset").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const k = btn.getAttribute("data-py");
+      if (pyEditor && PY_PRESETS[k]) pyEditor.value = PY_PRESETS[k];
+    });
+  });
+})();
+</script>
 </body></html>`;
 }
 
@@ -6074,6 +6707,15 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         return studentHtmlResponse(html);
       }
 
+      if (request.method === "GET" && url.pathname === "/playground") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        return studentHtmlResponse(renderPlaygroundHtml(student, stats));
+      }
+
       if (request.method === "GET" && url.pathname === "/interview-prep") {
         const student = await getStudentSession(request, env);
         if (!student) {
@@ -6153,6 +6795,77 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         if (!refId || !env.DB) return Response.json({ ok: false }, { status: 400 });
         const res = await awardStudentXp(env, student, "lesson_read", refId, 10);
         return Response.json({ ok: true, ...res });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/xp/redeem-credit") {
+        const student = await getStudentSession(request, env);
+        if (!student) return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+        if (!env.DB) return Response.json({ ok: false, error: "Database missing" }, { status: 500 });
+        await ensureStudentTable(env);
+
+        const { date: istDate, timestamp } = getISTDate();
+        const currentMonthIST = istDate.slice(0, 7);
+
+        const xpRow = await env.DB.prepare("SELECT total_xp FROM student_xp WHERE email = ?")
+          .bind(student.email)
+          .first();
+        const totalXp = Number(xpRow?.total_xp || 0);
+
+        const quizRow = await env.DB.prepare(
+          `SELECT
+            (SELECT COUNT(*) FROM mcq_attempts WHERE email = ? AND passed = 1) AS mcqPassed,
+            (SELECT COUNT(*) FROM tech_progress WHERE email = ? AND qualified = 1) AS techQualified`
+        )
+          .bind(student.email, student.email)
+          .first();
+        const passedQuizzes = Number(quizRow?.mcqPassed || 0) + Number(quizRow?.techQualified || 0);
+
+        if (totalXp < 250 || passedQuizzes < 1) {
+          return Response.json(
+            {
+              ok: false,
+              error: totalXp < 250
+                ? `Need at least 250 Total XP to unlock your monthly bonus credit (currently ${totalXp} / 250 XP).`
+                : "Pass at least 1 Tech or Topic Quiz (>=70%) to unlock your monthly bonus credit.",
+              totalXp,
+              passedQuizzes,
+            },
+            { status: 403 }
+          );
+        }
+
+        const eventKey = `bonus_credit:${student.email}:${currentMonthIST}`;
+        const ins = await env.DB.prepare(
+          "INSERT OR IGNORE INTO xp_events (email, event_type, ref_id, xp_delta, event_key, created_at_ist) VALUES (?, 'bonus_credit', ?, 0, ?, ?)"
+        )
+          .bind(student.email, currentMonthIST, eventKey, timestamp)
+          .run();
+
+        if (!ins.meta?.changes) {
+          return Response.json(
+            {
+              ok: false,
+              error: `You already claimed your monthly Learn-to-Earn bonus credit for ${currentMonthIST}`,
+            },
+            { status: 409 }
+          );
+        }
+
+        await env.DB.prepare(
+          "UPDATE student_accounts SET ats_credits_left = ats_credits_left + 1 WHERE email = ?"
+        )
+          .bind(student.email)
+          .run();
+
+        const fresh = await env.DB.prepare("SELECT ats_credits_left FROM student_accounts WHERE email = ?")
+          .bind(student.email)
+          .first();
+        const creditsLeft = Number(fresh?.ats_credits_left ?? (Number(student.ats_credits_left ?? 1) + 1));
+        return Response.json({
+          ok: true,
+          creditsLeft,
+          bonusMonth: currentMonthIST,
+        });
       }
 
       if (request.method === "POST" && url.pathname === "/api/quiz/submit") {

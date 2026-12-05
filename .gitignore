@@ -19,6 +19,8 @@ data/seed_*_lessons.sql
 data/seed_tech_mcqs.sql
 scripts/lessons_data/
 scripts/mcq_data/
+scripts/fullstack_data/
+scripts/ai_ml_data/
 .dev.vars
 **/.dev.vars
 *.dev.vars

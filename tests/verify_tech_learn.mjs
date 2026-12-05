@@ -3,6 +3,7 @@ import vm from "node:vm";
 import {
   TECH_TRACKS,
   LEVEL_ORDER,
+  LEVEL_META,
   TECH_LEARN_CSS,
   renderTechLearnHubHtml,
   renderTechLevelHtml,
@@ -89,14 +90,16 @@ function assertSingleH1AndLandmarks(html, label) {
   assert.ok(html.includes("<nav"), `${label}: missing <nav> landmark`);
 }
 
-// 1. Verify all 8 technologies exist
+// 1. Verify all 8 technologies & LEVEL_META exist
 assert.deepEqual(Object.keys(TECH_TRACKS), EXPECTED_TECHS, "Expected exact 8 core technologies");
+assert.deepEqual(Object.keys(LEVEL_META), LEVEL_ORDER, "Expected LEVEL_META keys to match LEVEL_ORDER");
 
 // 2. Verify /learn hub rendering
 const hubHtml = renderTechLearnHubHtml(mockStudent, mockProgress, mockStats, mockHelpers);
 assert.ok(hubHtml.startsWith("<!DOCTYPE html>"), "Hub must start with <!DOCTYPE html>");
 assert.ok(hubHtml.includes('<meta name="color-scheme" content="light">'), "Hub must enforce Always-Light color-scheme");
 assert.ok(hubHtml.includes("#0a2463"), "Hub must include Deep Classic Navy #0a2463 token");
+assert.ok(hubHtml.includes("Technology-Wise 3-Level Learning Hub"), "Hub must render main heading");
 assert.ok(hubHtml.includes('aria-label="Breadcrumb"'), "Hub must include Breadcrumb landmark");
 assert.ok(!hubHtml.includes("<script>alert(1)</script>"), "Hub must escape XSS in student name");
 assertCleanScriptTags(hubHtml, "Hub");
@@ -139,21 +142,48 @@ for (const slug of EXPECTED_TECHS) {
     assert.ok(html.includes("#0a2463"), `${label}: missing #0a2463 Navy styling`);
     assert.ok(html.includes('aria-label="Breadcrumb"'), `${label}: missing breadcrumb`);
     assert.ok(html.includes('role="tablist"'), `${label}: missing accessible tablist`);
+    assert.ok(html.includes('focusgroup="tablist nomemory"'), `${label}: missing focusgroup="tablist nomemory"`);
+    assert.ok(html.includes("focusgroupstart"), `${label}: missing focusgroupstart on initial tab`);
     assert.ok(html.includes('role="tabpanel"'), `${label}: missing tabpanel`);
+    assert.ok(html.includes('hidden="until-found"'), `${label}: missing hidden="until-found"`);
+    assert.ok(html.includes("beforematch"), `${label}: missing beforematch tab sync handler`);
+    assert.ok(html.includes("1. Learn Concepts") && html.includes("2. Live Code Sandbox") && html.includes("3. Exercises &amp; Level Test"), `${label}: missing 3-step Unit Stepper tabs`);
+    assert.ok(html.includes("Next: Try Live Code →") && html.includes("Next: Practice Exercises →"), `${label}: missing stepper CTA buttons`);
     assert.ok(html.includes("Run Code ❯"), `${label}: missing Run Code button`);
     assert.ok(html.includes("Micro-Exercise Checkpoints"), `${label}: missing micro-exercise checkpoints`);
-    assert.ok(html.includes("Take 20-Q Level Quiz (+25 XP)"), `${label}: missing 20-Q quiz launcher`);
+    assert.ok(html.includes("tl-level-mastery-bar"), `${label}: missing Level Mastery Progress Bar`);
+    assert.ok(html.includes("🚀 Take 20-Q Level Quiz (+25 XP)"), `${label}: missing 20-Q quiz launcher`);
     assert.ok(html.includes("/api/tech-quiz/start") && html.includes("/api/tech-quiz/submit"), `${label}: missing quiz API endpoints`);
+    assert.ok(html.includes('href="/playground"'), `${label}: missing /playground link`);
+    assert.ok(html.includes("tl-study-footer"), `${label}: missing study continuity footer`);
+    if (levelKey === "beginner") {
+      assert.ok(html.includes("Next: Intermediate Level →"), `${label}: missing Next Intermediate Level link`);
+    } else if (levelKey === "intermediate") {
+      assert.ok(html.includes("← Previous: Beginner Level") && html.includes("Next: Advanced Level →"), `${label}: missing Prev/Next level links`);
+    } else {
+      assert.ok(html.includes("← Previous: Intermediate Level"), `${label}: missing Previous Intermediate Level link`);
+    }
     assert.ok(!html.includes("<script>alert(1)</script>"), `${label}: unescaped XSS in student name`);
     assertCleanScriptTags(html, label);
     assertSingleH1AndLandmarks(html, label);
 
+    if (slug === "python") {
+      assert.equal(level.codeLab.mode, "pyodide", `${label}: python codeLab must use pyodide mode`);
+      assert.ok(html.includes("🐍 Run Real Python ❯"), `${label}: missing Pyodide run button`);
+      assert.ok(html.includes("tl-btn-pyodide"), `${label}: missing tl-btn-pyodide id`);
+      assert.ok(html.includes("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js"), `${label}: missing Pyodide v0.27.2 CDN lazy-loader`);
+      assert.ok(!html.includes('<script src="https://cdn.jsdelivr.net/pyodide/'), `${label}: Pyodide must be lazy-loaded on click, not eager <script src>`);
+      assert.ok(html.includes("redirect_stdout") && html.includes("traceback.format_exc()"), `${label}: missing Pyodide stdout/traceback capture`);
+    }
     if (slug === "html-css" || slug === "javascript") {
       assert.ok(html.includes('sandbox="allow-scripts"'), `${label}: missing sandbox="allow-scripts" iframe`);
       assert.ok(!html.includes("allow-same-origin"), `${label}: sandbox iframe must not allow-same-origin`);
     }
     if (slug === "sql") {
       assert.ok(html.includes("sql-wasm.js"), `${label}: missing sql.js WebAssembly loader`);
+      if (levelKey === "beginner") {
+        assert.ok(html.includes("✅ Qualified (100%)"), `${label}: missing >= 70 qualification badge`);
+      }
     }
 
     // Verify modular helpers directly
@@ -168,7 +198,10 @@ for (const slug of EXPECTED_TECHS) {
 
 assert.equal(verifiedModules, 24, "Must verify all 8 x 3 = 24 modules");
 assert.ok(TECH_LEARN_CSS.includes("color-scheme:only dark"), "Dark code blocks must scope color-scheme:only dark with background");
+assert.ok(TECH_LEARN_CSS.includes("background:#0b1220"), "Dark code blocks must include #0b1220 background");
+assert.ok(TECH_LEARN_CSS.includes("anchor-name:--tl-active-tab") && TECH_LEARN_CSS.includes("@supports not (position-anchor:--tl-active-tab)"), "Tab underline must use anchor positioning with @supports fallback");
+assert.ok(TECH_LEARN_CSS.includes("@media print"), "TECH_LEARN_CSS must preserve all-visible print styles for hidden=until-found panels");
 
 console.log(`PASS: Verified Tech Learning Hub (/learn) + all ${verifiedModules} modules (8 technologies x 3 levels).`);
 console.log(`Tracks: ${EXPECTED_TECHS.join(", ")}`);
-console.log(`Checks: light color-scheme, #0a2463 Navy tokens, ARIA landmarks/tabs, <iframe sandbox="allow-scripts">, sql.js Wasm, 24x solutionCode regex validations, XSS escaping, <script> tag balance.`);
+console.log(`Checks: light color-scheme, #0a2463 Navy tokens, focusgroup="tablist nomemory" + hidden="until-found" + beforematch, Pyodide v0.27.2 lazy-loader, <iframe sandbox="allow-scripts">, sql.js Wasm, /playground & Prev/Next continuity, 24x solutionCode regex validations, XSS escaping, vm.Script syntax.`);
