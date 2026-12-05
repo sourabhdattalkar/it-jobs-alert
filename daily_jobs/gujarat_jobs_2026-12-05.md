@@ -191,6 +191,31 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 Concept Artist / Game Artist / Digital Artist role open for freshers
+
+🏢 Company: Arth-I-Soft Pvt. Ltd. (Software Development Company | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Concept Artist/Game Artist/Digital Artist (0 to 6 months)
+
+🌟 Opportunity to:
+
+* Exposure to latest tools and technologies
+* Training and skill development
+* Long-term career opportunity
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.arthisoft.com/career/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 Creative Social Media & Content Creation Intern
 
 🏢 Company: Bosc Tech Labs (Internship | Gandhinagar)
@@ -226,6 +251,7 @@
 | 5 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Year Experience) | Fresher [Official Career Page] | https://www.hiddenbrains.com/careers.html |
 | 6 | Verve Systems | AI/ML Trainee Developer (0 Years Experience) | Trainee [Official Career Page] | https://www.vervesys.com/company/current-openings/technology/ |
 | 7 | Jansoft Global | Software Developer (Freshers to 2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802 |
-| 8 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 8 | Arth-I-Soft Pvt. Ltd. | Concept Artist/Game Artist/Digital Artist (0 to 6 months) | Trainee / Fresher / Entry Level [Official Career Page] | https://www.arthisoft.com/career/ |
+| 9 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
 
 *Generated on 05 December 2026 | Verified Links Only*
