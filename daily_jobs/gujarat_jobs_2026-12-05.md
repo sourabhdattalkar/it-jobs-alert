@@ -1,0 +1,231 @@
+# 🚨 IT JOBS GUJARAT – Daily Alert | 05 December 2026
+> 🤖 Multi-Source Verified (Career Pages + LinkedIn + Unstop + Master Directory)  
+> 🌐 HTTP 200 Live Checked | ✅ Strict Fresher & 0–2 Yrs Only
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Web Developer & Software Internships / Freshers Openings
+
+🏢 Company: Codizious Technologies (Full Time / Internship | Rajkot)
+📍 Location: Rajkot, Gujarat
+💼 Type: Internship / Fresher [Official Career Page]
+⏳ Duration: Full Time / Internship
+
+🔹 Open Positions:
+
+* Web Developer (Full Time / Internship)
+* Flutter Developer (Full Time / Internship)
+* AI / ML Engineer (Full Time / Internship)
+* UI/UX Designer (Full Time / Internship)
+* Digital Marketing Executive (Full Time / Internship)
+* IT Trainer / Faculty (Full Time / Part Time)
+* Full Stack Developer Intern (Internship)
+* Python Developer Intern (Internship)
+* Backoffice Executive (Fresher / Internship)
+* Social Media Executive (Fresher / Internship)
+
+🌟 Opportunity to:
+
+* Competitive salary / Stipend
+* Live projects from day one
+* PPO opportunities
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.codizious.com/career-at-codizious
+📧 Direct Email: hr@codizious.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Azure AI Engineer - Fresher to 1–2 Years
+
+🏢 Company: CodeVyasa (Full Time | Vadodara)
+📍 Location: Vadodara, Gujarat
+💼 Type: Fresher / Entry Level [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Azure AI Engineer (Fresher to 1–2 Years)
+
+🌟 Opportunity to:
+
+* Competitive salary and comprehensive benefits package
+* Free healthcare coverage for employees and dependents
+* Continuous learning and upskilling opportunities
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/azure-ai-engineer-at-codevyasa-4495474035
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Web Designer / Graphic Designer / Frontend Developer (6 Months - 1 Year)
+
+🏢 Company: TEAM TRANQUIL SOFTWARE SOLUTIONS PRIVATE LIMITED (Full Time | Vadodara)
+📍 Location: Vadodara, Gujarat, India
+💼 Type: Entry Level [LinkedIn]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Web Designer / Graphic Designer / Frontend Developer (6 Months- 1 Year)
+
+🌟 Opportunity to:
+
+* Exciting opportunity to work for a fast growing company
+* Immediate Joining Preferred
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/web-designer-graphic-designer-frontend-developer-at-team-tranquil-software-solutions-private-limited-4497334131
+📧 Direct Email: hr@teamtranquil.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Software Craftsperson Intern
+
+🏢 Company: Incubyte (Internship | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat, India
+💼 Type: Internship [LinkedIn]
+⏳ Duration: 6 Months
+
+🔹 Open Positions:
+
+* Software Craftsperson Intern (0 Years / 2026 or 2027 Graduation)
+
+🌟 Opportunity to:
+
+* Stipend of 25k/month
+* Dedicated learning budget
+* Medical and term insurance for you and your family
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/software-craftsperson-intern-at-incubyte-4496261657
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 BUILD THE FUTURE - FRESHER
+
+🏢 Company: Hidden Brains (Fresh Talent | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* BUILD THE FUTURE - FRESHER (0 Year Experience)
+
+🌟 Opportunity to:
+
+* Innovation and smart solutions
+* Mentorship and hands-on experience
+* Inclusive and thriving culture
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.hiddenbrains.com/careers.html
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 AI/ML Trainee Developer
+
+🏢 Company: Verve Systems (Technology | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* AI/ML Trainee Developer (0 Years Experience)
+
+🌟 Opportunity to:
+
+* Innovative Projects
+* Collaborative Culture
+* Career Growth & Learning
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.vervesys.com/company/current-openings/technology/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Software Developer
+
+🏢 Company: Jansoft Global (Entry Level | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Entry Level [LinkedIn]
+⏳ Duration: Full-Time
+
+🔹 Open Positions:
+
+* Software Developer (Freshers to 2 Years)
+
+🌟 Opportunity to:
+
+* Flexible Remote/Ahmedabad options
+* Competitive compensation
+* Opportunity to learn modern development technologies
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Creative Social Media & Content Creation Intern
+
+🏢 Company: Bosc Tech Labs (Internship | Gandhinagar)
+📍 Location: Gandhinagar, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Creative Social Media & Content Creation Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Monthly stipend
+* Opportunity to work on multiple exciting digital products and applications
+* Freedom to experiment with creative ideas and content formats
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://bosctechlabs.com/careers/
+📧 Direct Email: divyaraj.sinh@bosctechlabs.com
+
+---
+
+## 📊 Quick Summary
+
+| # | Company | Role | Type | Apply Link |
+|---|---|---|---|---|
+| 1 | Codizious Technologies | Web Developer (Full Time / Internship) | Internship / Fresher [Official Career Page] | https://www.codizious.com/career-at-codizious |
+| 2 | CodeVyasa | Azure AI Engineer (Fresher to 1–2 Years) | Fresher / Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/azure-ai-engineer-at-codevyasa-4495474035 |
+| 3 | TEAM TRANQUIL SOFTWARE SOLUTIONS PRIVATE LIMITED | Web Designer / Graphic Designer / Frontend Developer (6 Months- 1 Year) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/web-designer-graphic-designer-frontend-developer-at-team-tranquil-software-solutions-private-limited-4497334131 |
+| 4 | Incubyte | Software Craftsperson Intern (0 Years / 2026 or 2027 Graduation) | Internship [LinkedIn] | https://in.linkedin.com/jobs/view/software-craftsperson-intern-at-incubyte-4496261657 |
+| 5 | Hidden Brains | BUILD THE FUTURE - FRESHER (0 Year Experience) | Fresher [Official Career Page] | https://www.hiddenbrains.com/careers.html |
+| 6 | Verve Systems | AI/ML Trainee Developer (0 Years Experience) | Trainee [Official Career Page] | https://www.vervesys.com/company/current-openings/technology/ |
+| 7 | Jansoft Global | Software Developer (Freshers to 2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802 |
+| 8 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+
+*Generated on 05 December 2026 | Verified Links Only*
