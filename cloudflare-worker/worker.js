@@ -1028,6 +1028,10 @@ async function ensureStudentTable(env) {
   for (const colDef of [
     "ALTER TABLE student_accounts ADD COLUMN telegram_username TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE student_accounts ADD COLUMN ats_reset_month TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE student_accounts ADD COLUMN current_streak INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE student_accounts ADD COLUMN longest_streak INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE student_accounts ADD COLUMN last_active_ist TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE student_accounts ADD COLUMN leaderboard_opt_in INTEGER NOT NULL DEFAULT 1",
   ]) {
     try {
       await env.DB.prepare(colDef).run();
@@ -1082,25 +1086,286 @@ async function ensureStudentTable(env) {
       PRIMARY KEY (role_slug, topic_id)
     )`
   ).run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS student_xp (
+      email TEXT PRIMARY KEY,
+      total_xp INTEGER NOT NULL DEFAULT 0,
+      weekly_xp INTEGER NOT NULL DEFAULT 0,
+      week_key TEXT NOT NULL DEFAULT '',
+      tier_slug TEXT NOT NULL DEFAULT 'fresher',
+      updated_at TEXT NOT NULL DEFAULT ''
+    )`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_student_xp_weekly ON student_xp(week_key, weekly_xp DESC)").run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_student_xp_total ON student_xp(total_xp DESC)").run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS xp_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      ref_id TEXT NOT NULL,
+      xp_delta INTEGER NOT NULL,
+      event_key TEXT NOT NULL UNIQUE,
+      created_at_ist TEXT NOT NULL
+    )`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_xp_events_email ON xp_events(email, created_at_ist DESC)").run();
+  await env.DB.prepare(
+    `CREATE TABLE IF NOT EXISTS mcq_attempts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL,
+      topic_slug TEXT NOT NULL,
+      quiz_mode TEXT NOT NULL DEFAULT 'topic_check',
+      score INTEGER NOT NULL,
+      total_questions INTEGER NOT NULL,
+      pct INTEGER NOT NULL,
+      passed INTEGER NOT NULL DEFAULT 0,
+      created_at_ist TEXT NOT NULL
+    )`
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_mcq_attempts_email ON mcq_attempts(email, topic_slug, passed)").run();
+}
+
+function getISTWeekKey(istDateStr) {
+  const parts = String(istDateStr || getISTDate().date).split("-").map(Number);
+  const d = new Date(Date.UTC(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+}
+
+function getISTYesterday(istDateStr) {
+  const parts = String(istDateStr || getISTDate().date).split("-").map(Number);
+  const d = new Date(Date.UTC(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1));
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+const PLACEMENT_TIERS = [
+  { slug: "fresher", min: 0, badge: "🌱", label: "Fresher" },
+  { slug: "trainee", min: 150, badge: "⚡", label: "Trainee" },
+  { slug: "junior-dev", min: 500, badge: "💻", label: "Junior Dev" },
+  { slug: "stack-builder", min: 1200, badge: "🏗️", label: "Stack Builder" },
+  { slug: "interview-ready", min: 2500, badge: "🎯", label: "Interview Ready" },
+  { slug: "placement-pro", min: 5000, badge: "🏆", label: "Placement Pro" },
+];
+
+function getPlacementTier(xp) {
+  const val = Math.max(0, Number(xp) || 0);
+  let idx = 0;
+  for (let i = PLACEMENT_TIERS.length - 1; i >= 0; i--) {
+    if (val >= PLACEMENT_TIERS[i].min) { idx = i; break; }
+  }
+  const cur = PLACEMENT_TIERS[idx];
+  const next = PLACEMENT_TIERS[idx + 1] || null;
+  const pct = next
+    ? Math.min(100, Math.round(((val - cur.min) / Math.max(1, next.min - cur.min)) * 100))
+    : 100;
+  return { ...cur, nextMin: next ? next.min : null, nextLabel: next ? next.label : null, pct };
+}
+
+function formatMaskedLearnerName(fullName, optIn, id) {
+  if (!Number(optIn)) return `Learner #${Number(id || 100)}`;
+  const words = String(fullName || "Student").trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return `Learner #${Number(id || 100)}`;
+  const first = words[0].slice(0, 18);
+  const lastInit = words.length > 1 ? ` ${words[words.length - 1].charAt(0).toUpperCase()}.` : "";
+  return `${first}${lastInit}`;
+}
+
+async function awardStudentXp(env, student, eventType, refId, xpDelta) {
+  const email = student?.email;
+  if (!env.DB || !email || xpDelta <= 0) {
+    return { awarded: false, xpAdded: 0, totalXp: 0, weeklyXp: 0, streak: Number(student?.current_streak || 0), tier: getPlacementTier(0) };
+  }
+  await ensureStudentTable(env);
+  const { date: today, timestamp } = getISTDate();
+  const curWeek = getISTWeekKey(today);
+  const safeKey = `${String(eventType).slice(0, 24)}:${email}:${String(refId).slice(0, 120)}`;
+
+  const ins = await env.DB.prepare(
+    "INSERT OR IGNORE INTO xp_events (email, event_type, ref_id, xp_delta, event_key, created_at_ist) VALUES (?, ?, ?, ?, ?, ?)"
+  )
+    .bind(email, eventType, String(refId).slice(0, 120), xpDelta, safeKey, timestamp)
+    .run();
+
+  if (!ins.meta?.changes) {
+    const existing = await env.DB.prepare("SELECT total_xp, weekly_xp, week_key FROM student_xp WHERE email = ?").bind(email).first();
+    const totalXp = Number(existing?.total_xp || 0);
+    return {
+      awarded: false,
+      xpAdded: 0,
+      totalXp,
+      weeklyXp: existing?.week_key === curWeek ? Number(existing?.weekly_xp || 0) : 0,
+      streak: Number(student?.current_streak || 0),
+      tier: getPlacementTier(totalXp),
+    };
+  }
+
+  let totalAdded = xpDelta;
+  let newStreak = Number(student?.current_streak || 0);
+  let bestStreak = Number(student?.longest_streak || 0);
+  const lastActive = String(student?.last_active_ist || "");
+
+  if (lastActive !== today) {
+    const yest = getISTYesterday(today);
+    newStreak = lastActive === yest ? newStreak + 1 : 1;
+    bestStreak = Math.max(bestStreak, newStreak);
+    await env.DB.prepare(
+      "UPDATE student_accounts SET current_streak = ?, longest_streak = ?, last_active_ist = ? WHERE email = ?"
+    )
+      .bind(newStreak, bestStreak, today, email)
+      .run();
+
+    const dailyIns = await env.DB.prepare(
+      "INSERT OR IGNORE INTO xp_events (email, event_type, ref_id, xp_delta, event_key, created_at_ist) VALUES (?, 'daily_streak', ?, 10, ?, ?)"
+    )
+      .bind(email, today, `daily:${email}:${today}`, timestamp)
+      .run();
+    if (dailyIns.meta?.changes) totalAdded += 10;
+
+    const milestoneBonus = newStreak === 3 ? 20 : newStreak === 7 ? 50 : newStreak === 30 ? 150 : 0;
+    if (milestoneBonus > 0) {
+      const mIns = await env.DB.prepare(
+        "INSERT OR IGNORE INTO xp_events (email, event_type, ref_id, xp_delta, event_key, created_at_ist) VALUES (?, 'streak_milestone', ?, ?, ?, ?)"
+      )
+        .bind(email, `${newStreak}d`, milestoneBonus, `streak_m:${email}:${newStreak}:${today}`, timestamp)
+        .run();
+      if (mIns.meta?.changes) totalAdded += milestoneBonus;
+    }
+  }
+
+  const prevXpRow = await env.DB.prepare("SELECT total_xp, weekly_xp, week_key FROM student_xp WHERE email = ?").bind(email).first();
+  const nextTotal = Number(prevXpRow?.total_xp || 0) + totalAdded;
+  const nextWeekly = (prevXpRow?.week_key === curWeek ? Number(prevXpRow?.weekly_xp || 0) : 0) + totalAdded;
+  const nextTier = getPlacementTier(nextTotal);
+
+  await env.DB.prepare(
+    `INSERT INTO student_xp (email, total_xp, weekly_xp, week_key, tier_slug, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(email) DO UPDATE SET total_xp = excluded.total_xp, weekly_xp = excluded.weekly_xp, week_key = excluded.week_key, tier_slug = excluded.tier_slug, updated_at = excluded.updated_at`
+  )
+    .bind(email, nextTotal, nextWeekly, curWeek, nextTier.slug, timestamp)
+    .run();
+
+  return { awarded: true, xpAdded: totalAdded, totalXp: nextTotal, weeklyXp: nextWeekly, streak: newStreak, tier: nextTier };
+}
+
+const WEEKLY_CHALLENGE_MCQS = [
+  {
+    qid: "wc1",
+    q: "Which SQL clause filters groups AFTER aggregate functions like COUNT() or AVG()?",
+    options: ["WHERE", "HAVING", "ORDER BY"],
+    correctIdx: 1,
+    exp: "WHERE filters individual rows before grouping; HAVING filters grouped aggregates after GROUP BY.",
+  },
+  {
+    qid: "wc2",
+    q: "In Python, which data structure gives average O(1) membership lookups (`x in s`)?",
+    options: ["list", "tuple", "set"],
+    correctIdx: 2,
+    exp: "Python sets use hash tables so `x in s` runs in O(1) average time vs O(n) for lists.",
+  },
+  {
+    qid: "wc3",
+    q: "What HTTP status code should a REST API return when a resource is successfully created via POST?",
+    options: ["201 Created", "204 No Content", "302 Found"],
+    correctIdx: 0,
+    exp: "201 Created explicitly signals a new resource was provisioned (often with Location/ID).",
+  },
+  {
+    qid: "wc4",
+    q: "Why should backend code always use parameterized SQL queries instead of Python f-strings?",
+    options: ["Prevents SQL Injection & lets DB cache query plans", "Forces automatic transactions", "Converts strings to JSON"],
+    correctIdx: 0,
+    exp: "Bound parameters keep user values strictly separated from SQL syntax, blocking injection attacks.",
+  },
+  {
+    qid: "wc5",
+    q: "In Git, which command creates and switches to a new branch safely without discarding commits?",
+    options: ["git reset --hard", "git switch -c feat/api", "git clean -fd"],
+    correctIdx: 1,
+    exp: "`git switch -c <branch>` cleanly creates and checks out a new branch from your current HEAD.",
+  },
+];
+
+function buildTopicQuickQuestions(lesson, topicId) {
+  const pages = Array.isArray(lesson?.pages) ? lesson.pages : [];
+  const pLast = pages[pages.length - 1] || {};
+  const eps = Array.isArray(pLast.exam_points) ? pLast.exam_points.filter((e) => e?.concept && e?.interview_answer) : [];
+  if (eps.length < 3) return [];
+  const seed = String(topicId || "t").split("").reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+  return eps.slice(0, 3).map((ep, idx) => {
+    const others = eps.filter((_, j) => j !== idx);
+    const d1 = String(others[0]?.interview_answer || "Re-runs the script without checking errors.").slice(0, 140);
+    const d2 = String(others[1]?.interview_answer || "Stores everything in global mutable state.").slice(0, 140);
+    const ans = String(ep.interview_answer).slice(0, 140);
+    const correctIdx = (seed + idx) % 3;
+    const opts = [d1, d2];
+    opts.splice(correctIdx, 0, ans);
+    return {
+      qid: `q_${idx}`,
+      q: `Concept Check — "${String(ep.concept).slice(0, 110)}": Which statement is accurate?`,
+      options: opts,
+      correctIdx,
+      exp: ep.mcq_trap ? `Exam Trap: ${ep.mcq_trap}` : ans,
+    };
+  });
 }
 
 async function getStudentWorkspaceStats(env, email) {
-  if (!env.DB || !email) return { atsCount: 0, roadmapCount: 0 };
+  const curWeek = getISTWeekKey(getISTDate().date);
+  const def = {
+    atsCount: 0,
+    roadmapCount: 0,
+    totalXp: 0,
+    weeklyXp: 0,
+    streak: 0,
+    rank: null,
+    tier: getPlacementTier(0),
+    quizPassedCount: 0,
+  };
+  if (!env.DB || !email) return def;
   try {
     await ensureStudentTable(env);
     const row = await env.DB.prepare(
       `SELECT
         (SELECT COUNT(*) FROM ats_history WHERE email = ?) AS atsCount,
-        (SELECT COUNT(*) FROM roadmap_progress WHERE email = ?) AS roadmapCount`
+        (SELECT COUNT(*) FROM roadmap_progress WHERE email = ?) AS roadmapCount,
+        (SELECT COUNT(DISTINCT topic_slug) FROM mcq_attempts WHERE email = ? AND passed = 1) AS quizPassedCount`
     )
-      .bind(email, email)
+      .bind(email, email, email)
       .first();
+    const xpRow = await env.DB.prepare(
+      "SELECT sx.total_xp, sx.weekly_xp, sx.week_key, sa.current_streak FROM student_accounts sa LEFT JOIN student_xp sx ON sa.email = sx.email WHERE sa.email = ?"
+    )
+      .bind(email)
+      .first();
+    const totalXp = Number(xpRow?.total_xp || 0);
+    const weeklyXp = xpRow?.week_key === curWeek ? Number(xpRow?.weekly_xp || 0) : 0;
+    const streak = Number(xpRow?.current_streak || 0);
+    let rank = null;
+    if (weeklyXp > 0) {
+      const rRow = await env.DB.prepare(
+        "SELECT 1 + COUNT(*) AS rnk FROM student_xp WHERE week_key = ? AND weekly_xp > ?"
+      )
+        .bind(curWeek, weeklyXp)
+        .first();
+      rank = Number(rRow?.rnk || 1);
+    }
     return {
       atsCount: Number(row?.atsCount || 0),
       roadmapCount: Number(row?.roadmapCount || 0),
+      quizPassedCount: Number(row?.quizPassedCount || 0),
+      totalXp,
+      weeklyXp,
+      streak,
+      rank,
+      tier: getPlacementTier(totalXp),
     };
   } catch {
-    return { atsCount: 0, roadmapCount: 0 };
+    return def;
   }
 }
 
@@ -1115,7 +1380,7 @@ async function getStudentSession(request, env) {
     try {
       await ensureStudentTable(env);
       const row = await env.DB.prepare(
-        "SELECT id, google_sub, email, full_name, avatar_url, telegram_chat_id, telegram_username, target_city, plan, ats_credits_left, ats_reset_month, created_at_ist, last_login_ist FROM student_accounts WHERE email = ?"
+        "SELECT id, google_sub, email, full_name, avatar_url, telegram_chat_id, telegram_username, target_city, plan, ats_credits_left, ats_reset_month, current_streak, longest_streak, last_active_ist, leaderboard_opt_in, created_at_ist, last_login_ist FROM student_accounts WHERE email = ?"
       )
         .bind(payload.email)
         .first();
@@ -1156,101 +1421,127 @@ const STUDENT_PORTAL_CSS = `
   --brand-soft:#eef3fb;--brand-text:#ffffff;--accent:#0f2952;--coral:#059669;--emerald:#059669;--emerald-soft:#ecfdf5;--indigo:#1e3a8a;
   --ok-bg:#ecfdf5;--ok-fg:#065f46;--warn-bg:#fef3c7;--warn-fg:#92400e;--err-bg:#fee2e2;--err-fg:#991b1b;
   --hero-grad:linear-gradient(180deg,#ffffff 0%,#f4f7fc 100%);
+  --hairline:rgba(10,36,99,.11);
+  --shadow-card:0 1px 3px rgba(10,36,99,.05),0 8px 24px rgba(10,36,99,.06);
+  --shadow-lift:0 4px 12px rgba(10,36,99,.09),0 18px 36px rgba(10,36,99,.12);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-block-size:100dvh;inline-size:100%;max-inline-size:100%;overflow-x:hidden;background:var(--bg);color:var(--text);
   font-family:'Segoe UI',system-ui,-apple-system,sans-serif;line-height:1.5;accent-color:var(--brand)}
-.topbar{position:sticky;inset-block-start:0;z-index:20;display:flex;align-items:safe center;justify-content:space-between;flex-wrap:wrap;gap:12px;
-  padding-block:12px;padding-inline:clamp(14px,2.5vw,32px);background:var(--surface);border-bottom:1px solid var(--border);box-shadow:0 1px 3px rgba(15,41,82,.04)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:clamp(1rem,0.9rem + 0.6vw,1.25rem);color:var(--text);text-decoration:none}
-.brand-mark{display:inline-grid;place-items:center;inline-size:32px;block-size:32px;border-radius:9px;background:var(--brand);color:#fff;font-size:17px}
-.nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-wrap:balance}
-.nav-pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
-  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:600;text-decoration:none;transition:border-color .15s,background .15s}
-.nav-pill.cta{background:var(--brand);border-color:var(--brand);color:#fff}
+h1,h2,h3,h4{text-wrap:balance}
+p{text-wrap:pretty}
+:where(a,button,summary,input,select,textarea):focus-visible{outline:2.5px solid var(--brand);outline-offset:2px}
+.topbar{position:sticky;inset-block-start:0;z-index:20;display:flex;align-items:safe center;justify-content:space-between;flex-wrap:wrap;gap:10px 12px;
+  padding-block:10px;padding-inline:clamp(12px,2.5vw,32px);background:var(--surface);border-bottom:1px solid var(--hairline);box-shadow:0 2px 10px rgba(10,36,99,.05)}
+.brand{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;min-inline-size:0;font-weight:800;font-size:clamp(1rem,0.9rem + 0.6vw,1.25rem);color:var(--text);text-decoration:none;letter-spacing:-.015em}
+.brand-mark{display:inline-grid;place-items:center;inline-size:34px;block-size:34px;border-radius:10px;background:var(--brand);color:#fff;font-size:1rem;box-shadow:0 3px 10px rgba(10,36,99,.22);flex-shrink:0}
+.nav-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-wrap:balance;min-inline-size:0}
+.nav-pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:44px;padding:8px 14px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.84rem;font-weight:600;text-decoration:none;transition:border-color .15s,background .15s,box-shadow .15s}
+.nav-pill.cta{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 3px 10px rgba(10,36,99,.18)}
 .nav-pill.cta:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
 .nav-pill:hover{border-color:var(--brand)}
-.hero-band{background-image:var(--hero-grad);padding-block:clamp(22px,4vw,44px);padding-inline:clamp(16px,3vw,36px);border-bottom:1px solid var(--border)}
-.wrap{max-inline-size:min(1560px,calc(100% - 28px));inline-size:100%;margin-inline:auto}
+.hero-band{background-image:var(--hero-grad);padding-block:clamp(22px,4vw,44px);padding-inline:clamp(12px,3vw,36px);border-bottom:1px solid var(--hairline)}
+.wrap{max-inline-size:min(1560px,calc(100% - 24px));inline-size:100%;margin-inline:auto}
 .hero-grid{display:grid;grid-template-columns:1fr;gap:clamp(20px,4vw,38px);align-items:start}
 @media(min-width:860px){.hero-grid{grid-template-columns:minmax(0,1.18fr) minmax(0,0.88fr)}}
 .hero-copy{min-inline-size:0;padding-block-start:clamp(2px,1vw,10px)}
-.eyebrow{display:inline-flex;align-items:center;gap:7px;padding:5px 13px;border-radius:999px;font-size:12.5px;font-weight:700;
-  background:var(--brand-soft);color:var(--accent);border:1px solid var(--border);margin-block-end:14px}
-.hero-copy h1{font-size:clamp(1.6rem,1.1rem + 2.2vw,2.5rem);font-weight:800;line-height:1.18;letter-spacing:-.02em;margin-block-end:12px}
+.eyebrow{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;font-size:.78rem;font-weight:700;
+  background:var(--brand-soft);color:var(--accent);border:1px solid rgba(10,36,99,.16);margin-block-end:14px}
+.hero-copy h1{font-size:clamp(1.6rem,1.1rem + 2.2vw,2.55rem);font-weight:800;line-height:1.16;letter-spacing:-.025em;margin-block-end:12px}
 .hero-copy h1 span{color:var(--brand)}
 .hero-lead{font-size:clamp(.95rem,.9rem + .25vw,1.08rem);color:var(--muted);max-inline-size:54ch;margin-block-end:20px}
-.hub-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px 16px;box-shadow:0 8px 24px rgba(15,23,42,.06);margin-block-end:18px}
-.hub-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-block-end:10px}
+.hub-box{background:var(--surface);border:1px solid rgba(10,36,99,.14);border-radius:16px;padding:15px 16px;box-shadow:var(--shadow-card);margin-block-end:18px}
+.hub-title{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--brand);padding-block-end:8px;border-block-end:1px solid var(--hairline);margin-block-end:10px}
 .pill-row{display:flex;flex-wrap:wrap;flex-wrap:balance;gap:8px}
-.hub-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+.hub-pill{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:600;
   background:var(--surface-alt);border:1px solid var(--border);color:var(--text)}
-.trust-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.trust-stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 12px}
+.trust-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px}
+.trust-stat{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--brand);border-radius:12px;padding:11px 12px;box-shadow:0 2px 8px rgba(10,36,99,.04)}
 .trust-stat strong{display:block;font-size:clamp(1rem,.9rem + .5vw,1.3rem);color:var(--brand);font-weight:800}
-.trust-stat span{font-size:12px;color:var(--muted)}
-.auth-shell{min-inline-size:0;background:var(--surface);border:1px solid var(--border);border-radius:20px;
-  padding:clamp(20px,4vw,30px);box-shadow:0 18px 46px rgba(15,23,42,.12)}
-.pill-badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:700;background:var(--ok-bg);color:var(--ok-fg);margin-block-end:10px}
-.auth-shell h2{font-size:clamp(1.2rem,1rem + .8vw,1.45rem);font-weight:800;margin-block-end:5px}
-.sub{color:var(--muted);font-size:13.5px;margin-block-end:16px}
-.alert{border-radius:10px;padding:11px 13px;font-size:13px;margin-block-end:14px;border:1px solid transparent}
+.trust-stat span{font-size:.76rem;color:var(--muted)}
+.auth-shell{min-inline-size:0;background:var(--surface);border:1px solid rgba(10,36,99,.16);border-radius:20px;
+  padding:clamp(18px,4vw,30px);box-shadow:0 18px 46px rgba(10,36,99,.11)}
+.pill-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--ok-bg);color:var(--ok-fg);margin-block-end:10px}
+.auth-shell h2{font-size:clamp(1.2rem,1rem + .8vw,1.45rem);font-weight:800;letter-spacing:-.015em;margin-block-end:5px}
+.sub{color:var(--muted);font-size:.86rem;margin-block-end:16px}
+.alert{border-radius:12px;padding:11px 14px;font-size:.84rem;margin-block-end:14px;border:1px solid transparent}
 .alert.err{background:var(--err-bg);color:var(--err-fg);border-color:currentColor}
 .alert.warn{background:var(--warn-bg);color:var(--warn-fg);border-color:currentColor}
 .alert.ok{background:var(--ok-bg);color:var(--ok-fg);border-color:currentColor}
 .field{margin-block-end:14px}
-label{display:block;font-size:13px;font-weight:600;margin-block-end:6px;color:var(--text)}
-input[type=email],input[type=text],select{inline-size:100%;padding:12px 13px;border-radius:10px;border:1px solid var(--border);
-  background:var(--surface-alt);color:var(--text);font-size:15px}
-input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
-.privacy-aside{font-size:12px;color:var(--muted);margin-block-start:6px}
-.btn-google{inline-size:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 16px;
+label{display:block;font-size:.84rem;font-weight:700;margin-block-end:6px;color:var(--text)}
+input[type=email],input[type=text],select{inline-size:100%;min-block-size:44px;padding:10px 13px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface-alt);color:var(--text);font-size:.95rem}
+input:focus,select:focus{outline:2.5px solid var(--brand);outline-offset:1px}
+.privacy-aside{font-size:.78rem;color:var(--muted);margin-block-start:6px}
+.btn-google{inline-size:100%;min-block-size:48px;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px 16px;
   border-radius:999px;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;
-  font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.08);transition:.15s}
+  font-size:.95rem;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(15,23,42,.08);transition:.15s}
 .btn-google:hover{background:#f8fafc;border-color:#94a3b8}
 .btn-google:focus-visible,.btn-primary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.unlock-list{list-style:none;margin-block-start:16px;padding-block-start:14px;border-top:1px solid var(--border);display:grid;gap:7px;font-size:13px;color:var(--muted)}
+.unlock-list{list-style:none;margin-block-start:16px;padding-block-start:14px;border-top:1px solid var(--hairline);display:grid;gap:7px;font-size:.84rem;color:var(--muted)}
 .unlock-list li strong{color:var(--text)}
-.btn-primary{inline-size:100%;padding:12px 16px;border-radius:999px;border:none;background:var(--brand);
-  color:var(--brand-text);font-size:14.5px;font-weight:700;cursor:pointer}
+.btn-primary{inline-size:100%;min-block-size:44px;padding:10px 18px;border-radius:999px;border:none;background:var(--brand);
+  color:var(--brand-text);font-size:.9rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  box-shadow:0 3px 10px rgba(10,36,99,.18);transition:background .15s,transform .12s}
 .btn-primary:hover{background:var(--brand-hover)}
-.btn-danger{padding:8px 14px;border-radius:8px;border:1px solid #ef4444;background:transparent;color:#ef4444;font-size:13px;font-weight:600;cursor:pointer}
+.btn-primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.btn-danger{min-block-size:44px;padding:9px 16px;border-radius:10px;border:1px solid #ef4444;background:transparent;color:#ef4444;font-size:.84rem;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn-danger:hover{background:#ef4444;color:#fff}
 details.setup{margin-block-start:14px;border:1px dashed var(--border);border-radius:10px;padding:10px 12px;background:var(--surface-alt)}
-details.setup summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--accent)}
-details.setup p,details.setup code{font-size:12px;color:var(--muted);word-break:break-all}
-.sec-block{padding-block:clamp(22px,4vw,36px);padding-inline:clamp(14px,3.5vw,24px)}
-.sec-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block-end:16px}
-.sec-head h2{font-size:clamp(1.1rem,1rem + .6vw,1.35rem);font-weight:800}
-.sec-head span{font-size:13px;color:var(--muted)}
+details.setup summary{cursor:pointer;font-size:.8rem;font-weight:700;color:var(--accent);min-block-size:36px;display:flex;align-items:center}
+details.setup p,details.setup code{font-size:.76rem;color:var(--muted);word-break:break-all}
+.sec-block{padding-block:clamp(22px,4vw,36px);padding-inline:clamp(12px,3.5vw,24px)}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-block-end:16px;padding-block-end:10px;border-block-end:1px solid var(--hairline)}
+.sec-head h2{font-size:clamp(1.125rem,1rem + .6vw,1.4rem);font-weight:800;letter-spacing:-.015em}
+.sec-head span{font-size:.82rem;color:var(--muted)}
+.icon-badge{display:inline-grid;place-items:center;inline-size:38px;block-size:38px;border-radius:11px;background:var(--brand-soft);border:1px solid rgba(10,36,99,.16);color:var(--brand);font-size:1.1rem;flex-shrink:0}
+.icon-badge.solid{background:var(--brand);border-color:var(--brand);color:#ffffff;box-shadow:0 4px 12px rgba(10,36,99,.2)}
+.icon-badge.lg{inline-size:48px;block-size:48px;border-radius:14px;font-size:1.35rem}
+.ws-sec-hdr{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;padding-block-end:14px;border-block-end:1px solid var(--hairline);margin-block-end:14px}
+.ws-sec-title{display:flex;align-items:flex-start;gap:12px;min-inline-size:0;flex:1 1 240px}
+.ws-sec-title h1,.ws-sec-title h2,.ws-sec-title h3{letter-spacing:-.018em;line-height:1.22}
 .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:14px}
 .perk{grid-row:span 2;display:grid;grid-template-rows:auto 1fr;grid-template-rows:subgrid;gap:6px;
-  background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(15,23,42,.04)}
-.perk h3{font-size:15px;font-weight:700}
-.perk p{font-size:13px;color:var(--muted)}
+  background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow-card)}
+.perk h3{font-size:.95rem;font-weight:700}
+.perk p{font-size:.84rem;color:var(--muted)}
 .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px;margin-block-start:18px}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px}
-.panel h2{font-size:16px;font-weight:700;margin-block-end:10px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(15px,2.8vw,22px);min-inline-size:0;box-shadow:var(--shadow-card)}
+.panel h2{font-size:1.05rem;font-weight:800;margin-block-end:8px;letter-spacing:-.01em}
 .profile-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-block-end:14px}
 .avatar{inline-size:52px;block-size:52px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);background:var(--surface-alt);
-  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:var(--accent)}
-.meta-list{list-style:none;display:grid;gap:8px;font-size:13.5px;color:var(--muted)}
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.25rem;color:var(--accent)}
+.meta-list{list-style:none;display:grid;gap:8px;font-size:.86rem;color:var(--muted)}
 .meta-list strong{color:var(--text)}
-.footer-note{text-align:center;padding:20px 14px 28px;font-size:12px;color:var(--muted);border-top:1px solid var(--border)}
+.footer-note{text-align:center;padding:20px 14px 28px;font-size:.78rem;color:var(--muted);border-top:1px solid var(--hairline)}
 textarea{inline-size:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--border);
   background:var(--surface-alt);color:var(--text);font:inherit;font-size:max(1rem,1em);resize:vertical;min-block-size:120px}
-input[type=file]{inline-size:100%;padding:10px;border-radius:10px;border:1px dashed var(--border);background:var(--surface-alt);color:var(--text);font-size:14px}
-input[type=file]::file-selector-button{margin-inline-end:12px;padding:8px 14px;border-radius:8px;border:1px solid var(--brand);
-  background:var(--brand);color:#fff;font-weight:700;cursor:pointer}
+.upload-dropzone{border:2px dashed rgba(10,36,99,.28);border-radius:16px;background:linear-gradient(180deg,#ffffff 0%,var(--brand-soft) 100%);
+  padding:15px;display:grid;gap:11px;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.upload-dropzone:hover,.upload-dropzone:focus-within,.upload-dropzone.is-dragover{border-color:var(--brand);background:var(--brand-soft);box-shadow:0 0 0 3px rgba(10,36,99,.09)}
+.dropzone-top{display:flex;align-items:flex-start;gap:12px;min-inline-size:0}
+.dropzone-copy{min-inline-size:0;display:grid;gap:3px}
+.dropzone-copy strong{font-size:.92rem;font-weight:800;color:var(--brand)}
+.dropzone-pills{display:flex;flex-wrap:wrap;gap:6px}
+.dz-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:.72rem;font-weight:800;letter-spacing:.03em;
+  background:var(--surface);border:1px solid rgba(10,36,99,.18);color:var(--brand)}
+.dz-pill.ok{background:var(--ok-bg);border-color:rgba(5,150,105,.3);color:var(--ok-fg)}
+input[type=file]{inline-size:100%;min-block-size:44px;padding:7px 10px;border-radius:10px;border:1px solid rgba(10,36,99,.2);background:var(--surface);color:var(--text);font-size:.88rem;cursor:pointer}
+input[type=file]::file-selector-button{min-block-size:38px;margin-inline-end:12px;padding:7px 14px;border-radius:8px;border:1px solid var(--brand);
+  background:var(--brand);color:#fff;font-weight:700;cursor:pointer;transition:background .15s}
+input[type=file]::file-selector-button:hover{background:var(--brand-hover)}
 .btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-block-start:12px}
-.btn-secondary{padding:11px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt);
-  color:var(--text);font-size:14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn-secondary:hover{border-color:var(--accent)}
-fieldset.tpl-group{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-block:14px}
-fieldset.tpl-group legend{padding-inline:6px;font-size:13px;font-weight:700;color:var(--text)}
+.btn-secondary{min-block-size:44px;padding:9px 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface-alt);
+  color:var(--text);font-size:.88rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-color .15s,background .15s}
+.btn-secondary:hover{border-color:var(--brand);background:var(--brand-soft)}
+fieldset.tpl-group{border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-block:14px;background:var(--surface)}
+fieldset.tpl-group legend{padding-inline:8px;font-size:.84rem;font-weight:800;color:var(--brand)}
 .tpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:10px;margin-block-start:6px}
-.tpl-opt{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);
-  background:var(--surface-alt);cursor:pointer;font-size:13px}
+.tpl-opt{display:flex;align-items:flex-start;gap:8px;min-block-size:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface-alt);cursor:pointer;font-size:.84rem;transition:border-color .15s,background .15s}
 .tpl-opt:has(:checked){border-color:var(--brand);background:var(--brand-soft)}
 .tpl-opt input{margin-block-start:3px}
 progress.ats-bar{appearance:none;border:0 solid;inline-size:100%;block-size:10px;border-radius:999px;overflow:clip;background:var(--surface-alt)}
@@ -1260,7 +1551,7 @@ progress.ats-bar::-moz-progress-bar{background:var(--brand);border-radius:999px;
 .score-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px;margin-block:12px}
 .score-tile{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
 .score-tile strong{display:block;font-size:clamp(1.3rem,1rem + 1vw,1.8rem);color:var(--brand)}
-.paper-wrap{background:#e2e8f0;padding:clamp(10px,2vw,18px);border-radius:14px;margin-block-start:14px;overflow-x:auto}
+.paper-wrap{background:#e2e8f0;padding:clamp(10px,2vw,18px);border-radius:14px;margin-block-start:14px;overflow-x:auto;max-inline-size:100%}
 .resume-paper{background:#ffffff;color:#111827;max-inline-size:794px;margin-inline:auto;padding:34px 38px;
   border-radius:6px;box-shadow:0 8px 28px rgba(15,23,42,.18);font-family:'Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.45}
 .resume-paper.tpl-classic h1{text-align:center;font-size:21px;letter-spacing:.03em;margin-bottom:4px;color:#0f172a}
@@ -1289,36 +1580,49 @@ progress.ats-bar::-moz-progress-bar{background:var(--brand);border-radius:999px;
 }
 .print-lock-msg{display:none}
 .nav-pill[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff}
-.protected-zone{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+.protected-zone{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;min-inline-size:0;display:grid;gap:14px}
 .wm-overlay{position:fixed;inset:0;pointer-events:none;z-index:45;opacity:.08;background-repeat:repeat}
-.bento-hero{position:relative;overflow:clip;border-radius:22px;padding:clamp(20px,3.8vw,32px);
-  background:linear-gradient(135deg,var(--brand-soft),var(--surface));border:1px solid var(--border);
-  box-shadow:0 12px 36px rgba(15,23,42,.07);margin-block-end:20px}
+.breadcrumb{margin-block-end:2px}
+.breadcrumb > ol{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;padding:0;margin:0}
+.breadcrumb > ol > li{display:inline-flex;align-items:center;gap:4px;min-inline-size:0}
+.breadcrumb > ol > li + li::before{content:"›" / "";color:var(--muted);font-weight:700;font-size:1rem;line-height:1}
+.breadcrumb > ol > li > a{display:inline-flex;align-items:center;min-block-size:44px;padding:4px 9px;border-radius:8px;
+  font-size:.84rem;font-weight:600;color:var(--muted);text-decoration:none;overflow-wrap:anywhere;transition:color .15s,background .15s}
+.breadcrumb > ol > li > a:hover{color:var(--brand);background:var(--brand-soft);text-decoration:underline;text-underline-offset:3px}
+.breadcrumb > ol > li > a:focus-visible{outline:2.5px solid var(--brand);outline-offset:2px;position:relative;z-index:1}
+.breadcrumb > ol > li > a[aria-current="page"]{color:var(--brand);font-weight:800;background:var(--brand-soft)}
+@media(forced-colors:active){
+  .breadcrumb > ol > li > a[aria-current="page"]{text-decoration:underline;border:1px solid LinkText}
+}
+.bento-hero{position:relative;overflow:clip;border-radius:22px;padding:clamp(16px,3.4vw,30px);min-inline-size:0;
+  background:linear-gradient(135deg,#ffffff 0%,var(--brand-soft) 100%);border:1px solid rgba(10,36,99,.16);
+  box-shadow:var(--shadow-card);margin-block-end:16px}
 .bento-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
-.role-bento{grid-row:span 3;display:grid;grid-template-rows:auto 1fr auto;grid-template-rows:subgrid;gap:12px;
+.role-bento{grid-row:span 3;display:grid;grid-template-rows:auto 1fr auto;grid-template-rows:subgrid;gap:12px;min-inline-size:0;
   background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;text-decoration:none;color:var(--text);
-  box-shadow:0 6px 20px rgba(15,23,42,.05);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
-.role-bento:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 14px 32px rgba(39,93,245,.14)}
+  box-shadow:var(--shadow-card);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.role-bento:hover{transform:translateY(-3px);border-color:var(--brand);box-shadow:var(--shadow-lift)}
 .role-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.role-icon{inline-size:46px;block-size:46px;border-radius:14px;background:var(--brand-soft);border:1px solid var(--border);
+.role-icon{inline-size:46px;block-size:46px;border-radius:14px;background:var(--brand-soft);border:1px solid rgba(10,36,99,.16);
   display:grid;place-items:center;font-size:23px;flex-shrink:0}
-.lvl-pill{padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;border:1px solid var(--border);background:var(--surface-alt)}
+.lvl-pill{padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:700;border:1px solid var(--border);background:var(--surface-alt)}
 .lvl-pill.beg{background:var(--ok-bg);color:var(--ok-fg);border-color:transparent}
 .lvl-pill.int{background:var(--warn-bg);color:var(--warn-fg);border-color:transparent}
 .lvl-pill.adv{background:var(--brand-soft);color:var(--accent);border-color:transparent}
-.role-mid h2{font-size:17px;font-weight:800;margin-block-end:4px;line-height:1.25}
-.role-mid p{font-size:13px;color:var(--muted);margin-block-end:10px}
-.chip-mini{display:inline-block;padding:3px 9px;border-radius:7px;font-size:11.5px;font-weight:600;
+.role-mid h2{font-size:1.06rem;font-weight:800;margin-block-end:4px;line-height:1.25}
+.role-mid p{font-size:.84rem;color:var(--muted);margin-block-end:10px}
+.chip-mini{display:inline-block;padding:3px 9px;border-radius:7px;font-size:.74rem;font-weight:600;
   background:var(--surface-alt);border:1px solid var(--border);color:var(--muted);margin:0 5px 5px 0}
-.role-foot{padding-block-start:10px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--accent)}
-.filter-strip{display:flex;gap:8px;overflow-x:auto;padding-block-end:6px;margin-block-end:18px;scrollbar-width:auto}
-.filter-btn{flex:none;padding:8px 15px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font-size:13px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.role-foot{padding-block-start:10px;border-top:1px solid var(--hairline);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.84rem;font-weight:700;color:var(--accent)}
+.filter-strip{display:flex;gap:8px;max-inline-size:100%;overflow-x:auto;padding-block-end:6px;margin-block-end:18px;scrollbar-width:auto}
+.filter-btn{flex:none;min-block-size:44px;padding:8px 15px;border-radius:999px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text);font-size:.84rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:border-color .15s,background .15s}
+.filter-btn:hover{border-color:var(--brand);background:var(--brand-soft)}
 .filter-btn[aria-pressed="true"],.filter-btn[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff}
-.phase-stack{display:grid;gap:14px;margin-block-start:16px}
-details.phase-bento{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:clip;box-shadow:0 4px 16px rgba(15,23,42,.04)}
-details.phase-bento[open]{border-color:var(--accent)}
-details.phase-bento > summary{list-style:none;display:flex;align-items:center;gap:10px;padding:16px 18px;cursor:pointer;font-weight:800;font-size:clamp(.96rem,.9rem + .3vw,1.08rem)}
+.phase-stack{display:grid;gap:14px;margin-block-start:12px}
+details.phase-bento{background:var(--surface);border:1px solid var(--border);border-radius:18px;overflow:clip;box-shadow:var(--shadow-card)}
+details.phase-bento[open]{border-color:var(--brand)}
+details.phase-bento > summary{list-style:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-block-size:52px;padding:14px 18px;cursor:pointer;font-weight:800;font-size:clamp(.96rem,.9rem + .3vw,1.08rem)}
 details.phase-bento > summary::-webkit-details-marker{display:none}
 details.phase-bento > summary::before{content:"▸";display:inline-block;font-size:16px;color:var(--accent);transition:rotate .2s}
 details.phase-bento[open] > summary::before{rotate:90deg}
@@ -1327,27 +1631,27 @@ details.phase-bento:not([open])::details-content{block-size:0}
 @media(prefers-reduced-motion:no-preference){
   details.phase-bento::details-content{transition:block-size .24s ease,content-visibility .24s ease allow-discrete}
 }
-.phase-body{padding:4px 18px 18px;border-top:1px solid var(--border);display:grid;gap:12px}
+.phase-body{padding:4px 18px 18px;border-top:1px solid var(--hairline);display:grid;gap:12px}
 .topic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:9px;margin-block-start:8px}
-.topic-card{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--border);
-  background:var(--surface-alt);cursor:pointer;font-size:13.5px;font-weight:500;transition:border-color .15s,background .15s}
+.topic-card{display:flex;align-items:flex-start;gap:10px;min-block-size:44px;padding:11px 13px;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface-alt);cursor:pointer;font-size:.86rem;font-weight:500;transition:border-color .15s,background .15s}
 .topic-card:hover{border-color:var(--accent)}
-.topic-card:has(:checked){border-color:#10b981;background:var(--ok-bg);color:var(--ok-fg)}
-.topic-card input[type=checkbox]{inline-size:17px;block-size:17px;margin-block-start:2px;flex-shrink:0;cursor:pointer}
-.subhead-chip{grid-column:1 / -1;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding-block-start:6px}
+.topic-card:has(:checked){border-color:var(--emerald);background:var(--ok-bg);color:var(--ok-fg)}
+.topic-card input[type=checkbox]{inline-size:18px;block-size:18px;margin-block-start:2px;flex-shrink:0;cursor:pointer}
+.subhead-chip{grid-column:1 / -1;font-size:.76rem;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding-block-start:6px}
 .concept-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:10px;margin-block-start:4px}
 .concept-bento{background:var(--surface-alt);border:1px solid var(--border);border-inline-start:3.5px solid var(--brand);border-radius:12px;padding:11px 13px}
-.concept-bento strong{display:block;font-size:13.5px;margin-block-end:3px;color:var(--text)}
-.concept-bento span{font-size:12.5px;color:var(--muted)}
+.concept-bento strong{display:block;font-size:.86rem;margin-block-end:3px;color:var(--text)}
+.concept-bento span{font-size:.8rem;color:var(--muted)}
 .copy-toast{position:fixed;inset-block-end:20px;inset-inline:50% auto;translate:-50% 0;z-index:60;
-  background:#0f172a;color:#f8fafc;border:1px solid #334155;padding:10px 18px;border-radius:999px;font-size:13px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.account-trigger{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:999px;
-  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:border-color .15s,background .15s}
+  background:#0f172a;color:#f8fafc;border:1px solid #334155;padding:10px 18px;border-radius:999px;font-size:.84rem;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.account-trigger{display:inline-flex;align-items:center;gap:8px;min-block-size:44px;padding:5px 12px 5px 6px;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font:inherit;font-size:.84rem;font-weight:700;cursor:pointer;transition:border-color .15s,background .15s}
 .account-trigger:hover{border-color:var(--accent)}
 .account-trigger:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
 .account-trigger[aria-expanded="true"],.account-trigger.is-current{border-color:var(--brand);background:var(--brand-soft)}
-.acct-mini-av{inline-size:26px;block-size:26px;border-radius:50%;object-fit:cover;background:var(--brand);color:#fff;
-  display:inline-grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.acct-mini-av{inline-size:28px;block-size:28px;border-radius:50%;object-fit:cover;background:var(--brand);color:#fff;
+  display:inline-grid;place-items:center;font-size:.76rem;font-weight:800;flex-shrink:0}
 .acct-caret{font-size:11px;color:var(--muted);transition:rotate .15s}
 .account-trigger[aria-expanded="true"] .acct-caret{rotate:180deg}
 .account-popover{min-inline-size:248px;max-inline-size:min(300px,calc(100vw - 16px));padding:6px;border-radius:16px;
@@ -1384,24 +1688,24 @@ details.phase-bento:not([open])::details-content{block-size:0}
     }
   }
 }
-.account-head{padding:10px 12px 9px;border-bottom:1px solid var(--border);margin-block-end:4px;display:grid;gap:2px}
-.account-head strong{font-size:13.5px;font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.account-head span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-head{padding:10px 12px 9px;border-bottom:1px solid var(--hairline);margin-block-end:4px;display:grid;gap:2px}
+.account-head strong{font-size:.86rem;font-weight:800;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-head span{font-size:.76rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 [focusgroup~="menu"]{--menu-icon-size:1.25rem;display:grid;gap:2px}
 [focusgroup~="menu"] > a,[focusgroup~="menu"] > button{
-  display:flex;align-items:center;gap:.55rem;inline-size:100%;padding:9px 11px;border-radius:10px;border:0;
-  background:transparent;color:var(--text);font:inherit;font-size:13.5px;font-weight:600;text-decoration:none;cursor:pointer;text-align:start}
+  display:flex;align-items:center;gap:.55rem;inline-size:100%;min-block-size:44px;padding:9px 11px;border-radius:10px;border:0;
+  background:transparent;color:var(--text);font:inherit;font-size:.86rem;font-weight:600;text-decoration:none;cursor:pointer;text-align:start}
 [focusgroup~="menu"] > a:hover,[focusgroup~="menu"] > button:hover{background:var(--surface-alt)}
 [focusgroup~="menu"] > a:focus-visible,[focusgroup~="menu"] > button:focus-visible{background:var(--brand-soft);color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
 [focusgroup~="menu"] .mi-icon{flex:none;inline-size:var(--menu-icon-size);text-align:center}
-[focusgroup~="menu"] .hint{margin-inline-start:auto;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--brand-soft);color:var(--accent)}
-[focusgroup~="menu"] > hr{border:0;border-top:1px solid var(--border);margin-block:4px}
+[focusgroup~="menu"] .hint{margin-inline-start:auto;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--brand-soft);color:var(--accent)}
+[focusgroup~="menu"] > hr{border:0;border-top:1px solid var(--hairline);margin-block:4px}
 [focusgroup~="menu"] > a.mi-danger{color:#ef4444}
 [focusgroup~="menu"] > a.mi-danger:hover,[focusgroup~="menu"] > a.mi-danger:focus-visible{background:var(--err-bg);color:var(--err-fg)}
-.acct-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;margin-block-start:12px}
-.acct-table{inline-size:100%;border-collapse:collapse;font-size:13px}
+.acct-table-wrap{overflow-x:auto;max-inline-size:100%;border:1px solid var(--border);border-radius:12px;margin-block-start:12px}
+.acct-table{inline-size:100%;border-collapse:collapse;font-size:.84rem}
 .acct-table th,.acct-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:start;white-space:nowrap}
-.acct-table th{background:var(--surface-alt);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.acct-table th{background:var(--surface-alt);font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .acct-table tr:last-child td{border-bottom:0}
 .topic-card.has-lesson{position:relative;border:1.5px solid var(--border);transition:border-color .15s,background .15s,transform .15s}
 .topic-card.has-lesson input.rm-chk{position:relative;z-index:1}
@@ -1414,60 +1718,60 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .lesson-cta{font-size:.78rem;font-weight:800;color:var(--accent)}
 .topic-card:has(:checked) .lesson-cta{color:var(--ok-fg)}
 .lesson-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-block:14px 4px}
-.lesson-tab{display:inline-flex;align-items:center;gap:6px;min-block-size:2.35rem;padding:.45rem .95rem;border-radius:999px;
-  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem;font-weight:700;text-decoration:none}
-.lesson-tab:hover{border-color:var(--accent)}
+.lesson-tab{display:inline-flex;align-items:center;gap:6px;min-block-size:44px;padding:.5rem 1rem;border-radius:999px;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.86rem;font-weight:700;text-decoration:none;transition:border-color .15s,background .15s}
+.lesson-tab:hover{border-color:var(--brand);background:var(--brand-soft)}
 .lesson-tab[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff}
-.lesson-prose{display:grid;gap:1.15rem}
+.lesson-prose{display:grid;gap:1.15rem;min-inline-size:0}
 .lesson-prose h1,.lesson-prose h2,.lesson-prose h3{text-wrap:balance;line-height:1.25}
 .lesson-prose p,.lesson-prose li{max-inline-size:66ch;line-height:1.68;font-size:.98rem;text-wrap:pretty;overflow-wrap:break-word}
-.lesson-sec{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(1rem,2.5vw,1.5rem);display:grid;gap:.8rem}
-.lesson-sec h2{font-size:clamp(1.08rem,.95rem + .5vw,1.3rem);color:var(--text)}
+.lesson-sec{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(1rem,2.5vw,1.5rem);display:grid;gap:.8rem;min-inline-size:0;box-shadow:var(--shadow-card)}
+.lesson-sec h2{font-size:clamp(1.08rem,.95rem + .5vw,1.3rem);color:var(--text);padding-block-end:8px;border-block-end:1px solid var(--hairline)}
 .lesson-list{padding-inline-start:1.25rem;display:grid;gap:.55rem}
-.lesson-table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+.lesson-table-wrap{overflow-x:auto;max-inline-size:100%;border:1px solid var(--border);border-radius:12px}
 .lesson-table{inline-size:100%;border-collapse:collapse;font-size:.9rem;line-height:1.5}
 .lesson-table th,.lesson-table td{padding:.65rem .85rem;border-bottom:1px solid var(--border);text-align:start;vertical-align:top;overflow-wrap:break-word}
 .lesson-table th{background:var(--surface-alt);font-weight:800;color:var(--accent);text-wrap:balance}
 .lesson-table tr:last-child td{border-bottom:0}
-.tier-card{border:1px solid var(--border);border-radius:16px;overflow:clip;background:var(--surface)}
+.tier-card{border:1px solid var(--border);border-radius:16px;overflow:clip;background:var(--surface);min-inline-size:0;box-shadow:var(--shadow-card)}
 .tier-head{padding:.8rem 1.15rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--surface-alt)}
 .tier-head h3{font-size:1.05rem;font-weight:800;margin:0}
-.tier-body{padding:1.05rem 1.15rem;display:grid;gap:.8rem}
-.code-box{background:#0b1220;color:#e2e8f0;border:1px solid #24334d;border-radius:12px;padding:.9rem 1rem;
+.tier-body{padding:1.05rem 1.15rem;display:grid;gap:.8rem;min-inline-size:0}
+.code-box{background:#0b1220;color:#e2e8f0;border:1px solid #24334d;border-radius:12px;padding:.9rem 1rem;max-inline-size:100%;
   font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.86rem;line-height:1.58;overflow-x:auto;white-space:pre;tab-size:4}
-.out-box{background:var(--surface-alt);border:1px dashed var(--border);border-inline-start:3.5px solid #10b981;
+.out-box{background:var(--surface-alt);border:1px dashed var(--border);border-inline-start:3.5px solid #10b981;max-inline-size:100%;
   border-radius:10px;padding:.75rem .95rem;font-family:'Cascadia Code','Fira Code',Consolas,monospace;font-size:.84rem;line-height:1.5;overflow-x:auto;white-space:pre-wrap;color:var(--text)}
-.scenario-card{border:1.5px solid var(--brand);border-radius:18px;padding:clamp(1rem,2.6vw,1.5rem);
+.scenario-card{border:1.5px solid var(--brand);border-radius:18px;padding:clamp(1rem,2.6vw,1.5rem);min-inline-size:0;box-shadow:var(--shadow-card);
   background:linear-gradient(155deg,var(--brand-soft),var(--surface));display:grid;gap:.85rem}
 .quiz-prep-item{background:var(--surface-alt);border:1px solid var(--border);border-inline-start:3.5px solid var(--coral);
   border-radius:12px;padding:.85rem 1rem;display:grid;gap:.35rem}
 .lesson-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
-  background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1rem 1.2rem;margin-block-start:1rem}
-.wallet-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
-  border:1px solid var(--border);background:var(--brand-soft);color:var(--accent);font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+  background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1rem 1.2rem;margin-block-start:1rem;box-shadow:var(--shadow-card)}
+.wallet-pill{display:inline-flex;align-items:center;gap:6px;min-block-size:44px;padding:6px 13px;border-radius:999px;
+  border:1px solid rgba(10,36,99,.2);background:var(--brand-soft);color:var(--accent);font-size:.84rem;font-weight:700;text-decoration:none;white-space:nowrap}
 .wallet-pill:hover{border-color:var(--brand)}
 .app-shell{max-inline-size:100%;inline-size:100%;padding-inline:clamp(12px,2.2vw,30px);display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-items:start}
 @media(min-width:960px){.app-shell{grid-template-columns:268px minmax(0,1fr);gap:24px}}
 .ws-sidebar{min-inline-size:0;display:grid;gap:12px}
 @media(min-width:960px){.ws-sidebar{position:sticky;inset-block-start:76px;max-block-size:calc(100dvh - 94px);overflow-y:auto;overscroll-behavior:contain}}
-.ws-profile-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:15px;display:flex;align-items:center;gap:12px}
+.ws-profile-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:15px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-card)}
 .ring-wrap{--pct:65;position:relative;inline-size:58px;block-size:58px;border-radius:50%;padding:3.5px;flex-shrink:0;
   background:conic-gradient(var(--emerald) calc(var(--pct) * 1%), var(--border) 0);display:grid;place-items:center}
-.ring-inner{inline-size:100%;block-size:100%;border-radius:50%;background:var(--surface);display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:18px;color:var(--brand)}
+.ring-inner{inline-size:100%;block-size:100%;border-radius:50%;background:var(--surface);display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:1.125rem;color:var(--brand)}
 .ring-inner img{inline-size:100%;block-size:100%;object-fit:cover;display:block}
 .ring-tag{position:absolute;inset-block-end:-5px;inset-inline:50% auto;translate:-50% 0;padding:1px 7px;border-radius:999px;
   background:var(--emerald);color:#fff;font-size:10px;font-weight:800;border:2px solid var(--surface);white-space:nowrap}
-.ws-nav-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:10px}
+.ws-nav-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:10px;box-shadow:var(--shadow-card)}
 .ws-nav-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:6px 10px 4px;display:none}
-.ws-nav-links{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ws-nav-links{display:flex;gap:8px;max-inline-size:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .ws-nav-links::-webkit-scrollbar{display:none}
-.ws-link{flex:none;display:inline-flex;align-items:center;gap:8px;min-block-size:40px;padding:8px 13px;border-radius:12px;
-  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s}
+.ws-link{flex:none;display:inline-flex;align-items:center;gap:8px;min-block-size:44px;padding:8px 13px;border-radius:12px;
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:.86rem;font-weight:600;text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s}
 .ws-link:hover{border-color:var(--accent)}
 .ws-link[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#ffffff;font-weight:800}
 .ws-badge{margin-inline-start:auto;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
 .ws-link[aria-current="page"] .ws-badge{background:rgba(255,255,255,.22);color:#ffffff}
-.ws-quest-card{display:none;background:linear-gradient(155deg,var(--brand-soft),var(--surface));border:1px solid var(--border);border-radius:16px;padding:14px}
+.ws-quest-card{display:none;background:linear-gradient(155deg,var(--brand-soft),var(--surface));border:1px solid rgba(10,36,99,.15);border-radius:16px;padding:14px;box-shadow:var(--shadow-card)}
 @media(min-width:960px){
   .ws-nav-card{padding:12px;display:grid;gap:4px}
   .ws-nav-title{display:block}
@@ -1480,11 +1784,13 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .ws-main{min-inline-size:0;display:grid;gap:16px}
 .kpi-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:700px){.kpi-strip{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
-.kpi-tile{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:13px 15px;min-inline-size:0;
-  display:grid;gap:3px;box-shadow:0 4px 14px rgba(15,23,42,.04)}
-.kpi-tile small{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi-tile{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--brand);border-radius:16px;padding:14px 16px;min-inline-size:0;
+  display:grid;gap:4px;box-shadow:var(--shadow-card);transition:transform .15s,box-shadow .15s}
+.kpi-tile:hover{transform:translateY(-2px);box-shadow:var(--shadow-lift)}
+.kpi-tile.ok{border-top-color:var(--emerald)}
+.kpi-tile small{font-size:.72rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .kpi-tile strong{font-size:clamp(1.1rem,.95rem + .6vw,1.42rem);font-weight:800;color:var(--text)}
-.kpi-tile span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpi-tile span{font-size:.77rem;color:var(--muted);overflow-wrap:break-word}
 .ats-studio-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
 @media(min-width:820px){.ats-studio-grid{grid-template-columns:minmax(0,1.16fr) minmax(0,0.84fr)}}
 .studio-col{min-inline-size:0;display:grid;gap:14px}
@@ -1494,36 +1800,45 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .ats-radial-in strong{font-size:1.35rem;font-weight:800;line-height:1.1;color:var(--text)}
 .ats-radial-in small{font-size:.7rem;font-weight:700;color:var(--muted)}
 .bar-row{display:grid;gap:4px}
-.bar-lbl{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--muted)}
+.bar-lbl{display:flex;justify-content:space-between;font-size:.78rem;font-weight:700;color:var(--muted)}
 .bar-track{block-size:7px;border-radius:999px;background:var(--surface-alt);border:1px solid var(--border);overflow:clip}
 .bar-fill{block-size:100%;background:linear-gradient(90deg,var(--brand),var(--emerald));border-radius:999px;transition:inline-size .35s ease}
-.demo-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;box-shadow:0 12px 32px rgba(15,23,42,.07);display:grid;gap:14px}
-.fix-chip{display:flex;align-items:center;justify-content:space-between;gap:10px;inline-size:100%;padding:10px 12px;border-radius:12px;
-  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:start;transition:border-color .15s,background .15s}
+.demo-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(16px,2.8vw,22px);box-shadow:var(--shadow-card);display:grid;gap:14px;min-inline-size:0}
+.fix-chip{display:flex;align-items:center;justify-content:space-between;gap:10px;inline-size:100%;min-block-size:44px;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;text-align:start;transition:border-color .15s,background .15s}
 .fix-chip:hover{border-color:var(--brand)}
 .fix-chip[aria-pressed="true"]{background:var(--ok-bg);border-color:var(--emerald);color:var(--ok-fg)}
-.fix-pts{padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--brand-soft);color:var(--accent);flex-shrink:0}
+.fix-pts{padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:800;background:var(--brand-soft);color:var(--accent);flex-shrink:0}
 .fix-chip[aria-pressed="true"] .fix-pts{background:var(--emerald);color:#fff}
-.tab-bar{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--border);margin-block-end:18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tab-bar{display:flex;gap:6px;max-inline-size:100%;overflow-x:auto;border-bottom:1px solid var(--hairline);margin-block-end:18px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tab-bar::-webkit-scrollbar{display:none}
 .tab-btn{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-block-size:46px;padding:10px 18px;
-  border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  border:0;background:transparent;color:var(--muted);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;white-space:nowrap}
 .tab-btn:hover{color:var(--text)}
 .tab-btn[aria-selected="true"]{color:var(--brand)}
 .tab-btn[aria-selected="true"]::after{content:"";position:absolute;inset:auto 0 0;border-block-end:3px solid var(--brand)}
-.tab-panel-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(18px,3vw,28px);box-shadow:0 4px 18px rgba(15,41,82,.05)}
-.jobs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}
-.job-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;min-inline-size:0;display:grid;gap:12px;align-content:space-between;
-  box-shadow:0 2px 10px rgba(15,41,82,.04);transition:border-color .15s,box-shadow .15s}
-.job-card:hover{border-color:var(--brand);box-shadow:0 10px 24px rgba(15,41,82,.09)}
-.fit-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.tab-panel-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:clamp(16px,3vw,28px);box-shadow:var(--shadow-card);min-inline-size:0}
+.jobs-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px}
+.job-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(15px,2.5vw,20px);min-inline-size:0;display:grid;gap:12px;align-content:space-between;
+  box-shadow:var(--shadow-card);transition:border-color .15s,box-shadow .15s,transform .15s}
+.job-card:hover{border-color:var(--brand);box-shadow:var(--shadow-lift);transform:translateY(-2px)}
+.fit-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:.76rem;font-weight:800;white-space:nowrap}
 .fit-pill.high{background:var(--ok-bg);color:var(--ok-fg)}
 .fit-pill.mid{background:var(--brand-soft);color:var(--brand)}
 .fit-pill.low{background:var(--warn-bg);color:var(--warn-fg)}
-.fit-detail-box{background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:12.5px;display:grid;gap:6px}
-.prep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
-.prep-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;min-inline-size:0;display:grid;gap:10px;align-content:start}
-.prep-ans{background:var(--brand-soft);border-inline-start:3.5px solid var(--brand);border-radius:10px;padding:11px 13px;font-size:13px;color:var(--text);display:grid;gap:6px}
+.fit-detail-box{background:var(--surface-alt);border:1px solid var(--border);border-inline-start:3px solid var(--brand);border-radius:12px;padding:10px 12px;font-size:.8rem;display:grid;gap:6px;overflow-wrap:break-word}
+.prep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:15px}
+.prep-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:clamp(15px,2.5vw,20px);min-inline-size:0;
+  display:grid;grid-template-rows:auto 1fr auto;gap:12px;align-content:start;box-shadow:var(--shadow-card);transition:border-color .15s,box-shadow .15s,transform .15s}
+.prep-card:hover{border-color:rgba(10,36,99,.4);box-shadow:var(--shadow-lift);transform:translateY(-2px)}
+.prep-card-foot{display:grid;gap:10px}
+.prep-ans{background:var(--brand-soft);border-inline-start:3.5px solid var(--brand);border-radius:10px;padding:11px 13px;font-size:.84rem;color:var(--text);display:grid;gap:6px}
+@media(max-width:480px){
+  .topbar{padding-inline:12px}
+  .hero-band,.sec-block{padding-inline:12px}
+  .resume-paper{padding:20px 16px}
+  .btn-row{gap:8px}
+}
 @media print{.ws-sidebar,.no-print{display:none !important}.app-shell{display:block !important;padding:0 !important}}`;
 
 const ACCOUNT_MENU_SCRIPT = `<script>
@@ -1658,9 +1973,11 @@ function computeProfileCompletion(student, stats = {}) {
   return Math.min(100, pct);
 }
 
-function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", brandLabel = "🎓 IT Jobs India", brandSub = "Student Workspace", hasRail = false } = {}) {
+function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", brandLabel = "🎓 IT Jobs India", brandSub = "Student Workspace", hasRail = false, stats = {} } = {}) {
   const tgLinked = Boolean(student.telegram_chat_id);
   const creditsLeft = Number(student.ats_credits_left ?? 1);
+  const totalXp = Number(stats?.totalXp || 0);
+  const streak = Number(stats?.streak || 0);
   const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
   const rawFirst = (student.full_name || student.email.split("@")[0] || "Account").trim().split(/\s+/)[0];
   const shortName = rawFirst.length > 14 ? rawFirst.slice(0, 13) + "…" : rawFirst;
@@ -1676,6 +1993,8 @@ function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", bra
     <a class="${deskCls}" href="/jobs"${activePage === "jobs" ? ' aria-current="page"' : ""}>💼 Live Jobs</a>
     ${tgLinked ? `<a class="${deskCls}" href="/roadmaps"${activePage === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ Roadmaps</a>` : ""}
     <a class="${deskCls}" href="/interview-prep"${activePage === "prep" ? ' aria-current="page"' : ""}>🎤 Interview Prep</a>
+    <a class="${deskCls}" href="/leaderboard"${activePage === "leaderboard" ? ' aria-current="page"' : ""}>🏆 Rankings</a>
+    <a class="wallet-pill" href="/leaderboard" title="View XP Points, Streaks &amp; Weekly Ranking">⚡ <strong id="top-xp-val">${totalXp}</strong> XP${streak > 0 ? ` · 🔥${streak}d` : ""}</a>
     <a class="wallet-pill" href="/account?tab=credits" title="View Credits &amp; Optimization History">💳 <strong id="top-credits-val">${creditsLeft}</strong> ${creditsLeft === 1 ? "Credit" : "Credits"}</a>
     <button id="account-trigger" class="account-trigger${activePage === "account" ? " is-current" : ""}" type="button" aria-haspopup="menu" aria-expanded="false"
       commandfor="account-menu" command="toggle-popover">
@@ -1691,6 +2010,7 @@ function renderStudentTopbar(student, { activePage = "ats", brandHref = "/", bra
       </div>
       <div focusgroup="menu nomemory" aria-labelledby="account-trigger">
         <a href="/account?tab=profile"><span class="mi-icon" aria-hidden="true">👤</span><span>My Profile</span></a>
+        <a href="/leaderboard"><span class="mi-icon" aria-hidden="true">🏆</span><span>Rankings &amp; XP</span><span class="hint">${totalXp} XP</span></a>
         <a href="/account?tab=credits"><span class="mi-icon" aria-hidden="true">💳</span><span>Credits &amp; Usage</span><span class="hint" id="nav-credits-hint">${creditsLeft} left</span></a>
         <a href="/account?tab=settings"><span class="mi-icon" aria-hidden="true">⚙️</span><span>Settings &amp; Privacy</span></a>
         <hr>
@@ -1705,6 +2025,10 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
   const tgLinked = Boolean(student.telegram_chat_id);
   const creditsLeft = Number(student.ats_credits_left ?? 1);
   const pct = computeProfileCompletion(student, stats);
+  const totalXp = Number(stats?.totalXp || 0);
+  const streak = Number(stats?.streak || 0);
+  const rankStr = stats?.rank ? `#${stats.rank}` : "—";
+  const tier = stats?.tier || getPlacementTier(totalXp);
   const initial = (student.full_name || student.email || "S").trim().charAt(0).toUpperCase();
   const ringInner = student.avatar_url
     ? `<img src="${escHtml(student.avatar_url)}" alt="">`
@@ -1713,14 +2037,22 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
 
   return `<main class="wrap app-shell" style="padding-block:clamp(14px,2.5vw,24px)">
   <aside class="ws-sidebar no-print" aria-label="Workspace Sidebar">
-    <section class="ws-profile-card">
-      <div class="ring-wrap" style="--pct:${pct}" title="Profile ${pct}% complete">
-        <div class="ring-inner">${ringInner}</div>
-        <span class="ring-tag">${pct}%</span>
+    <section class="ws-profile-card" style="flex-direction:column;align-items:stretch;gap:10px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="ring-wrap" style="--pct:${pct}" title="Profile ${pct}% complete">
+          <div class="ring-inner">${ringInner}</div>
+          <span class="ring-tag">${pct}%</span>
+        </div>
+        <div style="min-inline-size:0;flex:1">
+          <strong style="display:block;font-size:14.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(student.full_name || "Student")}</strong>
+          <span style="display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(cityLabel)} · ${tgLinked ? "✅ TG Verified" : "⏳ Link Telegram"}</span>
+          <span class="pill-badge" style="margin:4px 0 0;padding:2px 8px;font-size:11px;background:var(--brand-soft);color:var(--brand)">${escHtml(tier.badge)} ${escHtml(tier.label)}</span>
+        </div>
       </div>
-      <div style="min-inline-size:0;flex:1">
-        <strong style="display:block;font-size:14.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(student.full_name || "Student")}</strong>
-        <span style="display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(cityLabel)} · ${tgLinked ? "✅ TG Verified" : "⏳ Link Telegram"}</span>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-top:8px;border-top:1px solid var(--hairline);text-align:center;font-size:11.5px">
+        <a href="/leaderboard" style="text-decoration:none;color:var(--text)"><strong style="display:block;font-size:13.5px;color:var(--brand)" id="side-xp-val">${totalXp}</strong><span style="color:var(--muted)">XP</span></a>
+        <a href="/leaderboard" style="text-decoration:none;color:var(--text)"><strong style="display:block;font-size:13.5px;color:#d97706">🔥 ${streak}d</strong><span style="color:var(--muted)">Streak</span></a>
+        <a href="/leaderboard" style="text-decoration:none;color:var(--text)"><strong style="display:block;font-size:13.5px;color:var(--emerald)">${rankStr}</strong><span style="color:var(--muted)">Rank</span></a>
       </div>
     </section>
 
@@ -1733,6 +2065,7 @@ function renderWorkspaceShell(student, { activeNav = "ats", stats = {}, bodyHtml
           ? `<a class="ws-link" href="/roadmaps"${activeNav === "roadmaps" ? ' aria-current="page"' : ""}>🗺️ <span>Career Roadmaps</span><span class="ws-badge">17</span></a>`
           : `<a class="ws-link" href="/student/telegram-link" target="_blank" rel="noopener">🔗 <span>Verify Telegram</span></a>`}
         <a class="ws-link" href="/interview-prep"${activeNav === "prep" ? ' aria-current="page"' : ""}>🎤 <span>Interview Prep Hub</span></a>
+        <a class="ws-link" href="/leaderboard"${activeNav === "leaderboard" ? ' aria-current="page"' : ""}>🏆 <span>Rankings &amp; XP</span><span class="ws-badge">${totalXp}</span></a>
         <a class="ws-link" href="/account?tab=profile"${activeNav === "profile" ? ' aria-current="page"' : ""}>👤 <span>My Profile</span></a>
         <a class="ws-link" href="/account?tab=credits"${activeNav === "credits" ? ' aria-current="page"' : ""}>💳 <span>Credit Wallet</span><span class="ws-badge" id="side-credits-val">${creditsLeft}</span></a>
         <a class="ws-link" href="/account?tab=settings"${activeNav === "settings" ? ' aria-current="page"' : ""}>⚙️ <span>Settings</span></a>
@@ -2264,7 +2597,7 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
       <div style="font-size:clamp(1.1rem,.95rem + .6vw,1.42rem);font-weight:800;color:var(--text)"><strong id="credits-badge">${creditsLeft}</strong> / 1</div>
       <span>Free cycle · Auto-resets monthly</span>
     </div>
-    <div class="kpi-tile">
+    <div class="kpi-tile${tgLinked ? " ok" : ""}">
       <small>Telegram Status</small>
       <strong style="color:${tgLinked ? "var(--ok-fg)" : "var(--warn-fg)"}">${tgLinked ? "✅ Verified" : "⏳ Pending"}</strong>
       <span>${tgLinked ? "ATS Studio unlocked" : "1-tap link required"}</span>
@@ -2284,18 +2617,25 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
   const gateOrAtsSection = !tgLinked
     ? `
     <section class="panel" style="border:1.5px solid var(--brand)" aria-labelledby="tg-gate-heading">
-      <span class="pill-badge" style="background:var(--warn-bg);color:var(--warn-fg)">Step 2 Required · Verify Telegram</span>
-      <h1 id="tg-gate-heading" style="font-size:clamp(19px,3.2vw,23px)">Link Your Telegram Account to Unlock ATS Resume Builder</h1>
-      <p style="font-size:14px;color:var(--muted);margin-bottom:14px">
+      <div class="ws-sec-hdr">
+        <div class="ws-sec-title">
+          <span class="icon-badge solid lg" aria-hidden="true">🤖</span>
+          <div>
+            <span class="pill-badge" style="background:var(--warn-bg);color:var(--warn-fg);margin-block-end:6px">Step 2 Required · Verify Telegram</span>
+            <h1 id="tg-gate-heading" style="font-size:clamp(1.18rem,1rem + .8vw,1.45rem);font-weight:800">Link Your Telegram Account to Unlock ATS Resume Builder</h1>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:.9rem;color:var(--muted);margin-bottom:14px">
         To keep our free monthly ATS Resume Builder protected from duplicate accounts, link your Telegram account once in 1 tap:
       </p>
-      <ol style="margin-inline-start:18px;font-size:13.5px;color:var(--muted);display:grid;gap:6px;margin-bottom:16px">
+      <ol style="margin-inline-start:18px;font-size:.86rem;color:var(--muted);display:grid;gap:6px;margin-bottom:16px">
         <li>Tap <strong>Link Telegram (1-Tap)</strong> below to open <code>@TrendingITjobsbot</code>.</li>
         <li>Press <strong>START</strong> inside Telegram (takes 2 seconds).</li>
         <li>Come back here and click <strong>Refresh Verification</strong> — ATS Resume Studio unlocks automatically!</li>
       </ol>
       <div class="btn-row">
-        <a class="nav-pill cta" style="padding:11px 20px;font-size:14.5px" href="/student/telegram-link" target="_blank" rel="noopener">🤖 Link Telegram (1-Tap)</a>
+        <a class="nav-pill cta" style="padding:10px 20px;font-size:.9rem" href="/student/telegram-link" target="_blank" rel="noopener">🤖 Link Telegram (1-Tap)</a>
         <a class="btn-secondary" href="/">🔄 Refresh Verification Status</a>
       </div>
     </section>`
@@ -2304,28 +2644,44 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
       <form id="ats-form" aria-labelledby="ats-heading">
         <div class="ats-studio-grid">
           <div class="studio-col panel no-print">
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-              <span class="pill-badge" style="margin:0">✅ Telegram Verified · ATS Studio Unlocked</span>
-              <a class="btn-secondary" style="padding:6px 12px;font-size:12.5px" href="/roadmaps">🗺️ Career Roadmaps →</a>
-            </div>
-            <div>
-              <h1 id="ats-heading" style="font-size:clamp(19px,3vw,22px);margin-bottom:4px">ATS Resume Studio &amp; Live Scorer</h1>
-              <p style="font-size:13.5px;color:var(--muted)">
-                Upload your <strong>PDF or Word (.docx)</strong> resume (files stay strictly in your browser — never stored on our server).
-              </p>
+            <div class="ws-sec-hdr" style="margin-block-end:0">
+              <div class="ws-sec-title">
+                <span class="icon-badge solid lg" aria-hidden="true">📄</span>
+                <div>
+                  <span class="pill-badge" style="margin-block-end:6px">✅ Telegram Verified · ATS Studio Unlocked</span>
+                  <h1 id="ats-heading" style="font-size:clamp(1.18rem,1rem + .8vw,1.4rem);font-weight:800;margin-bottom:4px">ATS Resume Studio &amp; Live Scorer</h1>
+                  <p style="font-size:.86rem;color:var(--muted)">
+                    Upload your <strong>PDF or Word (.docx)</strong> resume (files stay strictly in your browser — never stored on our server).
+                  </p>
+                </div>
+              </div>
+              <a class="btn-secondary" style="font-size:.82rem" href="/roadmaps">🗺️ Career Roadmaps →</a>
             </div>
             <div id="tailor-banner" class="alert ok" hidden role="status" style="margin:0"></div>
 
             <div class="field" style="margin-bottom:0">
               <label for="resume-file">1. Upload Current Resume (.pdf or .docx)</label>
-              <input type="file" id="resume-file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="file-help">
-              <span id="file-help" class="privacy-aside">Supports text PDF and Word .docx files. Scanned image PDFs can be pasted below.</span>
+              <div class="upload-dropzone" id="resume-dropzone">
+                <div class="dropzone-top">
+                  <span class="icon-badge solid" aria-hidden="true">📤</span>
+                  <div class="dropzone-copy">
+                    <strong>Drop your resume here or choose a file</strong>
+                    <span id="file-help" class="privacy-aside" style="margin:0">Supports text PDF and Word .docx files. Scanned image PDFs can be pasted below.</span>
+                  </div>
+                </div>
+                <div class="dropzone-pills" aria-hidden="true">
+                  <span class="dz-pill">PDF</span>
+                  <span class="dz-pill">DOCX</span>
+                  <span class="dz-pill ok">🔒 100% Browser Private</span>
+                </div>
+                <input type="file" id="resume-file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-describedby="file-help">
+              </div>
             </div>
 
             <div class="field" style="margin-bottom:0">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-block-end:6px">
                 <label for="resume-text" style="margin:0">2. Resume Content (auto-filled or paste directly) <span aria-hidden="true">*</span></label>
-                <button type="button" id="btn-sample-resume" class="btn-secondary" style="padding:5px 11px;font-size:12px">📋 Try Sample Resume</button>
+                <button type="button" id="btn-sample-resume" class="btn-secondary" style="font-size:.8rem">📋 Try Sample Resume</button>
               </div>
               <textarea id="resume-text" name="resume_text" placeholder="Upload your PDF/DOCX above or paste your resume text here..." required></textarea>
               <span class="privacy-aside">💾 Saved locally in your browser so <a href="/jobs" style="color:var(--accent);font-weight:700">Live Jobs &amp; Fit %</a> scores openings for you automatically.</span>
@@ -2344,8 +2700,16 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
 
           <div class="studio-col">
             <div class="panel no-print">
+              <div class="ws-sec-hdr" style="padding-block-end:10px;margin-block-end:12px">
+                <div class="ws-sec-title">
+                  <span class="icon-badge" aria-hidden="true">🎯</span>
+                  <div>
+                    <label for="jd-text" style="margin:0;font-size:.96rem;font-weight:800">4. Target Job Description (Optional)</label>
+                    <span class="privacy-aside" style="margin:2px 0 0;display:block">Tailors bullet keywords &amp; impact metrics to any opening</span>
+                  </div>
+                </div>
+              </div>
               <div class="field">
-                <label for="jd-text">4. Target Job Description (Optional)</label>
                 <textarea id="jd-text" name="job_description" style="min-block-size:116px"
                   placeholder="Optional: Paste a job description here to match keywords. Leave blank for automatic fresher IT optimization."></textarea>
               </div>
@@ -2365,16 +2729,18 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
             </div>
 
             <div id="score-idle-card" class="panel no-print">
-              <div style="display:flex;align-items:center;gap:14px">
-                <div class="ats-radial" style="--score:15;--ring-col:var(--border)" aria-hidden="true">
-                  <div class="ats-radial-in"><strong>--%</strong><small>Ready</small></div>
-                </div>
-                <div>
-                  <h2 style="font-size:16px;margin-bottom:4px">📊 Live ATS Score Preview</h2>
-                  <p style="font-size:13px;color:var(--muted)">Click <strong>Check Current ATS Score %</strong> for unlimited free keyword, section, and impact analysis.</p>
+              <div class="ws-sec-hdr" style="padding-block-end:12px;margin-block-end:12px">
+                <div style="display:flex;align-items:center;gap:14px;min-inline-size:0">
+                  <div class="ats-radial" style="--score:15;--ring-col:var(--border)" aria-hidden="true">
+                    <div class="ats-radial-in"><strong>--%</strong><small>Ready</small></div>
+                  </div>
+                  <div style="min-inline-size:0">
+                    <h2 style="font-size:1.02rem;margin-bottom:4px">📊 Live ATS Score Preview</h2>
+                    <p style="font-size:.84rem;color:var(--muted)">Click <strong>Check Current ATS Score %</strong> for unlimited free keyword, section, and impact analysis.</p>
+                  </div>
                 </div>
               </div>
-              <div class="pill-row" style="margin-top:12px">
+              <div class="pill-row">
                 <span class="hub-pill">Keywords · 40%</span>
                 <span class="hub-pill">Impact Verbs · 25%</span>
                 <span class="hub-pill">Sections · 20%</span>
@@ -2383,18 +2749,20 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
             </div>
 
             <div id="score-panel" class="panel no-print" hidden>
-              <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px">
-                <div id="live-ats-radial" class="ats-radial" style="--score:0">
-                  <div class="ats-radial-in"><strong id="live-ats-val">0%</strong><small id="live-ats-sub">ATS Score</small></div>
-                </div>
-                <div style="min-inline-size:0;flex:1">
-                  <h2 style="font-size:16.5px;margin-bottom:3px">📊 ATS Compatibility Report</h2>
-                  <p style="font-size:12.5px;color:var(--muted)">Deterministic keyword &amp; fresher structure audit</p>
+              <div class="ws-sec-hdr" style="padding-block-end:12px;margin-block-end:10px">
+                <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-inline-size:0">
+                  <div id="live-ats-radial" class="ats-radial" style="--score:0">
+                    <div class="ats-radial-in"><strong id="live-ats-val">0%</strong><small id="live-ats-sub">ATS Score</small></div>
+                  </div>
+                  <div style="min-inline-size:0;flex:1">
+                    <h2 style="font-size:1.05rem;margin-bottom:3px">📊 ATS Compatibility Report</h2>
+                    <p style="font-size:.82rem;color:var(--muted)">Deterministic keyword &amp; fresher structure audit</p>
+                  </div>
                 </div>
               </div>
               <div id="score-cards" class="score-cards"></div>
               <div id="score-bars" style="display:grid;gap:8px;margin-block:10px"></div>
-              <div id="score-details" style="font-size:13px;color:var(--muted);display:grid;gap:6px"></div>
+              <div id="score-details" style="font-size:.84rem;color:var(--muted);display:grid;gap:6px"></div>
             </div>
           </div>
         </div>
@@ -2426,6 +2794,7 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
     <script type="module">
     (function(){
       const fileEl = document.getElementById("resume-file");
+      const dropzoneEl = document.getElementById("resume-dropzone");
       const textEl = document.getElementById("resume-text");
       const jdEl = document.getElementById("jd-text");
       const progWrap = document.getElementById("ats-progress-wrap");
@@ -2506,6 +2875,29 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
           showStatus("✅ Sample IT fresher resume loaded! Click 'Check Current ATS Score %' or open Live Jobs to match openings.", "ok");
         }
       });
+
+      if (dropzoneEl && fileEl) {
+        ["dragenter", "dragover"].forEach((ev) => {
+          dropzoneEl.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dropzoneEl.classList.add("is-dragover");
+          });
+        });
+        ["dragleave", "drop"].forEach((ev) => {
+          dropzoneEl.addEventListener(ev, () => dropzoneEl.classList.remove("is-dragover"));
+        });
+        dropzoneEl.addEventListener("drop", (e) => {
+          e.preventDefault();
+          const dropped = e.dataTransfer?.files;
+          if (!dropped?.length) return;
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(dropped[0]);
+            fileEl.files = dt.files;
+          } catch {}
+          fileEl.dispatchEvent(new Event("change"));
+        });
+      }
 
       fileEl?.addEventListener("change", async () => {
         const f = fileEl.files?.[0];
@@ -2808,7 +3200,7 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
 <title>Student Workspace – ${escHtml(student.full_name || student.email)}</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
-${renderStudentTopbar(student, { activePage: "ats", brandSub: "Student Workspace", hasRail: true })}
+${renderStudentTopbar(student, { activePage: "ats", brandSub: "Student Workspace", hasRail: true, stats })}
 ${renderWorkspaceShell(student, {
   activeNav: "ats",
   stats,
@@ -2842,8 +3234,15 @@ function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [
     tabBodyHtml = `
     <div class="dash-grid">
       <section class="panel" aria-labelledby="prof-edit-heading">
-        <span class="pill-badge">👤 Personal Details</span>
-        <h2 id="prof-edit-heading" style="font-size:18px">Edit Student Profile</h2>
+        <div class="ws-sec-hdr">
+          <div class="ws-sec-title">
+            <span class="icon-badge solid" aria-hidden="true">👤</span>
+            <div>
+              <span class="pill-badge" style="margin-block-end:4px">Personal Details</span>
+              <h2 id="prof-edit-heading" style="font-size:1.12rem;margin:0">Edit Student Profile</h2>
+            </div>
+          </div>
+        </div>
         <p class="sub">Keep your full name and preferred job city updated for personalized fresher alerts and ATS templates.</p>
         <form method="POST" action="/student/profile">
           <div class="field">
@@ -2866,9 +3265,16 @@ function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [
       </section>
 
       <section class="panel" aria-labelledby="prof-conn-heading">
-        <span class="pill-badge" style="background:var(--brand-soft);color:var(--accent)">🔗 Connected Accounts</span>
-        <h2 id="prof-conn-heading" style="font-size:18px">Account &amp; Verification Status</h2>
-        <ul class="meta-list" style="margin-block:12px 18px">
+        <div class="ws-sec-hdr">
+          <div class="ws-sec-title">
+            <span class="icon-badge" aria-hidden="true">🔗</span>
+            <div>
+              <span class="pill-badge" style="background:var(--brand-soft);color:var(--accent);margin-block-end:4px">Connected Accounts</span>
+              <h2 id="prof-conn-heading" style="font-size:1.12rem;margin:0">Account &amp; Verification Status</h2>
+            </div>
+          </div>
+        </div>
+        <ul class="meta-list" style="margin-block:4px 18px">
           <li>📧 <strong>Google Login:</strong> ${escHtml(student.email)} (Verified)</li>
           <li>📍 <strong>Preferred City:</strong> ${escHtml(currentCityLabel)}</li>
           <li>🤖 <strong>Telegram Link:</strong> ${
@@ -2926,12 +3332,15 @@ function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [
 
     tabBodyHtml = `
     <section class="panel" style="margin-block-start:18px" aria-labelledby="cred-overview-heading">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px">
-        <div>
-          <span class="pill-badge">💳 Monthly Quota &amp; Perks</span>
-          <h2 id="cred-overview-heading" style="font-size:19px">Credits &amp; Usage Summary</h2>
+      <div class="ws-sec-hdr" style="margin-bottom:8px">
+        <div class="ws-sec-title">
+          <span class="icon-badge solid" aria-hidden="true">💳</span>
+          <div>
+            <span class="pill-badge" style="margin-block-end:4px">Monthly Quota &amp; Perks</span>
+            <h2 id="cred-overview-heading" style="font-size:1.15rem;margin:0">Credits &amp; Usage Summary</h2>
+          </div>
         </div>
-        <a class="nav-pill cta" style="padding:9px 16px" href="/">✨ Use ATS Resume Builder</a>
+        <a class="nav-pill cta" href="/">✨ Use ATS Resume Builder</a>
       </div>
       <div class="score-cards" style="margin-block:14px">
         <div class="score-tile">
@@ -2999,7 +3408,7 @@ function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [
 <title>Account (${escHtml(tab.charAt(0).toUpperCase() + tab.slice(1))}) – IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
-${renderStudentTopbar(student, { activePage: "account", brandSub: "Account", hasRail: true })}
+${renderStudentTopbar(student, { activePage: "account", brandSub: "Account", hasRail: true, stats })}
 ${renderWorkspaceShell(student, {
   activeNav: tab,
   stats,
@@ -3046,17 +3455,20 @@ function renderStudentJobsHtml(student, scopeKey, jobs = [], dateLabel = "", sta
 <title>Live IT Fresher Jobs &amp; Resume Fit % (${escHtml(cityLabel)}) – IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
-${renderStudentTopbar(student, { activePage: "jobs", brandSub: `Live Jobs · ${cityLabel}`, hasRail: true })}
+${renderStudentTopbar(student, { activePage: "jobs", brandSub: `Live Jobs · ${cityLabel}`, hasRail: true, stats })}
 ${renderWorkspaceShell(student, {
   activeNav: "jobs",
   stats,
   bodyHtml: `
   <section class="panel" aria-labelledby="jobs-heading">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px">
-      <div>
-        <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand)">Daily Verified 0–2 Yrs Openings · ${escHtml(dateLabel || "Latest Feed")}</span>
-        <h1 id="jobs-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800">💼 Live Fresher Jobs + Instant Resume Match %</h1>
-        <p style="font-size:13.5px;color:var(--muted)">Compare every job against your resume locally in your browser, see missing skills, and open a pre-filled Job Tailor in 1 click.</p>
+    <div class="ws-sec-hdr" style="margin-bottom:10px">
+      <div class="ws-sec-title">
+        <span class="icon-badge solid lg" aria-hidden="true">💼</span>
+        <div>
+          <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand);margin-block-end:6px">Daily Verified 0–2 Yrs Openings · ${escHtml(dateLabel || "Latest Feed")}</span>
+          <h1 id="jobs-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800;margin-block-end:4px">Live Fresher Jobs + Instant Resume Match %</h1>
+          <p style="font-size:.88rem;color:var(--muted)">Compare every job against your resume locally in your browser, see missing skills, and open a pre-filled Job Tailor in 1 click.</p>
+        </div>
       </div>
       <span class="wallet-pill" id="jobs-count-pill">📌 ${jobs.length} Active Companies</span>
     </div>
@@ -3068,21 +3480,24 @@ ${renderWorkspaceShell(student, {
         style="flex:1 1 260px" aria-label="Search jobs by keyword">
       <div style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Quick skill filters">
         ${["Python", "SQL", "React", "Java", "QA", "Intern"].map((sk) =>
-          `<button type="button" class="btn-secondary quick-q" data-q="${sk}" style="padding:7px 12px;font-size:12.5px">${sk}</button>`
+          `<button type="button" class="btn-secondary quick-q" data-q="${sk}" style="font-size:.8rem">${sk}</button>`
         ).join("")}
       </div>
     </div>
   </section>
 
   <section class="panel" aria-labelledby="fit-bar-heading">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
-      <div>
-        <h2 id="fit-bar-heading" style="font-size:15.5px;font-weight:800">🎯 Per-Job Resume Match Engine</h2>
-        <p id="fit-status-txt" style="font-size:13px;color:var(--muted)">Paste your resume (stored strictly in your browser) to unlock live Fit % scores on every job card below.</p>
+    <div class="ws-sec-hdr" style="padding-block-end:12px;margin-block-end:0;border-block-end:0">
+      <div class="ws-sec-title">
+        <span class="icon-badge" aria-hidden="true">🎯</span>
+        <div>
+          <h2 id="fit-bar-heading" style="font-size:1.02rem;font-weight:800;margin-block-end:3px">Per-Job Resume Match Engine</h2>
+          <p id="fit-status-txt" style="font-size:.84rem;color:var(--muted)">Paste your resume (stored strictly in your browser) to unlock live Fit % scores on every job card below.</p>
+        </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" id="btn-jobs-sample" class="btn-secondary" style="padding:8px 13px;font-size:13px">📋 Load Sample Resume</button>
-        <button type="button" id="btn-toggle-paste" class="btn-primary" style="inline-size:auto;padding:8px 15px;font-size:13px" aria-expanded="false">✏️ Paste / Update Resume</button>
+        <button type="button" id="btn-jobs-sample" class="btn-secondary" style="font-size:.84rem">📋 Load Sample Resume</button>
+        <button type="button" id="btn-toggle-paste" class="btn-primary" style="inline-size:auto;font-size:.84rem" aria-expanded="false">✏️ Paste / Update Resume</button>
       </div>
     </div>
     <div id="jobs-paste-drawer" hidden style="margin-top:12px;display:grid;gap:8px">
@@ -3176,9 +3591,9 @@ ${renderWorkspaceShell(student, {
           (posHtml ? '<div style="margin-bottom:8px">' + posHtml + '</div>' : "") +
           fitDetail +
         '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border)">' +
-          '<a class="btn-primary" style="inline-size:auto;flex:1 1 160px;padding:9px 13px;font-size:13px;text-align:center;text-decoration:none" href="' + tailorHref + '">✨ Tailor Resume</a>' +
-          (j.applyUrl ? '<a class="btn-secondary" style="flex:0 1 auto;padding:9px 13px;font-size:13px" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">🔗 Apply ↗</a>' : "") +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--hairline)">' +
+          '<a class="btn-primary" style="inline-size:auto;flex:1 1 150px;font-size:.84rem;text-align:center;text-decoration:none" href="' + tailorHref + '">✨ Tailor Resume</a>' +
+          (j.applyUrl ? '<a class="btn-secondary" style="flex:1 1 110px;font-size:.84rem" href="' + esc(j.applyUrl) + '" target="_blank" rel="noopener">🔗 Apply ↗</a>' : "") +
         '</div>' +
       '</article>';
     }).join("");
@@ -3195,7 +3610,7 @@ ${renderWorkspaceShell(student, {
     e.currentTarget.setAttribute("aria-expanded", String(open));
   });
   document.getElementById("btn-jobs-sample")?.addEventListener("click", () => {
-    const sample = ${JSON.stringify(student.full_name || "Fresher Student")} + "\nSkills: Python, FastAPI, SQL, PostgreSQL, JavaScript, React, Git, GitHub, REST API, Linux, QA Testing\nProjects: Built web API backend with SQL database and React UI. B.E. IT 2025.";
+    const sample = ${JSON.stringify(student.full_name || "Fresher Student")} + "\\nSkills: Python, FastAPI, SQL, PostgreSQL, JavaScript, React, Git, GitHub, REST API, Linux, QA Testing\\nProjects: Built web API backend with SQL database and React UI. B.E. IT 2025.";
     pasteBox.value = sample;
     try { localStorage.setItem(LS_KEY, sample); } catch {}
     render();
@@ -3250,6 +3665,21 @@ function renderInterviewPrepHtml(student, lessons = [], stats = {}) {
   for (const l of lessons) {
     let parsed = {};
     try { parsed = JSON.parse(l.content_json || "{}"); } catch {}
+    const pagesArr = Array.isArray(parsed?.pages) ? parsed.pages : [];
+    for (const pg of pagesArr) {
+      if (Array.isArray(pg.exam_points)) {
+        for (const ep of pg.exam_points.slice(0, 2)) {
+          if (ep?.concept && ep?.interview_answer) {
+            cards.push({
+              cat: `Phase ${Number(l.phase_num || 1)} · Python Track`,
+              q: String(ep.concept).slice(0, 220),
+              a: String(ep.interview_answer).slice(0, 420),
+              tip: ep.mcq_trap ? `Trap: ${ep.mcq_trap}` : `Topic: ${l.title || "Python Study Lesson"}`
+            });
+          }
+        }
+      }
+    }
     const items = Array.isArray(parsed?.goldmine) ? parsed.goldmine : (Array.isArray(parsed?.interview_qa) ? parsed.interview_qa : []);
     for (const item of items.slice(0, 2)) {
       const q = item.q || item.question || "";
@@ -3266,19 +3696,30 @@ function renderInterviewPrepHtml(student, lessons = [], stats = {}) {
     if (cards.length >= 36) break;
   }
 
+  const curWeek = getISTWeekKey(getISTDate().date);
+  const wcHtml = WEEKLY_CHALLENGE_MCQS.map((q, qi) => `
+    <fieldset style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--surface)">
+      <legend style="font-size:13px;font-weight:800;padding-inline:6px;color:var(--brand)">Q${qi + 1}. ${escHtml(q.q)}</legend>
+      <div style="display:grid;gap:6px;margin-top:4px">
+        ${q.options.map((opt, oi) => `<label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;cursor:pointer;margin:0"><input type="radio" name="wc_${qi}" value="${oi}" required><span>${escHtml(opt)}</span></label>`).join("")}
+      </div>
+    </fieldset>`).join("");
+
   const cats = ["All", ...new Set(cards.map((c) => c.cat))];
   const cardsHtml = cards.map((c, idx) => `
     <article class="prep-card" data-cat="${escHtml(c.cat)}" data-idx="${idx}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <span class="hub-pill" style="font-size:11.5px">${escHtml(c.cat)}</span>
-        <button type="button" class="btn-secondary btn-master" data-id="${idx}" aria-pressed="false" style="padding:4px 10px;font-size:12px">⬜ Mark Mastered</button>
+        <span class="hub-pill" style="font-size:.74rem">${escHtml(c.cat)}</span>
+        <button type="button" class="btn-secondary btn-master" data-id="${idx}" aria-pressed="false" style="font-size:.78rem">⬜ Mark Mastered</button>
       </div>
-      <h2 style="font-size:15.5px;font-weight:800;line-height:1.35">${escHtml(c.q)}</h2>
-      <div class="prep-ans" id="prep-ans-${idx}" hidden>
-        <p>${escHtml(c.a)}</p>
-        ${c.tip ? `<small style="color:var(--brand);font-weight:700">💡 Interviewer Tip: ${escHtml(c.tip)}</small>` : ""}
+      <h2 style="font-size:1rem;font-weight:800;line-height:1.35">${escHtml(c.q)}</h2>
+      <div class="prep-card-foot">
+        <div class="prep-ans" id="prep-ans-${idx}" hidden>
+          <p>${escHtml(c.a)}</p>
+          ${c.tip ? `<small style="color:var(--brand);font-weight:700">💡 Interviewer Tip: ${escHtml(c.tip)}</small>` : ""}
+        </div>
+        <button type="button" class="btn-primary btn-reveal" data-target="prep-ans-${idx}" aria-expanded="false" style="font-size:.84rem">👁️ Reveal Model Answer</button>
       </div>
-      <button type="button" class="btn-primary btn-reveal" data-target="prep-ans-${idx}" aria-expanded="false" style="padding:9px 14px;font-size:13px">👁️ Reveal Model Answer</button>
     </article>`).join("");
 
   return `<!DOCTYPE html>
@@ -3289,17 +3730,36 @@ function renderInterviewPrepHtml(student, lessons = [], stats = {}) {
 <title>Interview Prep Hub &amp; Flashcards – IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
-${renderStudentTopbar(student, { activePage: "prep", brandSub: "Interview Prep Hub", hasRail: true })}
+${renderStudentTopbar(student, { activePage: "prep", brandSub: "Interview Prep Hub", hasRail: true, stats })}
 ${renderWorkspaceShell(student, {
   activeNav: "prep",
   stats,
   bodyHtml: `
-  <section class="panel" aria-labelledby="prep-heading">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px">
+  <section class="panel" style="border:1.5px solid var(--brand);background:var(--brand-soft)" aria-labelledby="wc-heading">
+    <div class="ws-sec-hdr" style="margin-bottom:8px">
       <div>
-        <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand)">Free Active Recall · HR + Technical Q&amp;A</span>
-        <h1 id="prep-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800">🎤 Fresher Interview Prep Flashcards</h1>
-        <p style="font-size:13.5px;color:var(--muted)">Practice answers aloud before revealing the ideal structure. Track mastered questions locally.</p>
+        <span class="pill-badge" style="background:var(--brand);color:#fff;margin-block-end:6px">⚡ Weekly Placement Challenge · ${escHtml(curWeek)} · +30 XP</span>
+        <h2 id="wc-heading" style="font-size:1.15rem;font-weight:800">5-Question Core Tech Check (Instant Grading + Leaderboard XP)</h2>
+        <p style="font-size:13px;color:var(--muted)">Score 4/5 or higher on SQL, Python OOP, REST &amp; Git fundamentals to earn +30 XP toward your Weekly Rank.</p>
+      </div>
+      <button type="button" id="btn-toggle-wc" class="btn-primary" style="inline-size:auto;padding:10px 18px" aria-expanded="false">🚀 Start Weekly Test</button>
+    </div>
+    <form id="wc-form" hidden style="display:grid;gap:10px;margin-top:12px">
+      ${wcHtml}
+      <div id="wc-result" class="alert" hidden role="status"></div>
+      <button type="submit" class="btn-primary" style="inline-size:auto;justify-self:start;padding:11px 22px">✅ Submit Weekly Challenge (+30 XP)</button>
+    </form>
+  </section>
+
+  <section class="panel" aria-labelledby="prep-heading">
+    <div class="ws-sec-hdr" style="margin-bottom:10px">
+      <div class="ws-sec-title">
+        <span class="icon-badge solid lg" aria-hidden="true">🎤</span>
+        <div>
+          <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand);margin-block-end:6px">Free Active Recall · HR + Technical Q&amp;A</span>
+          <h1 id="prep-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800;margin-block-end:4px">Fresher Interview Prep Flashcards</h1>
+          <p style="font-size:.88rem;color:var(--muted)">Practice answers aloud before revealing the ideal structure. Track mastered questions locally.</p>
+        </div>
       </div>
       <span class="wallet-pill" id="prep-mastery-pill">🎯 0 / ${cards.length} Mastered</span>
     </div>
@@ -3362,8 +3822,143 @@ ${renderWorkspaceShell(student, {
       });
     });
   });
+
+  const wcBtn = document.getElementById("btn-toggle-wc");
+  const wcForm = document.getElementById("wc-form");
+  const wcRes = document.getElementById("wc-result");
+  wcBtn?.addEventListener("click", () => {
+    const open = wcForm.hidden;
+    wcForm.hidden = !open;
+    wcBtn.setAttribute("aria-expanded", String(open));
+    wcBtn.textContent = open ? "Collapse Weekly Test" : "🚀 Start Weekly Test";
+  });
+  wcForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const answers = [];
+    for (let i = 0; i < 5; i++) {
+      const sel = wcForm.querySelector('input[name="wc_' + i + '"]:checked');
+      if (!sel) return;
+      answers.push(Number(sel.value));
+    }
+    try {
+      const res = await fetch("/api/quiz/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ quiz_mode: "weekly_challenge", topic_slug: "weekly", answers }),
+      });
+      const data = await res.json();
+      wcRes.hidden = false;
+      wcRes.className = "alert " + (data.passed ? "ok" : "warn");
+      wcRes.innerHTML = (data.passed ? "🏆 " : "📝 ") + "Score: <strong>" + data.score + "/" + data.total + " (" + data.pct + "%)</strong>" + (data.xpAdded ? " · <strong>+" + data.xpAdded + " XP Awarded!</strong>" : "") + (data.passed ? ' · <a href="/leaderboard" style="color:var(--brand);font-weight:800">View Your Rank →</a>' : " · Review the flashcards below &amp; retry!");
+      if (data.totalXp !== undefined) {
+        const tx = document.getElementById("top-xp-val"); if (tx) tx.textContent = String(data.totalXp);
+        const sx = document.getElementById("side-xp-val"); if (sx) sx.textContent = String(data.totalXp);
+      }
+    } catch {}
+  });
 })();
 </script>
+${ACCOUNT_MENU_SCRIPT}
+</body></html>`;
+}
+
+function renderLeaderboardHtml(student, leaderboardRows = [], stats = {}, { mode = "weekly", cityFilter = "all", savedBanner = "" } = {}) {
+  const tier = stats?.tier || getPlacementTier(stats?.totalXp || 0);
+  const totalXp = Number(stats?.totalXp || 0);
+  const weeklyXp = Number(stats?.weeklyXp || 0);
+  const streak = Number(stats?.streak || 0);
+  const myRank = stats?.rank ? `#${stats.rank}` : "Unranked";
+  const optIn = Number(student.leaderboard_opt_in ?? 1) === 1;
+  const cityOptions = [`<option value="all"${cityFilter === "all" ? " selected" : ""}>All Cities (India)</option>`]
+    .concat(Object.entries(SCOPES).map(([k, v]) => `<option value="${escHtml(k)}"${cityFilter === k ? " selected" : ""}>${escHtml(v.label)}</option>`))
+    .join("");
+
+  const rowsHtml = leaderboardRows.length
+    ? leaderboardRows.map((r, i) => {
+        const rTier = getPlacementTier(r.total_xp);
+        const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+        const scoreVal = mode === "all" ? Number(r.total_xp || 0) : Number(r.weekly_xp || 0);
+        const cityTxt = SCOPES[r.target_city]?.label || "India";
+        const isMe = Boolean(r.is_me);
+        return `<tr${isMe ? ' style="background:var(--brand-soft);font-weight:700"' : ""}>
+          <td><strong>${medal}</strong></td>
+          <td>${escHtml(r.display_name)}${isMe ? ' <span class="pill-badge" style="margin:0 0 0 6px;padding:2px 8px;font-size:10.5px">You</span>' : ""}</td>
+          <td>${escHtml(cityTxt)}</td>
+          <td>${escHtml(rTier.badge)} ${escHtml(rTier.label)}</td>
+          <td>🔥 ${Number(r.current_streak || 0)}d</td>
+          <td><strong style="color:var(--brand)">${scoreVal} XP</strong></td>
+        </tr>`;
+      }).join("")
+    : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">No XP scores recorded yet for this filter. Read a lesson or pass a Weekly Challenge to claim #1!</td></tr>`;
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Student Rankings &amp; XP Leaderboard – IT Jobs India</title>
+<style>${STUDENT_PORTAL_CSS}</style>
+</head><body class="has-ws-rail">
+${renderStudentTopbar(student, { activePage: "leaderboard", brandSub: "Rankings & XP", hasRail: true, stats })}
+${renderWorkspaceShell(student, {
+  activeNav: "leaderboard",
+  stats,
+  bodyHtml: `
+  ${savedBanner ? `<div class="alert ok" role="status">${escHtml(savedBanner)}</div>` : ""}
+
+  <section class="panel" style="border:1.5px solid var(--brand)" aria-labelledby="lb-heading">
+    <div class="ws-sec-hdr" style="margin-bottom:14px">
+      <div class="ws-sec-title">
+        <span class="icon-badge solid lg" aria-hidden="true">🏆</span>
+        <div>
+          <span class="pill-badge" style="background:var(--brand-soft);color:var(--brand);margin-block-end:6px">100% Merit-Based · Zero Pay-to-Win Boosters</span>
+          <h1 id="lb-heading" style="font-size:clamp(1.25rem,1rem + 1vw,1.65rem);font-weight:800;margin-block-end:4px">Placement Readiness Rankings &amp; XP</h1>
+          <p style="font-size:.88rem;color:var(--muted)">Earn XP by completing lessons (+10), roadmap topics (+15), passing quick checks (+25), and tailoring resumes for real jobs (+20).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-tile"><small>Weekly Rank</small><strong>${myRank}</strong><span>Resets Monday 12 AM IST</span></div>
+      <div class="kpi-tile"><small>Current Tier</small><strong>${escHtml(tier.badge)} ${escHtml(tier.label)}</strong><span>${tier.nextLabel ? `${tier.pct}% to ${tier.nextLabel}` : "Max Tier Reached!"}</span></div>
+      <div class="kpi-tile"><small>Total XP · Week XP</small><strong>${totalXp} · ${weeklyXp}</strong><span>Lifetime &amp; active week</span></div>
+      <div class="kpi-tile"><small>Active Streak</small><strong>🔥 ${streak} Days</strong><span>Daily bonus +10 XP</span></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="lb-table-heading">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px">
+      <div class="filter-strip" style="margin:0;padding:0">
+        <a class="filter-btn" href="/leaderboard?mode=weekly&amp;city=${encodeURIComponent(cityFilter)}"${mode !== "all" ? ' aria-current="page"' : ""}>⚡ This Week (IST)</a>
+        <a class="filter-btn" href="/leaderboard?mode=all&amp;city=${encodeURIComponent(cityFilter)}"${mode === "all" ? ' aria-current="page"' : ""}>🏆 All-Time</a>
+      </div>
+      <form method="GET" action="/leaderboard" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input type="hidden" name="mode" value="${escHtml(mode)}">
+        <label for="lb-city" style="margin:0;font-size:12.5px">City:</label>
+        <select id="lb-city" name="city" style="inline-size:auto;padding:8px 12px;font-size:13px">${cityOptions}</select>
+        <button type="submit" class="btn-secondary" style="padding:8px 14px;font-size:13px">Filter</button>
+      </form>
+    </div>
+
+    <h2 id="lb-table-heading" style="font-size:16px;font-weight:800;margin-bottom:8px">${mode === "all" ? "All-Time Top Freshers" : "This Week's Top Active Freshers"}</h2>
+    <div class="acct-table-wrap">
+      <table class="acct-table">
+        <thead><tr><th>Rank</th><th>Learner (Privacy-Masked)</th><th>City</th><th>Tier</th><th>Streak</th><th>XP Earned</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+
+    <form method="POST" action="/api/me/leaderboard-prefs" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--hairline)">
+      <input type="hidden" name="submitted" value="1">
+      <label style="display:flex;align-items:center;gap:8px;margin:0;font-size:13px;cursor:pointer">
+        <input type="checkbox" name="opt_in" value="1"${optIn ? " checked" : ""} style="inline-size:17px;block-size:17px">
+        <span>Show my First Name + Initial (e.g. <code>Riya P.</code>) instead of <code>Learner #ID</code> (emails &amp; phones are never shown)</span>
+      </label>
+      <button type="submit" class="btn-primary" style="inline-size:auto;padding:8px 16px;font-size:13px">Save Privacy Preference</button>
+    </form>
+  </section>
+  `,
+})}
 ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
 }
@@ -3530,17 +4125,20 @@ function renderRoadmapsHubHtml(student, roadmaps, progressMap, stats = {}) {
 <div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
 <div class="print-lock-msg">🔒 Protected Content — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
 
-${renderStudentTopbar(student, { activePage: "roadmaps", brandSub: "Career Roadmaps", hasRail: true })}
+${renderStudentTopbar(student, { activePage: "roadmaps", brandSub: "Career Roadmaps", hasRail: true, stats })}
 ${renderWorkspaceShell(student, {
   activeNav: "roadmaps",
   stats,
   bodyHtml: `<div class="protected-zone">
   <section class="bento-hero" aria-labelledby="hub-heading">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:18px;align-items:center">
-      <div>
-        <span class="pill-badge">🔒 Interactive Web Edition · Progress Auto-Saved</span>
-        <h1 id="hub-heading" style="font-size:clamp(1.35rem,1rem + 1.4vw,2rem);font-weight:800;margin-block-end:6px">Choose Your Target IT Career Path</h1>
-        <p style="font-size:14px;color:var(--muted)">Step-by-step topic checklists, core concepts, and portfolio milestones. Click any card below to begin tracking your mastery.</p>
+      <div class="ws-sec-title" style="align-items:flex-start">
+        <span class="icon-badge solid lg" aria-hidden="true">🗺️</span>
+        <div>
+          <span class="pill-badge" style="margin-block-end:6px">🔒 Interactive Web Edition · Progress Auto-Saved</span>
+          <h1 id="hub-heading" style="font-size:clamp(1.35rem,1rem + 1.4vw,2rem);font-weight:800;margin-block-end:6px">Choose Your Target IT Career Path</h1>
+          <p style="font-size:.88rem;color:var(--muted)">Step-by-step topic checklists, core concepts, and portfolio milestones. Click any card below to begin tracking your mastery.</p>
+        </div>
       </div>
       <form id="custom-role-form" style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px">
         <label for="custom-role-input" style="font-size:12.5px">Need another IT role roadmap? Generate or unlock instantly:</label>
@@ -3622,7 +4220,7 @@ ${ACCOUNT_MENU_SCRIPT}
 
 
 
-function renderRoadmapDetailHtml(student, row, checkedList, lessonIds = [], doneBanner = "") {
+function renderRoadmapDetailHtml(student, row, checkedList, lessonIds = [], doneBanner = "", stats = {}) {
   const wmUri = buildWatermarkDataUri(student);
   let tools = [];
   let content = { goal: "", phases: [] };
@@ -3690,32 +4288,42 @@ function renderRoadmapDetailHtml(student, row, checkedList, lessonIds = [], done
 <meta name="color-scheme" content="light">
 <title>${escHtml(row.title)} Roadmap | IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
-</head><body>
+</head><body class="has-ws-rail">
 <div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
 <div class="print-lock-msg">🔒 Protected Content — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
 
-${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: "/roadmaps", brandLabel: "← All Roadmaps", brandSub: row.title })}
+${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: "/roadmaps", brandLabel: "← All Roadmaps", brandSub: row.title, hasRail: true, stats })}
 
-<main class="wrap protected-zone" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(14px,3vw,20px)">
+${renderWorkspaceShell(student, {
+  activeNav: "roadmaps",
+  stats,
+  bodyHtml: `<div class="protected-zone">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="/">Workspace</a></li>
+      <li><a href="/roadmaps">Career Roadmaps</a></li>
+      <li><a href="/roadmaps?role=${encodeURIComponent(row.slug)}" aria-current="page">${escHtml(row.title)}</a></li>
+    </ol>
+  </nav>
   ${doneBanner ? `<div class="alert ok" role="status">${escHtml(doneBanner)}</div>` : ""}
-  <section class="bento-hero" aria-labelledby="rm-title">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-bottom:12px">
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-        <div class="role-icon" style="inline-size:56px;block-size:56px;font-size:28px">${escHtml(row.icon || "🗺️")}</div>
+  <section class="bento-hero" style="margin-block-end:0" aria-labelledby="rm-title">
+    <div class="ws-sec-hdr" style="margin-bottom:12px">
+      <div class="ws-sec-title" style="align-items:center">
+        <div class="role-icon" style="inline-size:56px;block-size:56px;font-size:28px" aria-hidden="true">${escHtml(row.icon || "🗺️")}</div>
         <div>
           <span class="lvl-pill ${lvlCls}">${lvlIcon} ${escHtml(row.level)} · ${escHtml(row.category)}</span>
-          <h1 id="rm-title" style="font-size:clamp(1.35rem,1rem + 1.4vw,1.95rem);font-weight:800;margin-top:4px">${escHtml(row.title)}</h1>
+          <h1 id="rm-title" style="font-size:clamp(1.35rem,1rem + 1.4vw,1.95rem);font-weight:800;margin-top:6px">${escHtml(row.title)}</h1>
         </div>
       </div>
       <button type="button" id="btn-toggle-all" class="btn-secondary" aria-expanded="false">Expand All Phases</button>
     </div>
 
-    ${content.goal ? `<p style="font-size:14px;color:var(--muted);margin-bottom:12px">🎯 <strong>Career Goal:</strong> ${escHtml(content.goal)}</p>` : ""}
+    ${content.goal ? `<p style="font-size:.9rem;color:var(--muted);margin-bottom:12px">🎯 <strong>Career Goal:</strong> ${escHtml(content.goal)}</p>` : ""}
     <div style="margin-bottom:14px">${tools.map((t) => `<span class="chip-mini">${escHtml(t)}</span>`).join("")}</div>
 
     <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 15px">
-      <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px">
-        <label for="rm-prog">Your Mastery Progress (tap any topic below to check off)</label>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.84rem;font-weight:700;margin-bottom:6px">
+        <label for="rm-prog" style="margin:0">Your Mastery Progress (tap any topic below to check off)</label>
         <span id="rm-prog-txt">${initialDone} / ${totalCheckboxes} (${initialPct}%)</span>
       </div>
       <progress id="rm-prog" class="ats-bar" max="${totalCheckboxes}" value="${initialDone}"></progress>
@@ -3725,10 +4333,10 @@ ${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: "/roadmaps",
   <section class="phase-stack" id="phases-container" aria-label="Learning Phases">
     ${phasesHtml}
   </section>
-</main>
+  </div>`,
+})}
 
 <div id="copy-toast" class="copy-toast" hidden role="status">🔒 Protected Roadmap — Copying &amp; PDF Export Disabled</div>
-<footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
 
 <script>
 (function(){
@@ -3776,7 +4384,7 @@ ${ACCOUNT_MENU_SCRIPT}
 
 
 
-function renderTopicLessonHtml(student, roadmapRow, lessonRow, requestedPage, isCompleted, { prevTopic = null, nextTopic = null } = {}) {
+function renderTopicLessonHtml(student, roadmapRow, lessonRow, requestedPage, isCompleted, { prevTopic = null, nextTopic = null, stats = {} } = {}) {
   const wmUri = buildWatermarkDataUri(student);
   let lesson = { estimated_mins: 20, pages: [] };
   try { lesson = JSON.parse(lessonRow.content_json || "{}"); } catch {}
@@ -3915,30 +4523,63 @@ function renderTopicLessonHtml(student, roadmapRow, lessonRow, requestedPage, is
 <meta name="color-scheme" content="light">
 <title>${escHtml(lessonRow.title)} – Lesson Page ${pageIdx + 1}/${pages.length} | IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
-</head><body>
+</head><body class="has-ws-rail">
 <div class="wm-overlay" style="background-image:url('${wmUri}')" aria-hidden="true"></div>
 <div class="print-lock-msg">🔒 Protected Study Material — Interactive Reading Allowed Only Inside IT Jobs India Portal.</div>
 
-${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: roleUrl, brandLabel: `← ${roadmapRow.title}`, brandSub: `Phase ${lessonRow.phase_num} Study` })}
+${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: roleUrl, brandLabel: `← ${roadmapRow.title}`, brandSub: `Phase ${lessonRow.phase_num} Study`, hasRail: true, stats })}
 
-<main class="wrap protected-zone" style="padding-block:clamp(16px,3.5vw,28px);padding-inline:clamp(14px,3vw,20px)">
+${renderWorkspaceShell(student, {
+  activeNav: "roadmaps",
+  stats,
+  bodyHtml: `<div class="protected-zone">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="/">Workspace</a></li>
+      <li><a href="/roadmaps">Career Roadmaps</a></li>
+      <li><a href="${roleUrl}">${escHtml(roadmapRow.title)}</a></li>
+      <li><a href="${learnBase}&amp;page=${pageIdx + 1}" aria-current="page">${escHtml(lessonRow.title)}</a></li>
+    </ol>
+  </nav>
   <article class="lesson-prose">
     <section class="bento-hero" style="margin-block-end:0" aria-labelledby="lesson-title">
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px">
-        <span class="pill-badge" style="margin:0">${isCompleted ? "✅ Completed in Roadmap" : `📖 Phase ${lessonRow.phase_num} Deep Study · Page ${pageIdx + 1} of ${pages.length}`}</span>
+      <div class="ws-sec-hdr" style="margin-bottom:10px">
+        <div class="ws-sec-title">
+          <span class="icon-badge solid lg" aria-hidden="true">📖</span>
+          <div>
+            <span class="pill-badge" style="margin-block-end:6px">${isCompleted ? "✅ Completed in Roadmap" : `📖 Phase ${lessonRow.phase_num} Deep Study · Page ${pageIdx + 1} of ${pages.length}`}</span>
+            <h1 id="lesson-title" style="font-size:clamp(1.25rem,1rem + 1.2vw,1.8rem);font-weight:800;margin-block-end:4px">${escHtml(lessonRow.title)}</h1>
+            ${lessonRow.summary ? `<p style="font-size:.9rem;color:var(--muted)">${escHtml(lessonRow.summary)}</p>` : ""}
+          </div>
+        </div>
         <span class="lvl-pill beg">⏱️ ~${Number(lesson.estimated_mins || 20)} min read · Interactive Labs</span>
       </div>
-      <h1 id="lesson-title" style="font-size:clamp(1.25rem,1rem + 1.2vw,1.8rem);font-weight:800;margin-block-end:6px">${escHtml(lessonRow.title)}</h1>
-      ${lessonRow.summary ? `<p style="color:var(--muted)">${escHtml(lessonRow.summary)}</p>` : ""}
       <nav class="lesson-tabs" aria-label="Lesson pages">${tabsHtml}</nav>
     </section>
 
-    <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-inline:4px">
+    <div class="ws-sec-hdr" style="padding-inline:4px;padding-block-end:8px;margin-block-end:0">
       <h2 style="font-size:clamp(1.05rem,.95rem + .45vw,1.28rem);font-weight:800">${escHtml(curPage.heading || curPage.tab || "")}</h2>
       <span style="font-size:.82rem;color:var(--muted);font-weight:700">Page ${pageIdx + 1} / ${pages.length}</span>
     </div>
 
     ${parts.join("\n")}
+
+    ${isLastPage && buildTopicQuickQuestions(lesson, lessonRow.topic_id).length ? `
+    <section class="lesson-sec" style="border:1.5px solid var(--brand);background:var(--brand-soft)" aria-labelledby="qc-heading">
+      <h2 id="qc-heading">⚡ Quick Check — Earn +25 XP Before Moving On!</h2>
+      <p style="font-size:.88rem;color:var(--muted)">Answer these 3 quick questions based on what you just studied (70%+ earns +25 XP):</p>
+      <form id="topic-qc-form" style="display:grid;gap:10px">
+        ${buildTopicQuickQuestions(lesson, lessonRow.topic_id).map((q, qi) => `
+          <fieldset style="border:1px solid var(--border);border-radius:12px;padding:12px;background:var(--surface)">
+            <legend style="font-size:.86rem;font-weight:800;color:var(--brand);padding-inline:6px">Q${qi + 1}. ${escHtml(q.q)}</legend>
+            <div style="display:grid;gap:6px;margin-top:4px">
+              ${q.options.map((o, oi) => `<label style="display:flex;align-items:flex-start;gap:8px;font-size:.86rem;font-weight:500;cursor:pointer;margin:0"><input type="radio" name="tqc_${qi}" value="${oi}" required style="margin-top:3px"><span>${escHtml(o)}</span></label>`).join("")}
+            </div>
+          </fieldset>`).join("")}
+        <div id="topic-qc-res" class="alert" hidden role="status"></div>
+        <button type="submit" class="btn-primary" style="inline-size:auto;justify-self:start;padding:10px 20px">🎯 Check Answers (+25 XP)</button>
+      </form>
+    </section>` : ""}
 
     <nav class="lesson-foot" aria-label="Lesson navigation and completion">
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
@@ -3952,11 +4593,61 @@ ${renderStudentTopbar(student, { activePage: "roadmaps", brandHref: roleUrl, bra
       ${completeFormHtml}
     </div>` : ""}
   </article>
-</main>
+  </div>`,
+})}
 
 <div id="copy-toast" class="copy-toast" hidden role="status">🔒 Protected Study Material — Copying &amp; PDF Export Disabled</div>
-<footer class="footer-note">Developed by Sourabh Dattalkar · AI/ML Trainer &amp; Python Developer</footer>
 
+<script>
+(function(){
+  try {
+    setTimeout(() => {
+      fetch("/api/xp/lesson-read", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ref_id: ${JSON.stringify(`${roadmapRow.slug}:${lessonRow.topic_id}:p${pageIdx + 1}`)} })
+      }).then((r) => r.json()).then((d) => {
+        if (d && d.totalXp !== undefined) {
+          const tx = document.getElementById("top-xp-val"); if (tx) tx.textContent = String(d.totalXp);
+          const sx = document.getElementById("side-xp-val"); if (sx) sx.textContent = String(d.totalXp);
+        }
+      }).catch(() => {});
+    }, 1200);
+  } catch {}
+
+  const qcForm = document.getElementById("topic-qc-form");
+  const qcRes = document.getElementById("topic-qc-res");
+  qcForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const answers = [];
+    for (let i = 0; i < 3; i++) {
+      const sel = qcForm.querySelector('input[name="tqc_' + i + '"]:checked');
+      if (!sel) return;
+      answers.push(Number(sel.value));
+    }
+    try {
+      const res = await fetch("/api/quiz/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quiz_mode: "topic_check",
+          role_slug: ${JSON.stringify(roadmapRow.slug)},
+          topic_id: ${JSON.stringify(lessonRow.topic_id)},
+          answers
+        })
+      });
+      const data = await res.json();
+      qcRes.hidden = false;
+      qcRes.className = "alert " + (data.passed ? "ok" : "warn");
+      qcRes.innerHTML = (data.passed ? "✅ " : "⚡ ") + "Score: <strong>" + data.score + "/" + data.total + " (" + data.pct + "%)</strong>" + (data.xpAdded ? " · <strong>+" + data.xpAdded + " XP Awarded!</strong>" : "");
+      if (data.totalXp !== undefined) {
+        const tx = document.getElementById("top-xp-val"); if (tx) tx.textContent = String(data.totalXp);
+        const sx = document.getElementById("side-xp-val"); if (sx) sx.textContent = String(data.totalXp);
+      }
+    } catch {}
+  });
+})();
+</script>
 ${ANTI_COPY_SHIELD_SCRIPT}
 ${ACCOUNT_MENU_SCRIPT}
 </body></html>`;
@@ -4804,6 +5495,17 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
                 timestamp
               )
               .run();
+            try {
+              const todayStr = timestamp.slice(0, 10);
+              const cntRow = await env.DB.prepare(
+                "SELECT COUNT(*) AS cnt FROM xp_events WHERE email = ? AND event_type = 'job_tailor' AND created_at_ist LIKE ?"
+              )
+                .bind(student.email, `${todayStr}%`)
+                .first();
+              if (Number(cntRow?.cnt || 0) < 3) {
+                await awardStudentXp(env, student, "job_tailor", `${timestamp}:${beforeReport.score}`, 20);
+              }
+            } catch {}
           }
 
           return Response.json({
@@ -4889,6 +5591,136 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         return studentHtmlResponse(renderInterviewPrepHtml(student, lessons, stats));
       }
 
+      if (request.method === "GET" && url.pathname === "/leaderboard") {
+        const student = await getStudentSession(request, env);
+        if (!student) {
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        }
+        const mode = url.searchParams.get("mode") === "all" ? "all" : "weekly";
+        const rawCity = (url.searchParams.get("city") || "all").trim().toLowerCase();
+        const cityFilter = SCOPES[rawCity] ? rawCity : "all";
+        const savedBanner = url.searchParams.get("saved") ? "✅ Leaderboard privacy preference saved." : "";
+        let leaderboardRows = [];
+        if (env.DB) {
+          await ensureStudentTable(env);
+          const curWeek = getISTWeekKey(getISTDate().date);
+          const whereCity = cityFilter !== "all" ? " AND sa.target_city = ?" : "";
+          const whereWeek = mode === "weekly" ? " AND sx.week_key = ? AND sx.weekly_xp > 0" : " AND sx.total_xp > 0";
+          const orderCol = mode === "all" ? "sx.total_xp DESC" : "sx.weekly_xp DESC";
+          const sql = `SELECT sa.id, sa.email, sa.full_name, sa.target_city, sa.current_streak, sa.leaderboard_opt_in, sx.total_xp, sx.weekly_xp
+            FROM student_accounts sa JOIN student_xp sx ON sa.email = sx.email
+            WHERE 1=1${whereWeek}${whereCity}
+            ORDER BY ${orderCol}, sa.current_streak DESC LIMIT 25`;
+          const binds = [];
+          if (mode === "weekly") binds.push(curWeek);
+          if (cityFilter !== "all") binds.push(cityFilter);
+          const rawRows = (await env.DB.prepare(sql).bind(...binds).all()).results || [];
+          leaderboardRows = rawRows.map((r) => ({
+            display_name: formatMaskedLearnerName(r.full_name, r.leaderboard_opt_in, r.id),
+            target_city: r.target_city,
+            current_streak: Number(r.current_streak || 0),
+            total_xp: Number(r.total_xp || 0),
+            weekly_xp: Number(r.weekly_xp || 0),
+            is_me: r.email === student.email,
+          }));
+        }
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        return studentHtmlResponse(renderLeaderboardHtml(student, leaderboardRows, stats, { mode, cityFilter, savedBanner }));
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/me/leaderboard-prefs") {
+        const student = await getStudentSession(request, env);
+        if (!student) return new Response(null, { status: 302, headers: { Location: "/" } });
+        const form = await request.formData().catch(() => new FormData());
+        const optIn = form.get("opt_in") === "1" ? 1 : 0;
+        if (env.DB) {
+          await ensureStudentTable(env);
+          await env.DB.prepare("UPDATE student_accounts SET leaderboard_opt_in = ? WHERE email = ?")
+            .bind(optIn, student.email)
+            .run();
+        }
+        return new Response(null, { status: 302, headers: { Location: "/leaderboard?saved=1" } });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/xp/lesson-read") {
+        const student = await getStudentSession(request, env);
+        if (!student) return Response.json({ error: "Unauthorized" }, { status: 401 });
+        const body = await request.json().catch(() => ({}));
+        const refId = String(body.ref_id || "").trim().slice(0, 120);
+        if (!refId || !env.DB) return Response.json({ ok: false }, { status: 400 });
+        const res = await awardStudentXp(env, student, "lesson_read", refId, 10);
+        return Response.json({ ok: true, ...res });
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/quiz/submit") {
+        const student = await getStudentSession(request, env);
+        if (!student) return Response.json({ error: "Unauthorized" }, { status: 401 });
+        if (!env.DB) return Response.json({ error: "Database missing" }, { status: 500 });
+        await ensureStudentTable(env);
+        const body = await request.json().catch(() => ({}));
+        const mode = body.quiz_mode === "weekly_challenge" ? "weekly_challenge" : "topic_check";
+        const answers = Array.isArray(body.answers) ? body.answers.map(Number) : [];
+        let questions = [];
+        let topicSlug = "weekly";
+        if (mode === "weekly_challenge") {
+          questions = WEEKLY_CHALLENGE_MCQS;
+          topicSlug = `weekly_${getISTWeekKey(getISTDate().date)}`;
+        } else {
+          const rSlug = String(body.role_slug || "").trim().toLowerCase().slice(0, 80);
+          const tId = String(body.topic_id || "").trim().slice(0, 24);
+          topicSlug = `${rSlug}:${tId}`;
+          const lessonRow = await env.DB.prepare("SELECT content_json FROM topic_lessons WHERE role_slug = ? AND topic_id = ?")
+            .bind(rSlug, tId)
+            .first();
+          let lesson = {};
+          try { lesson = JSON.parse(lessonRow?.content_json || "{}"); } catch {}
+          questions = buildTopicQuickQuestions(lesson, tId);
+        }
+        if (!questions.length || answers.length !== questions.length) {
+          return Response.json({ error: "Invalid quiz submission" }, { status: 400 });
+        }
+        let score = 0;
+        for (let i = 0; i < questions.length; i++) {
+          if (answers[i] === questions[i].correctIdx) score++;
+        }
+        const total = questions.length;
+        const pct = Math.round((score / total) * 100);
+        const passed = pct >= 70 ? 1 : 0;
+        const { timestamp } = getISTDate();
+        await env.DB.prepare(
+          "INSERT INTO mcq_attempts (email, topic_slug, quiz_mode, score, total_questions, pct, passed, created_at_ist) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        )
+          .bind(student.email, topicSlug, mode, score, total, pct, passed, timestamp)
+          .run();
+
+        let xpAdded = 0;
+        let xpRes = null;
+        if (passed) {
+          if (mode === "weekly_challenge") {
+            xpRes = await awardStudentXp(env, student, "weekly_challenge", topicSlug, 30);
+            xpAdded += Number(xpRes?.xpAdded || 0);
+          } else {
+            xpRes = await awardStudentXp(env, student, "quiz_pass", topicSlug, 25);
+            xpAdded += Number(xpRes?.xpAdded || 0);
+            if (pct === 100) {
+              const perf = await awardStudentXp(env, student, "quiz_perf", topicSlug, 10);
+              xpAdded += Number(perf?.xpAdded || 0);
+              if (perf?.totalXp !== undefined) xpRes = perf;
+            }
+          }
+        }
+        const stats = await getStudentWorkspaceStats(env, student.email);
+        return Response.json({
+          ok: true,
+          score,
+          total,
+          pct,
+          passed: Boolean(passed),
+          xpAdded,
+          totalXp: xpRes?.totalXp ?? stats.totalXp,
+        });
+      }
+
       if (request.method === "POST" && url.pathname === "/student/profile") {
         const student = await getStudentSession(request, env);
         if (!student) {
@@ -4964,7 +5796,8 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           try { checked = JSON.parse(progRow?.checked_json || "[]"); } catch {}
           const doneTopic = (url.searchParams.get("done") || "").trim();
           const doneBanner = doneTopic ? "✅ Lesson completed and automatically checked off on your roadmap!" : "";
-          return studentHtmlResponse(renderRoadmapDetailHtml(student, row, checked, lessonIds, doneBanner));
+          const stats = await getStudentWorkspaceStats(env, student.email);
+          return studentHtmlResponse(renderRoadmapDetailHtml(student, row, checked, lessonIds, doneBanner, stats));
         }
 
         const allRows = (
@@ -5036,9 +5869,10 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         let checked = [];
         try { checked = JSON.parse(progRow?.checked_json || "[]"); } catch {}
         const isCompleted = Array.isArray(checked) && checked.includes(topicId);
+        const stats = await getStudentWorkspaceStats(env, student.email);
 
         return studentHtmlResponse(
-          renderTopicLessonHtml(student, roadmapRow, lessonRow, pageNum, isCompleted, { prevTopic, nextTopic })
+          renderTopicLessonHtml(student, roadmapRow, lessonRow, pageNum, isCompleted, { prevTopic, nextTopic, stats })
         );
       }
 
@@ -5074,6 +5908,9 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           .bind(student.email, roleSlug, JSON.stringify(checked.slice(0, 300)), timestamp)
           .run();
 
+        await awardStudentXp(env, student, "roadmap_check", `${roleSlug}:${topicId}`, 15);
+        await awardStudentXp(env, student, "lesson_read", `${roleSlug}:${topicId}:complete`, 10);
+
         if (nextTopic) {
           return new Response(null, {
             status: 302,
@@ -5105,6 +5942,9 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
         )
           .bind(student.email, slug, JSON.stringify(checked), timestamp)
           .run();
+        for (const tid of checked.slice(0, 15)) {
+          await awardStudentXp(env, student, "roadmap_check", `${slug}:${tid}`, 15);
+        }
         return Response.json({ ok: true, count: checked.length });
       }
 
@@ -5161,6 +6001,9 @@ ${autoRefresh ? '<meta http-equiv="refresh" content="10">' : ""}
           await ensureStudentTable(env);
           await env.DB.prepare("DELETE FROM roadmap_progress WHERE email = ?").bind(student.email).run();
           await env.DB.prepare("DELETE FROM ats_history WHERE email = ?").bind(student.email).run();
+          await env.DB.prepare("DELETE FROM xp_events WHERE email = ?").bind(student.email).run();
+          await env.DB.prepare("DELETE FROM student_xp WHERE email = ?").bind(student.email).run();
+          await env.DB.prepare("DELETE FROM mcq_attempts WHERE email = ?").bind(student.email).run();
           await env.DB.prepare("DELETE FROM student_accounts WHERE email = ?").bind(student.email).run();
         }
         return new Response(null, {

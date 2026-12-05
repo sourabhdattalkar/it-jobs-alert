@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-05 (09:30 AM IST)  
+**Last Updated:** 2026-12-05 (10:35 AM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `b730af1e-1c3f-4918-bdc2-6b420fa8a248` | GitHub `main` (Always-Light White + Deep Navy `#0a2463` Full-Width Workspace, `/jobs` Per-Job Fit % + Tailor, `/interview-prep` Flashcards, Roadmaps & 120 Python Study Pages live)  
+**Active Deployment:** Cloudflare Worker Version `3488cbf3-bf2c-494a-ba99-c5808cec8381` | GitHub `main` (Always-Light White + Deep Navy UI Polish, W3Schools-Inspired XP/Streak/Quiz & Privacy-Safe `/leaderboard`, + `python-developer` 40 & `data-analyst` 31 Deep Study Tracks live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -93,21 +93,24 @@
   - **`GET /interview-prep` Active Recall Flashcards:** Serves curated HR/STAR & technical Q&A cards synced with D1 `topic_lessons`, revealable model answers, and local mastery tracking.
   - **Pre-Login 3-Tab Showcase:** Interactive tabs (`Per-Job ATS Tailor`, `Live City Jobs & Fit %`, `17 Roadmaps & Interview Prep`) with live ATS score boost demo.
 
+- [x] **Workspace UI Polish (`3488cbf3`):** Sleek dashed Navy/Ice Upload Dropzone (`#resume-dropzone`) with `PDF`/`DOCX` pills & drag-and-drop support, crisp hairline section headers, solid `#0a2463` icon badges, accessible `nav[aria-label="Breadcrumb"]` trails, unified `.app-shell` on `/roadmaps?role=` and `/roadmaps/learn`, and `>=44px` 375px mobile touch targets (0 horizontal overflow).
+
 ### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature — ✅ LIVE)
 - [x] **Live Deployed (`99bab2c8`):** `roadmaps` + `roadmap_progress` tables created & seeded on remote D1 with **17 complete 2026-updated Career Roadmaps** (SQL added to all backend/data/QA tracks; AI Engineer now covers LangChain, LangGraph, MCP, n8n/Make automation, RAG & PyTorch; new Java Spring Boot, .NET and DevOps tracks) (10 rich profiles parsed from private `data_science_career_roadmap.docx` + 4 IT fresher profiles: *Full Stack React/Node, Flutter Mobile, QA Automation, UI/UX*) — raw `.docx`/`.md` content files gitignored so proprietary IP stays off public GitHub.
 - [x] **Modern Bento-Card Roadmap Hub (`/roadmaps`) & Interactive Reader (`/roadmaps?role=<slug>`):**
   - Category filter pills (`All`, `Beginner`, `Data & AI`, `Web & Mobile`, `Cloud & Data Eng`), custom IT role AI generator with D1 cache-first lookup (`₹0` repeat AI cost), animated `<details>` phase cards, and per-student D1-synced topic checkboxes (`X% Mastered` progress bar).
 - [x] **5-Layer Anti-Copy & Personal Watermark Shield:** CSS `user-select: none`, clipboard/right-click/drag blockers, keyboard shortcut lock (`Ctrl+C/A/S/P/U`, `F12`, `Ctrl+Shift+I/J/C`), `@media print` lock screen, and diagonal repeating SVG watermark (`student Gmail + Telegram ID`).
 
-### Phase 3 — MCQ Practice & Mock Exam Portal
-- [ ] Add `mcq_questions` and `mcq_attempts` tables in D1.
-- [ ] Generate/curate role- & topic-wise MCQs once (Python, SQL, AI/ML, React, Java, QA, Aptitude) and cache in D1 (`₹0` recurring AI cost).
-- [ ] Interactive mobile-friendly quiz UI with instant scoring, answer explanations, and weak-topic feedback linked back to Roadmaps.
+### Phase 3 — W3Schools-Inspired XP, Streak, Quick Checks & Leaderboard (✅ LIVE)
+- [x] **`student_xp`, `xp_events` & `mcq_attempts` D1 Tables + Anti-Farm Idempotency (`3488cbf3`):** Deterministic `event_key` guards block refresh-farming while awarding XP for lesson reading (`+10 XP`), roadmap completion (`+15 XP`), topic quick-checks (`+25 XP` pass / `+10 XP` 100% bonus), Weekly Placement Challenges (`+30 XP`), job resume tailoring (`+20 XP`, max 3/day IST), and IST daily/milestone streaks (`+10` / `+20` / `+50` / `+150 XP`).
+- [x] **In-Flow Lesson Quick Checks & `/interview-prep` Weekly Challenge:** 3-question Quick Check embedded at the end of study pages + 5-question server-graded Weekly Challenge (`POST /api/quiz/submit`) with live Placement Tier progression (`🌱 Fresher` → `🏆 Placement Pro`).
+- [x] **Privacy-First Leaderboard (`GET /leaderboard`):** Weekly (IST Monday reset) & All-Time cohorts with City filter and `FirstName L.` vs `Learner #<id>` opt-in masking (strictly zero email/phone leakage).
+- [ ] Add dedicated standalone full-length Mock Exams (`40`-question timed tests per career role).
 
 ### Phase 4 — Study Material & Interview Cheat Sheets
 - [x] **Python Developer — ALL 8 PHASES COMPLETE (`85530adc`):** All **40 topics (`p0_t0`–`p7_t47` across Phases 1–8) = 120 paginated study pages** seeded into remote D1 `topic_lessons`!
-  - Every topic includes **3 paginated pages**: (1) Theory, Internals & Common Traps, (2) 3-Tier AST-Verified Code Labs (Beginner, Intermediate, Advanced), (3) Real-World Production Scenario + 5 MCQ & Interview Goldmine items (200 total MCQ/Interview prep seeds across Python!) — protected by 5-layer anti-copy + personal SVG watermark, with numeric Next-Topic chaining & auto-checkbox completion (`POST /student/roadmap-lesson-complete`).
-- [ ] Expand deep 3-page study material to remaining 16 career tracks (Django, Data Analyst, Data Scientist, AI Engineer, Data Engineer, Full Stack, Flutter, QA, Java, .NET, DevOps, etc.).
+- [x] **Data Analyst — ALL 7 PHASES COMPLETE:** All **31 topics (`p0_t0`–`p6_t34` across Phases 1–7) = 93 paginated study pages** (`97` runtime-executed code labs + `28` AST-verified external-lib labs, built via [build_roadmap_lessons.py](file:///d:/ai%20test%20jg%20new%20local/auto%20task%20jobs%20req/scripts/build_roadmap_lessons.py)) seeded into remote D1 `topic_lessons`!
+- [ ] Expand deep 3-page study material to remaining 15 career tracks (`django-developer`, `data-scientist`, `ai-ml-engineer`, `genai-llm-developer`, `deep-learning-engineer`, `nlp-engineer`, `mlops-engineer`, `data-engineer`, `fullstack-react-node`, `flutter-mobile-developer`, `qa-software-testing`, `ui-ux-product-designer`, `java-spring-boot-developer`, `dotnet-backend-developer`, `devops-cloud-engineer`).
 
 ### Phase 5 — Monetization (Basic ₹100/mo & Premium ₹500) + Razorpay
 - [ ] Switch Razorpay from **Test Mode (`rzp_test_...`)** to **Live Mode (`rzp_live_...`)** after KYC approval (supporting `T+2` consolidated bank settlements without personal 20/day UPI limits).
