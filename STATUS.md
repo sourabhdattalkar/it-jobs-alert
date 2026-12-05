@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-04 (11:55 PM IST)  
+**Last Updated:** 2026-12-05 (09:05 AM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `85530adc-97de-4b35-a886-97fe0f7beb16` | GitHub `main` (Phase 1 ATS Studio + Phase 2 Career Roadmaps + Full Python Developer 8-Phase Study Material live)  
+**Active Deployment:** Cloudflare Worker Version `c000ca30-d4ad-41cb-b917-d5baa300193c` | GitHub `main` (Workspace Sidebar UI + 2-Col ATS Studio + Mobile Pill Rail + Phase 1/2 + Full Python 8-Phase Study Material live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---
@@ -87,6 +87,7 @@
 - [x] **Owner `+1` Credit Action (`POST /admin/student-credit`):** One-click credit top-up button next to each student inside Owner `/stats`.
 - [x] **Privacy-First PDF Download Notice (`cdfedc9`):** Warning banner above `Download Selectable ATS PDF` reminding students to save their PDF locally because zero resume text/files are stored on servers.
 - [x] **Topbar Account Dropdown Menu & `/account` Hub (`d1c20966`):** Replaced bare `Sign out` pill across `/`, `/roadmaps`, `/roadmaps?role=...`, and `/account` with an accessible Account Dropdown Menu (`👤 My Profile`, `💳 Credits & Usage` with live credit badge & `ats_history` log, `⚙️ Settings & Privacy` with full account erase across `student_accounts` + `ats_history` + `roadmap_progress`, and `🚪 Sign out`).
+- [x] **Workspace UI & Mobile Ergonomics Upgrade (`c000ca30`):** 100% original Cool Slate + Royal Cobalt (`#2563eb`) & Emerald (`#059669`) theme (`light`/`dark`), sticky left workspace sidebar collapsing cleanly to a horizontal mobile pill rail `<960px`, circular avatar completion ring, topbar Credit Wallet pill, 4-tile KPI strip, 2-column ATS Resume Studio + live radial score preview & breakdown bars, and pre-login interactive **See How ATS Optimization Works** demo card.
 
 ### Phase 2 — Profile-Matched Role Roadmaps (Second Web Feature — ✅ LIVE)
 - [x] **Live Deployed (`99bab2c8`):** `roadmaps` + `roadmap_progress` tables created & seeded on remote D1 with **17 complete 2026-updated Career Roadmaps** (SQL added to all backend/data/QA tracks; AI Engineer now covers LangChain, LangGraph, MCP, n8n/Make automation, RAG & PyTorch; new Java Spring Boot, .NET and DevOps tracks) (10 rich profiles parsed from private `data_science_career_roadmap.docx` + 4 IT fresher profiles: *Full Stack React/Node, Flutter Mobile, QA Automation, UI/UX*) — raw `.docx`/`.md` content files gitignored so proprietary IP stays off public GitHub.
