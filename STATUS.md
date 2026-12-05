@@ -1,8 +1,8 @@
 # 📊 IT Jobs India Bot & Career Prep Platform — Project Status
 
-**Last Updated:** 2026-12-05 (09:26 AM IST)  
+**Last Updated:** 2026-12-05 (09:30 AM IST)  
 **Live Worker URL:** `https://it-jobs-gujarat-bot.sourabhdattalkar.workers.dev/`  
-**Active Deployment:** Cloudflare Worker Version `f8264327-2c8d-45c0-895f-1e91857d84d0` | GitHub `main` (Full-Width Pure White + Deep Navy Workspace, `/jobs` Per-Job Fit % + Tailor, `/interview-prep` Flashcards, Roadmaps & 120 Python Study Pages live)  
+**Active Deployment:** Cloudflare Worker Version `b730af1e-1c3f-4918-bdc2-6b420fa8a248` | GitHub `main` (Always-Light White + Deep Navy `#0a2463` Full-Width Workspace, `/jobs` Per-Job Fit % + Tailor, `/interview-prep` Flashcards, Roadmaps & 120 Python Study Pages live)  
 **Bot Freeze Rule:** 🛑 **Active** — Do not modify live Telegram bot behavior until user tests and confirms new changes.
 
 ---

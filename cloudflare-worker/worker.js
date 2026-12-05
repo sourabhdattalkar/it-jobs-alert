@@ -1150,36 +1150,12 @@ async function getStudentSession(request, env) {
 
 const STUDENT_PORTAL_CSS = `
 :root{
-  color-scheme:light dark;
-  --bg:#f8fafc;--surface:#ffffff;--surface-alt:#f1f5f9;--border:#cbd5e1;--border-strong:#94a3b8;
-  --text:#0b192c;--muted:#475569;--brand:#0f2952;--brand-hover:#1e3a8a;
-  --brand-soft:#eff6ff;--brand-text:#ffffff;--accent:#1d4ed8;--coral:#059669;--emerald:#059669;--emerald-soft:#ecfdf5;--indigo:#1e40af;
+  color-scheme:light;
+  --bg:#f6f8fc;--surface:#ffffff;--surface-alt:#f1f5f9;--border:#cbd5e1;--border-strong:#94a3b8;
+  --text:#0a1931;--muted:#475569;--brand:#0a2463;--brand-hover:#14368a;
+  --brand-soft:#eef3fb;--brand-text:#ffffff;--accent:#0f2952;--coral:#059669;--emerald:#059669;--emerald-soft:#ecfdf5;--indigo:#1e3a8a;
   --ok-bg:#ecfdf5;--ok-fg:#065f46;--warn-bg:#fef3c7;--warn-fg:#92400e;--err-bg:#fee2e2;--err-fg:#991b1b;
-  --hero-grad:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
-}
-@media(prefers-color-scheme:dark){
-  :root{
-    --bg:#08101f;--surface:#0f1a2e;--surface-alt:#16233b;--border:#253552;--border-strong:#475569;
-    --text:#f1f5f9;--muted:#94a3b8;--brand:#3b82f6;--brand-hover:#60a5fa;
-    --brand-soft:#172554;--brand-text:#ffffff;--accent:#60a5fa;--coral:#34d399;--emerald:#10b981;--emerald-soft:#064e3b;--indigo:#818cf8;
-    --ok-bg:#064e3b;--ok-fg:#a7f3d0;--warn-bg:#451a03;--warn-fg:#fde68a;--err-bg:#450a0a;--err-fg:#fecaca;
-    --hero-grad:linear-gradient(180deg,#0f1a2e 0%,#08101f 100%);
-  }
-}
-@supports(color:light-dark(white,black)){
-  :root{
-    --bg:light-dark(#f8fafc,#08101f);
-    --surface:light-dark(#ffffff,#0f1a2e);
-    --surface-alt:light-dark(#f1f5f9,#16233b);
-    --border:light-dark(#cbd5e1,#253552);
-    --border-strong:light-dark(#94a3b8,#475569);
-    --text:light-dark(#0b192c,#f1f5f9);
-    --muted:light-dark(#475569,#94a3b8);
-    --brand:light-dark(#0f2952,#3b82f6);
-    --brand-hover:light-dark(#1e3a8a,#60a5fa);
-    --brand-soft:light-dark(#eff6ff,#172554);
-    --accent:light-dark(#1d4ed8,#60a5fa);
-  }
+  --hero-grad:linear-gradient(180deg,#ffffff 0%,#f4f7fc 100%);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-block-size:100dvh;inline-size:100%;max-inline-size:100%;overflow-x:hidden;background:var(--bg);color:var(--text);
@@ -1314,8 +1290,7 @@ progress.ats-bar::-moz-progress-bar{background:var(--brand);border-radius:999px;
 .print-lock-msg{display:none}
 .nav-pill[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#fff}
 .protected-zone{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
-.wm-overlay{position:fixed;inset:0;pointer-events:none;z-index:45;opacity:.085;background-repeat:repeat}
-@media(prefers-color-scheme:dark){.wm-overlay{opacity:.11}}
+.wm-overlay{position:fixed;inset:0;pointer-events:none;z-index:45;opacity:.08;background-repeat:repeat}
 .bento-hero{position:relative;overflow:clip;border-radius:22px;padding:clamp(20px,3.8vw,32px);
   background:linear-gradient(135deg,var(--brand-soft),var(--surface));border:1px solid var(--border);
   box-shadow:0 12px 36px rgba(15,23,42,.07);margin-block-end:20px}
@@ -1489,8 +1464,9 @@ details.phase-bento:not([open])::details-content{block-size:0}
 .ws-link{flex:none;display:inline-flex;align-items:center;gap:8px;min-block-size:40px;padding:8px 13px;border-radius:12px;
   border:1px solid var(--border);background:var(--surface-alt);color:var(--text);font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap;transition:border-color .15s,background .15s}
 .ws-link:hover{border-color:var(--accent)}
-.ws-link[aria-current="page"]{background:var(--brand-soft);border-color:var(--brand);color:var(--accent);font-weight:800}
-.ws-badge{margin-inline-start:auto;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--emerald-soft);color:var(--ok-fg)}
+.ws-link[aria-current="page"]{background:var(--brand);border-color:var(--brand);color:#ffffff;font-weight:800}
+.ws-badge{margin-inline-start:auto;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--brand-soft);color:var(--brand)}
+.ws-link[aria-current="page"] .ws-badge{background:rgba(255,255,255,.22);color:#ffffff}
 .ws-quest-card{display:none;background:linear-gradient(155deg,var(--brand-soft),var(--surface));border:1px solid var(--border);border-radius:16px;padding:14px}
 @media(min-width:960px){
   .ws-nav-card{padding:12px;display:grid;gap:4px}
@@ -1804,7 +1780,7 @@ function renderStudentAuthHtml(origin, { oauthConfigured, errorCode = "", setupH
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>IT Jobs India – Fresher Career Hub &amp; Student Gmail Sign Up</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body>
@@ -2828,7 +2804,7 @@ function renderStudentDashboardHtml(student, savedMsg = "", stats = {}) {
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>Student Workspace – ${escHtml(student.full_name || student.email)}</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
@@ -3019,7 +2995,7 @@ function renderStudentAccountHtml(student, activeTab = "profile", atsHistory = [
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>Account (${escHtml(tab.charAt(0).toUpperCase() + tab.slice(1))}) – IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
@@ -3066,7 +3042,7 @@ function renderStudentJobsHtml(student, scopeKey, jobs = [], dateLabel = "", sta
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>Live IT Fresher Jobs &amp; Resume Fit % (${escHtml(cityLabel)}) – IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
@@ -3309,7 +3285,7 @@ function renderInterviewPrepHtml(student, lessons = [], stats = {}) {
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>Interview Prep Hub &amp; Flashcards – IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
@@ -3547,7 +3523,7 @@ function renderRoadmapsHubHtml(student, roadmaps, progressMap, stats = {}) {
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>Career Roadmaps – Interactive Skill Paths | IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body class="has-ws-rail">
@@ -3711,7 +3687,7 @@ function renderRoadmapDetailHtml(student, row, checkedList, lessonIds = [], done
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>${escHtml(row.title)} Roadmap | IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body>
@@ -3936,7 +3912,7 @@ function renderTopicLessonHtml(student, roadmapRow, lessonRow, requestedPage, is
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <title>${escHtml(lessonRow.title)} – Lesson Page ${pageIdx + 1}/${pages.length} | IT Jobs India</title>
 <style>${STUDENT_PORTAL_CSS}</style>
 </head><body>
