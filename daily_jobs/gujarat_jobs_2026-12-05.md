@@ -327,6 +327,108 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 Digital Marketing Intern Role for Freshers
+
+🏢 Company: Metizsoft Solutions (Full Time | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Digital Marketing Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Comprehensive medical insurance covering family
+* Annual learning budget for courses and certifications
+* Mentorship with senior buddy and weekly 1:1s
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://metizsoft.com/careers
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Flutter Mobile App Developer Opening
+
+🏢 Company: iGex Solutions (Full Time | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Flutter (0 - 1 year(s))
+
+🌟 Opportunity to:
+
+* Flexible leave encashment policy
+* Performance appreciation bonus
+* Complimentary snack provision and annual trips
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.igexsolutions.com/career/
+📧 Direct Email: hr@igexsolutions.in
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Fresher / Internship Program with Training
+
+🏢 Company: Rushkar Technology Pvt.Ltd (Full Time | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Trainee / Internship / Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Fresher / Internship (Fresher)
+
+🌟 Opportunity to:
+
+* Systematic training period
+* Stipend starting after 6 months of training
+* Dynamic start-up working culture
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://rushkar.com/careers.aspx
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 UI/UX Designer Opening for Entry Level
+
+🏢 Company: Pixlogix Infotech (Full Time | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* UI/UX Designer (0 to 1 Year of Experience)
+
+🌟 Opportunity to:
+
+* 5 Working Days a Week
+* Work from Anywhere & Flexible Timings
+* Dedicated training sessions and leave encashment
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.pixlogix.com/career/
+📧 Direct Email: hr@pixlogix.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 Creative Social Media & Content Creation Intern
 
 🏢 Company: Bosc Tech Labs (Internship | Gandhinagar)
@@ -367,6 +469,10 @@
 | 10 | Concetto Labs | ASP.Net Developer (Experience Interns, Position 03) | Internship / Fresher [Official Career Page] | https://www.concettolabs.com/careers |
 | 11 | Solvative | Digital Marketing Intern (Fresher) | Internship [Official Career Page] | https://solvative.breezy.hr/p/8c3f45e5b3d5-digital-marketing-intern |
 | 12 | Qurious Click | Fresher / Jr. Flutter Developer (Fresher) | Fresher / Entry Level [Official Career Page] | https://quriousclick.com/careers |
-| 13 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 13 | Metizsoft Solutions | Digital Marketing Intern (Fresher) | Fresher [Official Career Page] | https://metizsoft.com/careers |
+| 14 | iGex Solutions | Flutter (0 - 1 year(s)) | Entry Level [Official Career Page] | https://www.igexsolutions.com/career/ |
+| 15 | Rushkar Technology Pvt.Ltd | Fresher / Internship (Fresher) | Trainee / Internship / Fresher [Official Career Page] | https://rushkar.com/careers.aspx |
+| 16 | Pixlogix Infotech | UI/UX Designer (0 to 1 Year of Experience) | Fresher [Official Career Page] | https://www.pixlogix.com/career/ |
+| 17 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
 
 *Generated on 05 December 2026 | Verified Links Only*
