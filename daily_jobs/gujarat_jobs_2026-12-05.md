@@ -429,6 +429,57 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 D365 Functional Consultant (Finance Fresher)
+
+🏢 Company: Synoverge Technologies Pvt. Ltd. (IT / Software Services | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* D365 Functional Consultant (Finance Fresher) (0-1 years)
+
+🌟 Opportunity to:
+
+* Flexible notice period options
+* Professional development and mentorship
+* Enterprise implementation exposure
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.synoverge.com/career/d365-functional-consultant-financefresher/
+📧 Direct Email: career@synoverge.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Graphic Designer Internship in Mobile and Web App Design
+
+🏢 Company: Nextsavy Technologies (Mobile and Web App Design and Development | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Graphic Designer (Internship) (Fresher)
+
+🌟 Opportunity to:
+
+* Comprehensive onboarding program
+* Mentorship from team leads
+* Hands-on design project experience
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.nextsavy.com/careers/graphic-designer-internship/
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 Creative Social Media & Content Creation Intern
 
 🏢 Company: Bosc Tech Labs (Internship | Gandhinagar)
@@ -473,6 +524,8 @@
 | 14 | iGex Solutions | Flutter (0 - 1 year(s)) | Entry Level [Official Career Page] | https://www.igexsolutions.com/career/ |
 | 15 | Rushkar Technology Pvt.Ltd | Fresher / Internship (Fresher) | Trainee / Internship / Fresher [Official Career Page] | https://rushkar.com/careers.aspx |
 | 16 | Pixlogix Infotech | UI/UX Designer (0 to 1 Year of Experience) | Fresher [Official Career Page] | https://www.pixlogix.com/career/ |
-| 17 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 17 | Synoverge Technologies Pvt. Ltd. | D365 Functional Consultant (Finance Fresher) (0-1 years) | Fresher / Entry Level [Official Career Page] | https://www.synoverge.com/career/d365-functional-consultant-financefresher/ |
+| 18 | Nextsavy Technologies | Graphic Designer (Internship) (Fresher) | Internship [Official Career Page] | https://www.nextsavy.com/careers/graphic-designer-internship/ |
+| 19 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
 
 *Generated on 05 December 2026 | Verified Links Only*
