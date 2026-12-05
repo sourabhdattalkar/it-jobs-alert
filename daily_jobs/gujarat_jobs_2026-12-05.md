@@ -216,6 +216,117 @@
 
 ### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
 
+🔥 AI Research & Development Intern and Multiple Tech Internship Openings
+
+🏢 Company: Hir Infotech (AI Internship / Fresher | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship / Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* AI Research & Development Intern (Opening – 02)
+* AI Solutions Integration Intern (Opening – 02)
+* AI Product Management Intern (Opening – 02)
+* Machine Learning Engineering Intern (Opening – 01)
+* Natural Language Processing (NLP) Intern (Opening – 01)
+* Data Science & Analytics Intern (Opening – 01)
+
+🌟 Opportunity to:
+
+* 5 Days Working
+* Food Allowances on Holiday
+* Advanced Technologies Sponsored certifications
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://hirinfotech.com/career/
+📧 Direct Email: inquiry@hirinfotech.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Technical Interns and Business Analyst Fresher Openings
+
+🏢 Company: Concetto Labs (IT Intern / Fresher | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship / Fresher [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* ASP.Net Developer (Experience Interns, Position 03)
+* React / Laravel (Experience Interns, Position 03)
+* Flutter (Experience Interns, Position 03)
+* Business Analyst Fresher (Experience 0 to 1 YRS, Position 02)
+
+🌟 Opportunity to:
+
+* Health Insurance From Your First Day!
+* Competitive Salary with No Variable Pay
+* Performance Appreciation Bonus
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://www.concettolabs.com/careers
+📧 Direct Email: career@concettolabs.com
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Digital Marketing Intern Opportunity for Freshers
+
+🏢 Company: Solvative (Digital Marketing Intern | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Internship [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Digital Marketing Intern (Fresher)
+
+🌟 Opportunity to:
+
+* Career growth & Development
+* Remote work & flexible hours
+* Health first with health and life insurance
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://solvative.breezy.hr/p/8c3f45e5b3d5-digital-marketing-intern
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
+🔥 Fresher / Jr. Flutter Developer and Jr. UI/UX Designer Positions
+
+🏢 Company: Qurious Click (Official Career Page | Ahmedabad)
+📍 Location: Ahmedabad, Gujarat
+💼 Type: Fresher / Entry Level [Official Career Page]
+⏳ Duration: Full Time
+
+🔹 Open Positions:
+
+* Fresher / Jr. Flutter Developer (Fresher)
+* Jr. UI/UX Designer (Fresher)
+
+🌟 Opportunity to:
+
+* On-site working environment
+* Hands-on mobile application development
+* Creative design exposure
+
+⚡ Apply Now – Limited Seats!
+
+📩 Apply Here: https://quriousclick.com/careers
+
+---
+
+### 🚨 IT JOBS GUJARAT | FRESHER & TRAINEE OPPORTUNITIES
+
 🔥 Creative Social Media & Content Creation Intern
 
 🏢 Company: Bosc Tech Labs (Internship | Gandhinagar)
@@ -252,6 +363,10 @@
 | 6 | Verve Systems | AI/ML Trainee Developer (0 Years Experience) | Trainee [Official Career Page] | https://www.vervesys.com/company/current-openings/technology/ |
 | 7 | Jansoft Global | Software Developer (Freshers to 2 Years) | Entry Level [LinkedIn] | https://in.linkedin.com/jobs/view/software-developer-at-jansoft-global-4494283802 |
 | 8 | Arth-I-Soft Pvt. Ltd. | Concept Artist/Game Artist/Digital Artist (0 to 6 months) | Trainee / Fresher / Entry Level [Official Career Page] | https://www.arthisoft.com/career/ |
-| 9 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
+| 9 | Hir Infotech | AI Research & Development Intern (Opening – 02) | Internship / Fresher [Official Career Page] | https://hirinfotech.com/career/ |
+| 10 | Concetto Labs | ASP.Net Developer (Experience Interns, Position 03) | Internship / Fresher [Official Career Page] | https://www.concettolabs.com/careers |
+| 11 | Solvative | Digital Marketing Intern (Fresher) | Internship [Official Career Page] | https://solvative.breezy.hr/p/8c3f45e5b3d5-digital-marketing-intern |
+| 12 | Qurious Click | Fresher / Jr. Flutter Developer (Fresher) | Fresher / Entry Level [Official Career Page] | https://quriousclick.com/careers |
+| 13 | Bosc Tech Labs | Creative Social Media & Content Creation Intern (Fresher) | Internship [Official Career Page] | https://bosctechlabs.com/careers/ |
 
 *Generated on 05 December 2026 | Verified Links Only*
